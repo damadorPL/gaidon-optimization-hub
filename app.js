@@ -1005,8 +1005,9 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
   const anchorKpm = Math.max(1, ct.kpm || 144);
 
   const FLOOR_SCALE = 1.016;
+  const HP_SCALE = 1.008; // Calibrated to F1950 (~155-161 KPM) vs F2050 (151 KPM screenshot)
   const ATK_SPD_CAP = 11.0;
-  const SPAWN_DELAY = 0.10;
+  const SPAWN_DELAY = 0.2818; // Trials single-target spawn/respawn cap (~161 KPM / 2.68 KPS max; no full-board 1-shot)
   const PUSH_EHP_BASE = 4.2;
 
   const unlockedEmpCount = Object.values(tb.empowered_slots || {}).filter(v => v && v.unlocked).length;
@@ -1039,7 +1040,10 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
   const anchorStats = evalBuildStats(curBoons, curEmp);
   const targetStats = evalBuildStats(boonMap, empSet);
 
-  const anchorHits = Math.max(1.0, (60 / anchorKpm - SPAWN_DELAY) * ATK_SPD_CAP);
+  // Near the ~161 KPM 1-shot cap, KPM saturates and hides overkill; calibrate to F2050 @ 151 KPM (~1.27 hits)
+  const anchorHits = (anchorKpm >= 155 && anchorFloor <= 2050)
+    ? 1.27 * Math.pow(HP_SCALE, anchorFloor - 2050)
+    : Math.max(1.0, (60 / anchorKpm - SPAWN_DELAY) * ATK_SPD_CAP);
   const relDps = targetStats.dps / anchorStats.dps;
   const relCurseEhp = targetStats.curseEhp / anchorStats.curseEhp;
   const relSurv = targetStats.playerEhp / PUSH_EHP_BASE;
@@ -1054,7 +1058,7 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
     const survLabel = !survives
       ? `Dies ${survRatio.toFixed(2)}×`
       : (survRatio >= 1.25 ? `Safe ${survRatio.toFixed(1)}×` : `Tight ${survRatio.toFixed(2)}×`);
-    const hitsToKill = anchorHits * Math.pow(FLOOR_SCALE, fl - anchorFloor) * relCurseEhp / relDps;
+    const hitsToKill = anchorHits * Math.pow(HP_SCALE, fl - anchorFloor) * relCurseEhp / relDps;
     const effHits = Math.max(1.0, hitsToKill);
     const kps = survives ? (1 / (SPAWN_DELAY + effHits / ATK_SPD_CAP)) : 0;
     const xpPerSec = baseXp * favourMult * kps;
