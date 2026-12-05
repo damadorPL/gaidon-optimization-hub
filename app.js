@@ -503,7 +503,7 @@ function computeMultiConditionRows(conds) {
   for (const r of S.current_loadout.relics_equipped) {
     [...(r.base_stats || []), ...(r.affix_stats || []), ...(r.suffix_stats || [])].forEach(countStat);
   }
-  const boonStatKeys = { '01':['DIVINITY_ATTACK'], '02':['DIVINITY_HP'], '03':['DIVINITY_CRIT'], '04':['DIVINITY_CRIT_DMG'], '05':['DIVINITY_DMG_REDUCTION'], '06':['FAVOUR_XP_BONUS'], '07':['FAVOUR_XP_BONUS'], '08':['FAVOUR_XP_BONUS'], '09':['FAVOUR_XP_BONUS'], '10':['FAVOUR_XP_BONUS'], '11':['TRIAL_MARKS_BONUS'] };
+  const boonStatKeys = { '01':['DIVINITY_ATTACK'], '02':['DIVINITY_HP'], '03':['DIVINITY_CRIT'], '04':['DIVINITY_CRIT_DMG'], '05':['DIVINITY_DMG_REDUCTION'], '06':['FAVOUR_XP_BONUS'], '07':['FAVOUR_XP_BONUS'], '08':['FAVOUR_XP_BONUS'], '09':['FAVOUR_XP_BONUS'], '10':['FAVOUR_XP_BONUS'], '11':['CELESTIUM_ITEM_DROPPED_FLOOR_BONUS'] };
   for (const [bId, info] of Object.entries(S.trials_boons?.boons || {})) {
     if ((info?.level || 0) > 0 && boonStatKeys[bId]) boonStatKeys[bId].forEach(countStat);
   }
@@ -879,9 +879,9 @@ function computeMultiConditionRows(conds) {
       '06': [['Favour XP', 15, true]],
       '07': [['Favour XP', 3, true], ['Enemy HP Penalty', 10, false]],
       '08': [['Favour XP', 3, true], ['Enemy Shield Penalty', 10, false]],
-      '09': [['Favour XP', 3, true], ['Enemy Attack Penalty', 10, false]],
+      '09': [['Favour XP', 3, true], ['Enemy Attack Penalty', 5, false]],
       '10': [['Favour XP', 3, true], ['Enemy Atk Spd Penalty', 5, false]],
-      '11': [['Trial Marks', 10, true]]
+      '11': [['Relic Dropped Floor', 1, true]]
     };
     const curBoonTotals = {}, tgtBoonTotals = {}, isGoodStat = {};
     for (const [id, effs] of Object.entries(boonStatEffects)) {
@@ -1114,7 +1114,10 @@ function renderReadinessPanel(conds) {
     const hasArchonGems = currentGemSet.has('44') && currentGemSet.has('45');
     trialsCardOk = hasArchonEss && hasArchonGems;
     trialsCardStatus = `Favour XP Preset (${hasArchonEss && hasArchonGems ? 'Core Active' : 'Missing Archon'})`;
-    trialsCardDetail = `Farm Floor ${Math.max(50, Math.floor((ct.highest_cleared_floor || curFloor) / 50) * 50).toLocaleString()} • Favour ${favLvl}/40 • ${conds.has('divinity_dps') ? 'Sacred Devotion + 2 Curses (+285% Favour XP)' : 'Sacred Devotion + 4 Curses (+405% Favour XP)'}.`;
+    const favDesc = conds.has('divinity_dps')
+      ? (buildStance === 'glass_cannon' ? 'Sacred Devotion + 2 Curses (+285% Favour XP)' : 'Sacred Devotion + 1 Curse (+255% Favour XP)')
+      : 'Sacred Devotion + 4 Curses (+405% Favour XP)';
+    trialsCardDetail = `Farm Floor ${Math.max(50, Math.floor((ct.highest_cleared_floor ?? curFloor) / 50) * 50).toLocaleString()} • Favour ${favLvl}/40 • ${favDesc}.`;
   }
 
   const mapId = String(S.progression.map_id || '56');
@@ -1127,7 +1130,7 @@ function renderReadinessPanel(conds) {
   const goalCardOk = festivalTargeting ? (onFastMap && dpsGain.isOptimal) : dpsGain.isOptimal;
   const goalCardDetail = festivalTargeting
     ? `Maps 54–57 (14 spawn, +14 WT69 bonus/drop) > Celestium. Passive Heroes (Merlin/Venus/Fallen Reclaimed R5) + Druid's Bounty (50% 2x cap) active • Use Mothership 2x Festive Token buff.`
-    : `Favour ${favLvl}/40 • Berserker/Elementalist Maxed (Paragon ${S.apotheosis.paragon_level}) • Craftable Gems: ${readyCraftCount}/${missingCraftCount} READY`;
+    : `Favour ${favLvl}/40 • All 4 Apotheosis Trees Maxed (Paragon ${S.apotheosis.paragon_level}) • Craftable Gems: ${readyCraftCount}/${missingCraftCount} READY`;
 
   const cards = [
     {

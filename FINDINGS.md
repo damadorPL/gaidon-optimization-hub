@@ -1,7 +1,7 @@
-# Gaiadon: Eternal Quest — DPS Analysis & Optimization Findings
+# Gaiadon: Eternal Quest — Companion & Optimization Findings
 
-**Save Snapshot**: `v0.9.8950 EA` (`2026-12-04 22:03:02`)
-**Progression**: Ascension `90,210` | Transcendence `3,006` | Apotheosis `300` | Map `56` | World Tier `69` (Max) | Divinity `01` Zarethion (Lvl `500`, Rank `4`)
+**Save Snapshot**: `v0.9.8950 EA` (`2026-12-05`)
+**Progression**: Ascension `90,210` | Transcendence `3,006` | Apotheosis `300` | Map `56` (Blightwood Grove) | World Tier `69` (Max) | Divinity `01` Zarethion (Lvl `500`, Rank `4`)
 
 ---
 
@@ -30,8 +30,8 @@
 ## 2. Optimal Setups by Content
 
 ### A. Trials / Floor 2,400 Push (Celestium Trials — Trial of Veyloris, Max Floor `2,400`)
-*(Current progress: Floor `2,119 / 2,400`, Highest Cleared `2,118`, `183` KPM, Favour `30/40`.)*
-Your current Trials setup is tuned for **Favour XP & Tanking** (`0` points in `Divine Power`, `Heavenly Precision`, `Heavenly Wrath`, and Curse `07` active giving enemies `+150% HP`).
+*(Current progress: Floor `2,050 / 2,400`, Highest Cleared `2,119`, Favour `30/40`. Optimal Favour Farm Floor = `floor(highest_cleared / 50) * 50 = 2,100`, where Base Favour XP = `1 + floor(p_floor / 50) = 43` XP/kill.)*
+Your current Trials setup is tuned for **Favour XP** (`0` points in `Divine Power`, `Heavenly Precision`, `Heavenly Wrath`, and Curses `07–10` at `15`, with Curse `07` giving enemies `+150% HP`).
 - **Trials Boons (`90` points)**:
   - `01 Divine Power`: **20/20** (`+200%` Divinity Attack)
   - `03 Heavenly Precision`: **15/15** (`+30%` Divinity Crit Rate)
@@ -42,7 +42,12 @@ Your current Trials setup is tuned for **Favour XP & Tanking** (`0` points in `D
   - **Empowered Slots (3)**: **`01 Divine Power`**, **`04 Heavenly Wrath`**, **`03 Heavenly Precision`**.
 - **Essences (9 Empowered)**: Keep `27 Might of Valhalla`, `28 Blood of Valhalla`, `29 Eldryn's Protection`, `30 Archon's Boon` in slots `01–04`; put `03`, `04`, `21`, `25`, `07` in slots `05–09` (if hero stats also feed or for hybrid clears).
 - **Gems (12)**: `21–25` (Shard of Fallen Beasts) + `42–43` (Legacy of the eternal) + **`44 Divinity's Embrace` + `45 Astral Heart`** (Archon's Covenant = Empowered Boon Strength + Divinity Attack/HP) + `26 Bloodforce`, `28 Deadeye`, `36 Ironheart`.
-- **Relics (12)**: Keep your current 12 Divinity-focused relics equipped (`r_16_24040`, `r_17_24619`, `r_08_24673`, `r_12_25067`, `r_19_25184`, `r_01_24303`, `r_03_24252`, `r_11_24070`, `r_20_37675`, `r_06_24224`, `r_05_24709`, `r_15_24686`).
+- **Relics (12)**: Keep your Divinity-focused Rarity 6 T14 relics (`r_16_24040`, `r_17_24619`, `r_08_24673`, `r_10_24811`, `r_19_25184`, `r_01_24303`, `r_03_24252`, `r_11_24070`, `r_20_37675`, `r_06_24224`, `r_05_24709`, `r_15_24686`); swap in `r_12_25067` (T13) where Divinity Crit/Attack outscores lower-relevance slots.
+- **Relic Fragment Costs (`Scripts/relics_data.gdc`, `Scripts/Mausoleum.gdc`)**:
+  - **Affix Roll**: `20,000` Relic Fragments; **Suffix Roll**: `25,000` Relic Fragments.
+  - **Tier Upgrade**: `30 × next_tier²` (e.g. `T13 → T14` = `5,880` frags).
+  - **Floor Upgrade**: `floor(new_floor × 0.5)` per floor step.
+  - **Rarity Upgrade**: Levels via **kills** (`50k / 100k / 300k / 500k / 1.5M / 2.5M`), `0` Relic Fragments.
 
 ### B. Bosses & Onslaught Boss DPS (Boss Hunt / Endless Onslaught Tiers 242–2000+ / Incursion Titans)
 *(Note: Endless Onslaught bosses `32, 85, 86, 152` are all Rank `DEMON` / `TITAN` single-target fights — `BOSS_DAMAGE` is 100% active, while Splash Damage, Kill Count, and Slay Chance do not apply.)*
@@ -64,22 +69,22 @@ Your current Trials setup is tuned for **Favour XP & Tanking** (`0` points in `D
   - `28 Deadeye` (`CRIT_RATE` + `CRIT_DAMAGE` Soulcraft)
   - `36 Ironheart` (`ATTACK_PER_LEVEL` + `HP_PER_LEVEL` Soulcraft)
 - **Pets (14)**:
-  - **Crit Core (4)**: `100 Malphas`, `116 Volcanis`, `132 Grimvine`, `148 Oceanus` (all currently inactive!)
-  - **Boss/Atk Core (3)**: `86 Ragnarok` (inactive!), `164 Cindralis`, `167 Thrynn`
-  - **All-Ele/Atk Core (7)**: `99 Baelrith`, `115 Scaldrax`, `131 Scorpulon` (inactive!), `147 Inkstorm Enforcer` (inactive!), `155 Malakar`, `156 Eldertide Sentinel`, `157 Sir Denori of Doom`
+  - **Crit Core (4)**: `100 Malphas`, `116 Volcanis`, `132 Grimvine`, `148 Oceanus`
+  - **Boss/Atk Core (3)**: `86 Ragnarok`, `164 Cindralis`, `167 Thrynn`
+  - **All-Ele/Atk Core (7)**: `99 Baelrith`, `115 Scaldrax`, `131 Scorpulon`, `147 Inkstorm Enforcer`, `155 Malakar`, `156 Eldertide Sentinel`, `157 Sir Denori of Doom`
 - **Heroes (8)**:
-  - Keep: `03 Seraphine`, `04 Valor`, `06 Whisperblade`, `11 Zephyr`, `14 Drakulya`
-  - Swap `02 Mystia`, `08 Ser Galahad`, `09 Thron Stoneforge` → **`17 Overclocked Titan`**, **`10 Eva Frostbinder`**, **`05 Shadowstrike`**
+  - Keep: `03 Seraphine`, `04 Valor`, `05 Shadowstrike`, `06 Whisperblade`, `11 Zephyr`, `14 Drakulya`
+  - Swap `02 Mystia`, `07 Raven` → **`17 Overclocked Titan`**, **`10 Eva Frostbinder`**
   - Passive heroes (`12, 13, 15, 18, 19, 20`) are always active without equipping.
 - **Relics (12)**:
-  - Swap 2–3 pure-Divinity relics (`r_01_24303`, `r_12_25067`, `r_05_24709`) for unequipped Soulcraft DPS relics in your bag: **`r_10_24811`** (`SLAUGHTER` Attack), **`r_18_65781`** (Attack Speed + `INFERNAL` Boss Dmg), **`r_21_78363`** (`RELENTLESS` Attack Speed + `CONQUEST` Attack/Lvl).
+  - Swap lower-synergy Divinity relics (`r_01_24303`, `r_05_24709`) for Soulcraft DPS relics in your bag (`r_18_65781`, `r_21_78363`), keeping `r_10_24811` (`SLAUGHTER` Attack) equipped.
 
-### C. Campaign / Wave Farming DPS
+### C. Campaign / Wave & Festival Token Farming
 - Same as **Bosses DPS**, except:
   - Swap Essence `09 Vyrmor Dominance` (`BOSS_DAMAGE`) → **`20 Umbralyn Shadows`** (or `18 Aqualion Tides` / `19 Lorwyn Thorns`) if farming non-boss waves.
-  - Keep `02 Mystia` / `08 Ser Galahad` in Heroes if you want XP alongside DPS, or `168 Dragoonus` in Pets if Attack Speed < `11.0/s`.
+  - Keep `02 Mystia` in Heroes for XP alongside DPS, or `168 Dragoonus` in Pets if Attack Speed < `11.0/s`.
+  - **Festival Tokens (`Data/enemy_data.gdc`, `Scripts/utils.gdc`)**: Farm **Normal Maps 54–57** (`14` enemies/spawn, `max_wt: 69`, `min_lvl: 335k`) at **WT 69** (`wt_bonus = 1 + floor(69 / 5) = +14` tokens/drop — Celestium gets `0` WT bonus). `KILL_COUNT_BONUS` only speeds up kill counters, not token drops. Passive heroes `12 Merlin`, `19 Venus`, `20 Fallen Reclaimed` (`FESTIVAL_TOKEN`, `500%` cap), Druid Skill `6` (`DOUBLE_EVENT_TOKEN_CHANCE`, `50%` cap reached at lvl `40`), and **Mothership Buff `02`** (`2×`) stack with kill speed (`11.0/s` Atk Spd + 1-shot DPS).
 
-### D. Apotheosis (Berserker & Elementalist Maxed at Paragon 15)
+### D. Apotheosis (All 4 Disciplines Maxed for Paragon 15)
 - All 4 disciplines (`Berserker`, `Elementalist`, `Pioneer`, `Druid`) have `perma_active: true` (`4,805` total points, `3,288` assigned, `1,517` unspent).
-- **Berserker (`0`)** and **Elementalist (`1`)** are **already at max level** for Paragon `15` (standard skills cap at `95`).
-- **Pioneer (`2`)** (`0`, `7–12`) and **Druid (`3`)** (`3–9`, including `Timmy's Favor` at lvl `20`) still have unmaxed skills where remaining points can go.
+- All 4 trees (`Berserker` `1,141` pts, `Elementalist` `1,046` pts, `Pioneer` `640` pts, `Druid` `461` pts) are **100% maxed for Paragon `15`** (`1,517` unspent points wait for Paragon `16+`).
