@@ -97,15 +97,15 @@ const SETUPS = {
       { id: '07', name: 'Trial of Enduring Foes (Curse)', lvl: '0 / 15 (Drop!)', emp: false, desc: 'Currently 15/15 (+150% Enemy HP) — turn off for DPS push' }
     ],
     essences: [
-      { id: '27', name: 'Might of Valhalla', note: 'DIVINITY_ATTACK (Multiplier)' },
-      { id: '28', name: 'Blood of Valhalla', note: 'DIVINITY_HP (Multiplier)' },
-      { id: '29', name: "Eldryn's Protection", note: 'DIVINITY_DMG_REDUCTION' },
-      { id: '30', name: "Archon's Boon", note: 'FAVOUR_XP_BONUS' },
-      { id: '25', name: 'Myrralin Power', note: 'ATTACK (Gemcraft)' },
-      { id: '07', name: "Khael'dar Fury", note: 'ATTACK (Mastery)' },
-      { id: '21', name: 'Vaeralyn Unity', note: 'ALL_ELEMENT_DAMAGE' },
-      { id: '03', name: 'Sharuun Precision', note: 'CRIT_RATE' },
-      { id: '04', name: "Zyrrak's Wrath", note: 'CRIT_DAMAGE' }
+      { id: '27', name: 'Might of Valhalla', note: 'Divinity Attack (Multiplier)' },
+      { id: '28', name: 'Blood of Valhalla', note: 'Divinity HP (Multiplier)' },
+      { id: '29', name: "Eldryn's Protection", note: 'Divinity DR' },
+      { id: '30', name: "Archon's Boon", note: 'Favour XP' },
+      { id: '25', name: 'Myrralin Power', note: 'Attack (Gemcraft)' },
+      { id: '07', name: "Khael'dar Fury", note: 'Attack (Mastery)' },
+      { id: '21', name: 'Vaeralyn Unity', note: 'All Element Damage' },
+      { id: '03', name: 'Sharuun Precision', note: 'Crit Rate' },
+      { id: '04', name: "Zyrrak's Wrath", note: 'Crit Damage' }
     ],
     gems: [
       { id: '44', name: "Divinity's Embrace", note: "Archon's Covenant (Divinity Atk + Favour XP)" },
@@ -117,9 +117,9 @@ const SETUPS = {
       { id: '25', name: "Fen's Pact", note: '5-pc Shard of Fallen Beasts' },
       { id: '42', name: 'Eternal Chronicle', note: '2-pc Legacy of the eternal (Ach. Mastery)' },
       { id: '43', name: 'Echoes of Glory', note: '2-pc Legacy of the eternal' },
-      { id: '26', name: 'Bloodforce', note: 'ATTACK + ATTACK_PER_LEVEL (Soulcraft)' },
-      { id: '28', name: 'Deadeye', note: 'CRIT_RATE + CRIT_DAMAGE (Soulcraft)' },
-      { id: '36', name: 'Ironheart', note: 'ATTACK_PER_LEVEL + HP_PER_LEVEL (Soulcraft)' }
+      { id: '26', name: 'Bloodforce', note: 'Attack + Attack / Level (Soulcraft)' },
+      { id: '28', name: 'Deadeye', note: 'Crit Rate + Crit Damage (Soulcraft)' },
+      { id: '36', name: 'Ironheart', note: 'Attack / Level + HP / Level (Soulcraft)' }
     ],
     relicsNote: 'Keep your current 12 Divinity-focused relics equipped (Forgotten Veil, Thunder Relic, Nature\'s Eye, Fate\'s Gamble, Forbidden Harvest, Seraph\'s Remnant, Limbo Lantern, Infernal Coil, Eternal Coil, Frozen Horn, Avarice Coin, Dominion Crown).',
     pets: ['100','116','132','148','86','99','115','131','147','155','156','157','164','167'],
@@ -129,15 +129,15 @@ const SETUPS = {
     title: 'Doomed Spire (Map 58) & Bosses DPS (Boss Hunt / Titans)',
     banner: '<strong>Map 58 — Doomed Spire (Lvl 535,000 | Abyssal Tidal Legion / Water Faction | 3 enemies/wave):</strong> Jump from Map 56 (Lvl 335,000) to Doomed Spire requires pure burst DPS. Empower <strong>25 Myrralin Power (Gemcraft)</strong>, <strong>07 Khael\'dar Fury (Mastery)</strong>, <strong>02 Aegaryn Might (Multiplier)</strong>, and <strong>09 Vyrmor Dominance (Boss Dmg)</strong>; swap in your 4 inactive Crit T5 pets (<strong>100, 116, 132, 148</strong>) + <strong>86 Ragnarok</strong>; equip <strong>26 Bloodforce</strong>, <strong>28 Deadeye</strong>, and <strong>37+40 Primal Convergence</strong> (plus craft <strong>27 Ironwill + 30 Bossbane</strong> for 4-pc Warlord\'s Legacy!).',
     essences: [
-      { id: '25', name: 'Myrralin Power', note: 'ATTACK — GEMCRAFT bucket (536k owned)' },
-      { id: '07', name: "Khael'dar Fury", note: 'ATTACK — MASTERY bucket (1.15M owned)' },
-      { id: '02', name: 'Aegaryn Might', note: 'ATTACK — MULTIPLIER bucket (1.19M owned)' },
-      { id: '23', name: 'Torvath Strength', note: 'ATTACK_PER_LEVEL (567k owned)' },
-      { id: '21', name: 'Vaeralyn Unity', note: 'ALL_ELEMENT_DAMAGE (4x value)' },
-      { id: '03', name: 'Sharuun Precision', note: 'CRIT_RATE (multi-crit scaling)' },
-      { id: '04', name: "Zyrrak's Wrath", note: 'CRIT_DAMAGE' },
-      { id: '09', name: 'Vyrmor Dominance', note: 'BOSS_DAMAGE (1.16M owned)' },
-      { id: '17', name: 'Fyralis Flame', note: 'ELEMENT_FIRE_DAMAGE (or 20 Shadow)' }
+      { id: '25', name: 'Myrralin Power', note: 'Attack — Gemcraft bucket (536k owned)' },
+      { id: '07', name: "Khael'dar Fury", note: 'Attack — Mastery bucket (1.15M owned)' },
+      { id: '02', name: 'Aegaryn Might', note: 'Attack — Multiplier bucket (1.19M owned)' },
+      { id: '23', name: 'Torvath Strength', note: 'Attack / Level (567k owned)' },
+      { id: '21', name: 'Vaeralyn Unity', note: 'All Element Damage (4x value)' },
+      { id: '03', name: 'Sharuun Precision', note: 'Crit Rate (multi-crit scaling)' },
+      { id: '04', name: "Zyrrak's Wrath", note: 'Crit Damage' },
+      { id: '09', name: 'Vyrmor Dominance', note: 'Boss Damage (1.16M owned)' },
+      { id: '17', name: 'Fyralis Flame', note: 'Fire Damage (or 20 Shadow)' }
     ],
     gems: [
       { id: '21', name: 'Wansifu, The Parasite', note: '5-pc Shard of Fallen Beasts' },
@@ -149,9 +149,9 @@ const SETUPS = {
       { id: '43', name: 'Echoes of Glory', note: '2-pc Legacy of the eternal' },
       { id: '37', name: 'Infernal Edge', note: '2-pc Primal Convergence (All Ele Soulcraft!)' },
       { id: '40', name: 'Blackpulse', note: '2-pc Primal Convergence (Shadow + HP/Lvl)' },
-      { id: '26', name: 'Bloodforce', note: 'ATTACK + ATTACK_PER_LEVEL (Soulcraft)' },
-      { id: '28', name: 'Deadeye', note: 'CRIT_RATE + CRIT_DAMAGE (Soulcraft)' },
-      { id: '36', name: 'Ironheart', note: 'ATTACK_PER_LEVEL + HP_PER_LEVEL (Soulcraft)' }
+      { id: '26', name: 'Bloodforce', note: 'Attack + Attack / Level (Soulcraft)' },
+      { id: '28', name: 'Deadeye', note: 'Crit Rate + Crit Damage (Soulcraft)' },
+      { id: '36', name: 'Ironheart', note: 'Attack / Level + HP / Level (Soulcraft)' }
     ],
     relicsNote: 'Swap 3 pure-Divinity relics (Towering Seraph\'s Remnant of Disciple [T14 F2400], Empowered Fate\'s Gamble of Eternal [T13 F1623], Towering Avarice Coin of Empowerment [T14 F2400]) for unequipped Soulcraft DPS relics in your bag: Soulbound Fractured Seal of Slaughter [T13 F1350] (Attack), Infernal Crimson Crescent [T13 F1974] (Attack Speed + Boss Dmg), Relentless Celestial Arbiter of Conquest [T13 F2023] (Attack Speed + Attack/Lvl).',
     pets: ['100','116','132','148','86','99','115','131','147','155','156','157','164','167'],
@@ -161,15 +161,15 @@ const SETUPS = {
     title: 'Campaign / Wave Farming DPS (Map 56, WT 69)',
     banner: '<strong>Wave Farming Optimization:</strong> Same multiplicative Attack/Crit/All-Ele core as Bosses, swapping Boss Damage essence for a second Elemental Damage essence (or keeping XP heroes <strong>02 Mystia / 08 Ser Galahad</strong> if leveling). All Apotheosis disciplines are already <strong>maxed</strong> at Paragon 15.',
     essences: [
-      { id: '25', name: 'Myrralin Power', note: 'ATTACK — GEMCRAFT bucket' },
-      { id: '07', name: "Khael'dar Fury", note: 'ATTACK — MASTERY bucket' },
-      { id: '02', name: 'Aegaryn Might', note: 'ATTACK — MULTIPLIER bucket' },
-      { id: '23', name: 'Torvath Strength', note: 'ATTACK_PER_LEVEL' },
-      { id: '21', name: 'Vaeralyn Unity', note: 'ALL_ELEMENT_DAMAGE' },
-      { id: '03', name: 'Sharuun Precision', note: 'CRIT_RATE' },
-      { id: '04', name: "Zyrrak's Wrath", note: 'CRIT_DAMAGE' },
-      { id: '17', name: 'Fyralis Flame', note: 'ELEMENT_FIRE_DAMAGE' },
-      { id: '20', name: 'Umbralyn Shadows', note: 'ELEMENT_SHADOW_DAMAGE' }
+      { id: '25', name: 'Myrralin Power', note: 'Attack — Gemcraft bucket' },
+      { id: '07', name: "Khael'dar Fury", note: 'Attack — Mastery bucket' },
+      { id: '02', name: 'Aegaryn Might', note: 'Attack — Multiplier bucket' },
+      { id: '23', name: 'Torvath Strength', note: 'Attack / Level' },
+      { id: '21', name: 'Vaeralyn Unity', note: 'All Element Damage' },
+      { id: '03', name: 'Sharuun Precision', note: 'Crit Rate' },
+      { id: '04', name: "Zyrrak's Wrath", note: 'Crit Damage' },
+      { id: '17', name: 'Fyralis Flame', note: 'Fire Damage' },
+      { id: '20', name: 'Umbralyn Shadows', note: 'Shadow Damage' }
     ],
     gems: [
       { id: '21', name: 'Wansifu, The Parasite', note: '5-pc Shard of Fallen Beasts' },
@@ -181,9 +181,9 @@ const SETUPS = {
       { id: '43', name: 'Echoes of Glory', note: '2-pc Legacy of the eternal' },
       { id: '37', name: 'Infernal Edge', note: '2-pc Primal Convergence' },
       { id: '40', name: 'Blackpulse', note: '2-pc Primal Convergence' },
-      { id: '26', name: 'Bloodforce', note: 'ATTACK + ATTACK_PER_LEVEL' },
-      { id: '28', name: 'Deadeye', note: 'CRIT_RATE + CRIT_DAMAGE' },
-      { id: '36', name: 'Ironheart', note: 'ATTACK_PER_LEVEL + HP_PER_LEVEL' }
+      { id: '26', name: 'Bloodforce', note: 'Attack + Attack / Level' },
+      { id: '28', name: 'Deadeye', note: 'Crit Rate + Crit Damage' },
+      { id: '36', name: 'Ironheart', note: 'Attack / Level + HP / Level' }
     ],
     relicsNote: 'Same Soulcraft DPS relics as Bosses: swap Towering Seraph\'s Remnant of Disciple, Empowered Fate\'s Gamble of Eternal, Towering Avarice Coin of Empowerment for Soulbound Fractured Seal of Slaughter, Infernal Crimson Crescent, Relentless Celestial Arbiter of Conquest.',
     pets: ['100','116','132','148','86','99','115','131','147','155','156','157','164','168'],
