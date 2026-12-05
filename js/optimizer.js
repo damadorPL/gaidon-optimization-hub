@@ -486,15 +486,19 @@ function computeMultiConditionRows(conds) {
         const tc = tierCostRange(r.tier, targetTierCap);
         fragCost += tc;
         needs.push(`Tier T${r.tier}→T${targetTierCap} (${tc.toLocaleString()} frags)`);
-      } else if (r.tier < 14) {
-        needs.push(`Tier T${r.tier}/T14 [LOCKED: Clear F${RELIC_TIER_DROP_FLOOR[r.tier] || 2200}]`);
+      }
+      const nextLockedTier = Math.max(r.tier, targetTierCap);
+      if (nextLockedTier < 14) {
+        needs.push(`Tier T${nextLockedTier}/T14 [LOCKED: Clear F${RELIC_TIER_DROP_FLOOR[nextLockedTier] || 2200}]`);
       }
       if (r.floor < targetFloorCap) {
         const fc = floorCostRange(r.floor, targetFloorCap);
         fragCost += fc;
         needs.push(`Floor ${r.floor}→${targetFloorCap} (${fc.toLocaleString()} frags)`);
-      } else if (r.floor < 2400) {
-        needs.push(`Floor ${r.floor}/2400 [LOCKED: Clear F${possibleFloor}]`);
+      }
+      const nextLockedFloor = Math.max(r.floor, targetFloorCap);
+      if (nextLockedFloor < 2400) {
+        needs.push(`Floor ${nextLockedFloor}/2400 [LOCKED: Clear F${possibleFloor}]`);
       }
       if (fragCost > 0) needs.push(`Total: ${fragCost.toLocaleString()} frags`);
       const roiScore = r.sc + (r.rarity || 0) * 2 + (14 - r.tier) * 2;
