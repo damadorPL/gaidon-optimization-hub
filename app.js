@@ -392,6 +392,8 @@ function scoreStatTag(statStr, conds, stance = buildStance) {
     if (/ELEMENT_FIRE_DAMAGE|ELEMENT_SHADOW_DAMAGE/.test(statStr)) s += conds.has('doomed_spire') ? 6 : 4;
     if (/ELEMENT_WATER_DAMAGE/.test(statStr)) s += conds.has('doomed_spire') ? 1 : 4;
     if (/ELEMENT_NATURE_DAMAGE/.test(statStr)) s += 4;
+    if (/ENEMY_HP_REDUCTION/.test(statStr)) s += 8;
+    if (/KILL_COUNT_BONUS/.test(statStr)) s += 4;
     if (/^(HP|HP_PER_LEVEL|DAMAGE_REDUCTION|LIFE_LEECH_CHANCE|HEAL_ON_LEVEL|ALL_ELEMENT_RESISTANCE)(\(|$)/.test(statStr)) {
       s += isGC ? -6 : (conds.has('doomed_spire') ? 10 : 7);
     }
@@ -497,7 +499,7 @@ function computeMultiConditionRows(conds) {
     }
   }
 
-  const buildStatDeltaHtml = (gainedTags, lostTags, label = 'Stat Changes (% to Overall)') => {
+  const buildStatDeltaHtml = (gainedTags, lostTags, label = 'Stat Changes (% to Overall)', baseCounts = overallStatCounts) => {
     const delta = {};
     for (const t of gainedTags) { const k = baseStatName(t); delta[k] = (delta[k] || 0) + 1; }
     for (const t of lostTags) { const k = baseStatName(t); delta[k] = (delta[k] || 0) - 1; }
@@ -506,7 +508,7 @@ function computeMultiConditionRows(conds) {
       .sort((a, b) => (b[1] > 0) - (a[1] > 0) || Math.abs(b[1]) - Math.abs(a[1]));
     if (!entries.length) return '';
     const chips = entries.map(([name, net]) => {
-      const cur = overallStatCounts[name] || 0;
+      const cur = baseCounts[name] || 0;
       const next = Math.max(0, cur + net);
       const pctStr = cur === 0 ? 'NEW' : `${net > 0 ? '+' : ''}${((net / cur) * 100).toFixed(0)}% overall`;
       return `<span class="chip ${net > 0 ? 'chip-add' : 'chip-drop'}">${name}: ${net > 0 ? '+' : ''}${net} (${cur}→${next}, ${pctStr})</span>`;
@@ -541,7 +543,7 @@ function computeMultiConditionRows(conds) {
     if (['44','45'].includes(g.gem_id) && (conds.has('divinity_dps') || conds.has('floor_2400') || conds.has('favour_xp'))) sc += 20;
     if (['37','40'].includes(g.gem_id) && (conds.has('hero_dps') || conds.has('doomed_spire') || conds.has('boss_dmg'))) sc += 12;
     return { ...g, sc };
-  }).sort((a, b) => b.sc - a.sc);
+  }).sort((a, b) => (b.sc - a.sc) || (Number(currentGemSet.has(b.gem_id)) - Number(currentGemSet.has(a.gem_id))));
   const top12Gems = gemScored.slice(0, 12);
   const wantGem = new Set(top12Gems.map(g => g.gem_id));
   const curGemArr = S.current_loadout.gems_equipped.map(g => g.name);
@@ -602,7 +604,7 @@ function computeMultiConditionRows(conds) {
   const heroScored = HERO_POOL.map(h => ({
     ...h,
     sc: h.tags.reduce((sum, t) => sum + scoreStatTag(t, conds), 0) + (['03','04','14','11','06'].includes(h.id) ? 3 : 0)
-  })).sort((a, b) => b.sc - a.sc);
+  })).sort((a, b) => (b.sc - a.sc) || (Number(currentHeroSet.has(b.id)) - Number(currentHeroSet.has(a.id))));
   const top8Heroes = heroScored.slice(0, 8);
   const wantHero = new Set(top8Heroes.map(h => h.id));
   const curHeroArr = S.current_loadout.heroes_active.map(h => h.name);
@@ -621,19 +623,27 @@ function computeMultiConditionRows(conds) {
     impact: addHero.length === 0 ? 'Already Optimal — all 8 best Heroes active' : `${addHero.length} swap(s): ${summarizeTagDelta(heroGained, heroLost)} — Helps: swaps XP/Loom heroes for Attack Speed & raw Attack`
   });
 
-  // Step 5: Score all owned Relics -> top 12 + BiS Affixes/Suffixes for selected conditions
+  // Step 5: Score all owned Relics -> top 12 (unique relic_id) + BiS Affixes/Suffixes for selected conditions
   const relicScored = S.owned_inventory.relics.map(r => {
     const allStats = [...r.base_stats, ...r.affix_stats, ...r.suffix_stats];
     let sc = allStats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
-    sc += (r.rarity || 0) * 1.5 + (r.tier || 0) * 0.5;
+    sc += (r.rarity || 0) * 6 + (r.tier || 0) * 2 + (r.floor || 0) * 0.003;
     return { ...r, sc };
-  }).sort((a, b) => b.sc - a.sc);
-  const top12Relics = relicScored.slice(0, 12);
+  }).sort((a, b) => (b.sc - a.sc) || (Number(currentRelicSet.has(b.instance_id)) - Number(currentRelicSet.has(a.instance_id))));
+  const seenRelicIds = new Set();
+  const top12Relics = [];
+  for (const r of relicScored) {
+    if (seenRelicIds.has(r.relic_id)) continue;
+    seenRelicIds.add(r.relic_id);
+    top12Relics.push(r);
+    if (top12Relics.length >= 12) break;
+  }
   const wantRelic = new Set(top12Relics.map(r => r.instance_id));
   const dropRelic = S.current_loadout.relics_equipped.filter(r => !wantRelic.has(r.instance_id)).map(fmtRelic);
   const addRelic = top12Relics.filter(r => !currentRelicSet.has(r.instance_id)).map(fmtRelic);
 
   const scoreModPool = pool => Object.entries(pool || {})
+    .filter(([name]) => !/^\d+$/.test(name))
     .map(([name, stats]) => ({
       name: name[0] + name.slice(1).toLowerCase(),
       stats,
@@ -713,7 +723,7 @@ function computeMultiConditionRows(conds) {
         needs.push(`Floor ${r.floor}→2400 (${fc.toLocaleString()} frags)`);
       }
       if (fragCost > 0) needs.push(`Total: ${fragCost.toLocaleString()} frags`);
-      const roiScore = r.sc + (6 - r.rarity) * 4 + (14 - r.tier) * 3;
+      const roiScore = r.sc + (r.rarity || 0) * 2 + (14 - r.tier) * 2;
       return { r, needs, roiScore };
     })
     .sort((a, b) => b.roiScore - a.roiScore)
@@ -725,12 +735,15 @@ function computeMultiConditionRows(conds) {
     (upgradePriorities.length ? ` || Upgrade Priority: ${upgradePriorities.join(' | ')}` : '');
   const relicGained = top12Relics.filter(r => !currentRelicSet.has(r.instance_id)).flatMap(r => [...r.base_stats, ...r.affix_stats, ...r.suffix_stats]);
   const relicLost = S.current_loadout.relics_equipped.filter(r => !wantRelic.has(r.instance_id)).flatMap(r => [...r.base_stats, ...r.affix_stats, ...r.suffix_stats]);
+  const postRelicCounts = { ...overallStatCounts };
+  for (const t of relicGained) { const k = baseStatName(t); postRelicCounts[k] = (postRelicCounts[k] || 0) + 1; }
+  for (const t of relicLost) { const k = baseStatName(t); postRelicCounts[k] = Math.max(0, (postRelicCounts[k] || 0) - 1); }
   const relicEquipHtml = renderChips(addRelic, 'chip-add') +
     (addRelic.length ? buildStatDeltaHtml(relicGained, relicLost) : '') +
     `<div style="margin-top:8px;font-size:0.78rem;">
       <div style="margin-bottom:4px;"><span class="badge bucket">BiS Affixes</span> ${topAffixes.map(a => `<span class="chip chip-add" style="margin-left:4px;"><strong>${a.name}</strong> <span class="meta">${a.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div>
       <div style="margin-bottom:6px;"><span class="badge bucket">BiS Suffixes</span> ${topSuffixes.map(s => `<span class="chip chip-add" style="margin-left:4px;"><strong>${s.name}</strong> <span class="meta">${s.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div>
-      ${perRelicRolls.length ? `<div style="margin-bottom:6px;"><span class="badge equip">Proposed Relic Rolls (${totalRollFrags.toLocaleString()} frags • Owned: ${ownedFrags.toLocaleString()})</span><div class="chip-list" style="margin-top:4px;">${perRelicRolls.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div>${buildStatDeltaHtml(rollGained, rollLost, 'Stat Changes After Affix/Suffix Rolls (% to Overall)')}</div>` : ''}
+      ${perRelicRolls.length ? `<div style="margin-bottom:6px;"><span class="badge equip">Proposed Relic Rolls (${totalRollFrags.toLocaleString()} frags • Owned: ${ownedFrags.toLocaleString()})</span><div class="chip-list" style="margin-top:4px;">${perRelicRolls.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div>${buildStatDeltaHtml(rollGained, rollLost, 'Stat Changes After Affix/Suffix Rolls (% to Overall)', postRelicCounts)}</div>` : ''}
       ${upgradePriorities.length ? `<div><span class="badge keep">Upgrade Priority (Owned: ${ownedFrags.toLocaleString()} frags)</span><div class="chip-list" style="margin-top:4px;">${upgradePriorities.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div></div>` : ''}
     </div>`;
 
@@ -922,7 +935,7 @@ function computeMultiConditionRows(conds) {
       if (g.gem_id === '06' && conds.has('medallion_xp')) sc += 16;
       if (g.gem_id === '04' && conds.has('corruption')) sc += 14;
       if (g.gem_id === '07' && conds.has('gold_loom')) sc += 14;
-      if (g.can_craft_now) sc += 3;
+      if (g.can_craft_now && sc > 0) sc += 3;
       return { ...g, sc };
     })
     .filter(g => g.sc > 0)
