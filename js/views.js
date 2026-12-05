@@ -78,22 +78,6 @@ function renderSetup(key = activeSetupKey) {
     <div class="alert-banner">${liveBanner}</div>`;
   html += `<div class="grid">`;
 
-  if (cfg.boons) {
-    html += `<div class="card"><h2>Trials Boons & Empowered Slots <span class="count">${tb.spent || 0}/${tb.total || 0} pts</span></h2><ul class="slot-list">`;
-    for (const b of cfg.boons) {
-      const cur = bLvl(b.id);
-      const isEmp = empSet.has(b.id);
-      const targetLvl = b.id === '07' ? 0 : (b.id === '03' || b.id === '05' ? 15 : 20);
-      const done = cur === targetLvl && (!b.emp || isEmp);
-      const badge = done
-        ? `<span class="badge keep">${isEmp ? 'EMPOWERED' : 'KEEP'}</span>`
-        : (b.emp ? `<span class="badge equip">EMPOWER</span>` : (b.id === '07' ? `<span class="badge drop">DISABLE</span>` : `<span class="badge equip">MAX</span>`));
-      const desc = b.id === '07' ? `Currently ${cur}/15 (+${cur * 10}% Enemy HP) — turn off for DPS push` : b.desc;
-      html += `<li class="slot-item"><div><strong>${b.name}</strong><div class="meta">${desc}</div></div><div style="display:flex;gap:6px;align-items:center;"><span class="meta">Cur ${cur} → ${b.lvl}</span>${badge}</div></li>`;
-    }
-    html += `</ul></div>`;
-  }
-
   // Essences
   html += `<div class="card"><h2>Empowered Essences <span class="count">9 slots</span></h2><ul class="slot-list">`;
   for (const e of cfg.essences) {
@@ -138,6 +122,22 @@ function renderSetup(key = activeSetupKey) {
     <p style="font-size:0.88rem;color:var(--text);margin-top:0;"><strong>Mausoleum Relics (${S.current_loadout.relics_equipped.length}/12 equipped):</strong> ${escapeHtml(liveRelicHtml)}</p>
     <p style="font-size:0.88rem;color:var(--text);"><strong>Apotheosis (Maxed at Paragon ${S.apotheosis.paragon_level}):</strong> All 4 disciplines are <code>perma_active</code> and all skills are at max level for your current Paragon level (${S.apotheosis.unspent_points.toLocaleString()} overflow points cannot be spent).</p>
   </div>`;
+
+  if (cfg.boons) {
+    html += `<div class="card"><h2>Trials Boons & Empowered Slots <span class="count">${tb.spent || 0}/${tb.total || 0} pts</span></h2><ul class="slot-list">`;
+    for (const b of cfg.boons) {
+      const cur = bLvl(b.id);
+      const isEmp = empSet.has(b.id);
+      const targetLvl = b.id === '07' ? 0 : (b.id === '03' || b.id === '05' ? 15 : 20);
+      const done = cur === targetLvl && (!b.emp || isEmp);
+      const badge = done
+        ? `<span class="badge keep">${isEmp ? 'EMPOWERED' : 'KEEP'}</span>`
+        : (b.emp ? `<span class="badge equip">EMPOWER</span>` : (b.id === '07' ? `<span class="badge drop">DISABLE</span>` : `<span class="badge equip">MAX</span>`));
+      const desc = b.id === '07' ? `Currently ${cur}/15 (+${cur * 10}% Enemy HP) — turn off for DPS push` : b.desc;
+      html += `<li class="slot-item"><div><strong>${b.name}</strong><div class="meta">${desc}</div></div><div style="display:flex;gap:6px;align-items:center;"><span class="meta">Cur ${cur} → ${b.lvl}</span>${badge}</div></li>`;
+    }
+    html += `</ul></div>`;
+  }
 
   html += `</div>`;
   document.getElementById('app-content').innerHTML = html;
