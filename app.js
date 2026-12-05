@@ -1216,8 +1216,10 @@ function renderReadinessPanel(conds) {
     ? (onFastMap && dpsGain.isOptimal ? `OPTIMAL — Map ${mapId} (${MAP_NAMES[mapId] || mapId}) WT ${S.progression.world_tier}/69` : `Missing ${!onFastMap ? 'Map 54–57 WT 69' : `~${fmtMult(dpsGain.mult)} DPS`}`)
     : (dpsGain.isOptimal ? `Preset Optimal (1.0×) • WT ${S.progression.world_tier}/69` : `Missing ~${fmtMult(dpsGain.mult)} for Preset`);
   const goalCardOk = festivalTargeting ? (onFastMap && dpsGain.isOptimal) : dpsGain.isOptimal;
+  const activePotion = S.progression?.festival_active_potion || S.festival?.active_potion || {};
+  const hasMothershipBuff = Boolean(activePotion && Object.keys(activePotion).length > 0);
   const goalCardDetail = festivalTargeting
-    ? `Maps 54–57 (14 spawn, +14 WT69 bonus/drop) > Celestium. Passive Heroes (Merlin/Venus/Fallen Reclaimed R5) + Druid's Bounty (50% 2x cap) active • Use Mothership Buff 02 (2× Festive Tokens).`
+    ? `Maps 54–57 (14 spawn, +14 WT69 bonus/drop) > Celestium. Passive Heroes (Merlin/Venus/Fallen Reclaimed R5) + Druid's Bounty (50% 2x cap) active${hasMothershipBuff ? ' • Mothership Buff 02 (2× Festive Tokens) active' : ''}.`
     : `Favour ${favLvl}/40 • All 4 Apotheosis Trees Maxed (Paragon ${S.apotheosis.paragon_level}) • Craftable Gems: ${readyCraftCount}/${missingCraftCount} READY`;
 
   const cards = [
