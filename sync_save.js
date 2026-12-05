@@ -1,10 +1,19 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const http = require('http');
 
+const USER_DATA_DIR = process.env.APPDATA || (
+  process.platform === 'darwin'
+    ? path.join(os.homedir(), 'Library', 'Application Support')
+    : process.platform === 'win32'
+      ? path.join(os.homedir(), 'AppData', 'Roaming')
+      : (process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'))
+);
+
 const SAVE_BIN_PATH = path.join(
-  process.env.APPDATA || 'C:/Users/damador/AppData/Roaming',
+  USER_DATA_DIR,
   'Godot/app_userdata/Gaiadon- Eternal Quest/savedata.bin'
 );
 const ROOT_DIR = __dirname;
