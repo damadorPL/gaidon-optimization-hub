@@ -58,7 +58,10 @@ const STAT_DISPLAY = {
   CORRUPTED_DOMAIN_COST_REDUCTION: 'Domain Cost Reduction', ENEMY_DENSITY_BONUS: 'Enemy Density',
   MAX_EQUIPMENT_LEVEL: 'Max Equipment Level', EQUIPMENT_COST_REDUCTION: 'Equip. OoM Reduction',
   GEM_DUST_BONUS_CHANCE: 'Gem Dust Chance', CELESTIUM_ITEM_DROPPED_FLOOR_BONUS: 'Relic Dropped Floor',
-  FESTIVAL_TOKEN: 'Festival Token Chance', DOUBLE_EVENT_TOKEN_CHANCE: '2x Festival Token'
+  FESTIVAL_TOKEN: 'Festival Token Chance', DOUBLE_EVENT_TOKEN_CHANCE: '2x Festival Token',
+  ELEMENT_FIRE_PENETRATION: 'Fire Penetration', ELEMENT_WATER_PENETRATION: 'Water Penetration',
+  ELEMENT_NATURE_PENETRATION: 'Nature Penetration', ELEMENT_SHADOW_PENETRATION: 'Shadow Penetration',
+  INCURSION_TITAN_STREAK_REDUCE: 'Incursion Titan Streak Reduc.', DOUBLE_PET_LEVELUP_CHANCE: '2x Pet Level-Up Chance'
 };
 const BUCKET_DISPLAY = { t0: 'Modifier', t1: 'Multiplier', t2: 'Mastery', t3: 'Gemcraft', t4: 'Taverncraft', t5: 'Soulcraft', t6: 'Base', BASE: 'Base', MODIFIER: 'Modifier', MULTIPLIER: 'Multiplier', MASTERY: 'Mastery', GEMCRAFT: 'Gemcraft', TAVERNCRAFT: 'Taverncraft', SOULCRAFT: 'Soulcraft' };
 
@@ -228,7 +231,7 @@ function loadAppliedMap() {
   try {
     const raw = localStorage.getItem('gaiadon_applied');
     const parsed = raw ? JSON.parse(raw) : {};
-    return (parsed && typeof parsed === 'object') ? parsed : {};
+    return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
   } catch {
     return {};
   }
@@ -404,6 +407,7 @@ function scoreStatTag(statStr, conds, stance = buildStance) {
     if (/ELEMENT_FIRE_DAMAGE|ELEMENT_SHADOW_DAMAGE/.test(statStr)) s += conds.has('doomed_spire') ? 6 : 4;
     if (/ELEMENT_WATER_DAMAGE/.test(statStr)) s += conds.has('doomed_spire') ? 1 : 4;
     if (/ELEMENT_NATURE_DAMAGE/.test(statStr)) s += 4;
+    if (/ALL_ELEMENT_PENETRATION|ELEMENT_.*_PENETRATION/.test(statStr)) s += 6;
     if (/ENEMY_HP_REDUCTION/.test(statStr)) s += 8;
     if (/KILL_COUNT_BONUS/.test(statStr)) s += 4;
     if (/^(HP|HP_PER_LEVEL|DAMAGE_REDUCTION|LIFE_LEECH_CHANCE|HEAL_ON_LEVEL|ALL_ELEMENT_RESISTANCE)(\(|$)/.test(statStr)) {
@@ -752,11 +756,11 @@ function computeMultiConditionRows(conds) {
   for (const t of relicLost) { const k = baseStatName(t); postRelicCounts[k] = Math.max(0, (postRelicCounts[k] || 0) - 1); }
   const relicEquipHtml = renderChips(addRelic, 'chip-add') +
     (addRelic.length ? buildStatDeltaHtml(relicGained, relicLost) : '') +
-    `<div class="sub-section" style="font-size:0.78rem;">
-      <div class="sub-header"><span class="badge bucket">BiS Affixes</span></div>
-      <div class="chip-list" style="margin-bottom:10px;">${topAffixes.map(a => `<span class="chip chip-add"><strong>${a.name}</strong> <span class="meta">${a.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div>
-      <div class="sub-header"><span class="badge bucket">BiS Suffixes</span></div>
-      <div class="chip-list">${topSuffixes.map(s => `<span class="chip chip-add"><strong>${s.name}</strong> <span class="meta">${s.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div>
+    `<div>
+      <div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Affixes</span></div>
+      <div class="chip-list">${topAffixes.map(a => `<span class="chip chip-add"><strong>${a.name}</strong> <span class="meta">${a.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div></div>
+      <div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Suffixes</span></div>
+      <div class="chip-list">${topSuffixes.map(s => `<span class="chip chip-add"><strong>${s.name}</strong> <span class="meta">${s.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div></div>
       ${perRelicRolls.length ? `<div class="sub-section"><div class="sub-header"><span class="badge equip">Proposed Relic Rolls (${totalRollFrags.toLocaleString()} frags • Owned: ${ownedFrags.toLocaleString()})</span></div><div class="chip-list">${perRelicRolls.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div>${buildStatDeltaHtml(rollGained, rollLost, 'Stat Changes After Affix/Suffix Rolls (% to Overall)', postRelicCounts)}</div>` : ''}
       ${upgradePriorities.length ? `<div class="sub-section"><div class="sub-header"><span class="badge keep">Upgrade Priority (Owned: ${ownedFrags.toLocaleString()} frags)</span></div><div class="chip-list">${upgradePriorities.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div></div>` : ''}
     </div>`;
@@ -1048,12 +1052,13 @@ function renderReadinessPanel(conds) {
   const tb = S.trials_boons || {};
   const bLvl = id => tb.boons?.[id]?.level || 0;
   const curse07 = bLvl('07');
-  const divBoonsReady = bLvl('01') >= 20 && bLvl('03') >= 15 && bLvl('04') >= 20 && curse07 === 0;
+  const empSet = new Set(tb.empowered || []);
+  const divBoonsReady = bLvl('01') >= 20 && bLvl('03') >= 15 && bLvl('04') >= 20 && curse07 === 0 && ['01','03','04'].every(id => empSet.has(id));
 
   const hasAllAtkBuckets = currentEssSet.has('25') && currentEssSet.has('07') && currentEssSet.has('02');
   const hasCritPets = ['100','116','132','148'].every(id => currentPetSet.has(id));
   const doomedReady = hasAllAtkBuckets && hasCritPets;
-  const divSurvReady = bLvl('01') >= 20 && bLvl('02') >= 20 && bLvl('05') >= 15 && curse07 === 0 && (tb.empowered || []).includes('02');
+  const divSurvReady = bLvl('01') >= 20 && bLvl('02') >= 20 && bLvl('03') >= 15 && bLvl('04') >= 20 && bLvl('05') >= 15 && curse07 === 0 && empSet.has('02');
 
   const readyCraftCount = (S.crafting_status?.craftable_gems || []).filter(g => !g.owned && g.can_craft_now).length;
   const missingCraftCount = (S.crafting_status?.craftable_gems || []).filter(g => !g.owned).length;
@@ -1185,7 +1190,7 @@ function renderSheet() {
         ${QUICK_PRESETS.map(pr => `<button class="preset-pill preset-btn ${matchesConds(pr.conds) ? 'active' : ''}" data-preset="${pr.id}">${pr.label}</button>`).join('')}
         ${customPresets.map(cp => `
           <span class="custom-preset-wrap">
-            <button class="preset-pill preset-btn custom-preset-btn ${matchesConds(cp.conds) ? 'active' : ''}" data-custom-preset="${escapeHtml(cp.id)}">${escapeHtml(cp.label)}</button>
+            <button class="preset-pill preset-btn custom-preset-btn ${matchesConds(cp.conds) && (!cp.stance || cp.stance === buildStance) ? 'active' : ''}" data-custom-preset="${escapeHtml(cp.id)}">${escapeHtml(cp.label)}</button>
             <button class="custom-preset-del" data-del-preset="${escapeHtml(cp.id)}" title="Remove preset">×</button>
           </span>
         `).join('')}
@@ -1230,10 +1235,11 @@ function renderSheet() {
         <tbody>
           ${rows.map(r => {
             const checked = !!doneMap[r.id];
+            const effStatus = r.status === 'OPTIMAL' ? 'OPTIMAL' : (checked ? 'APPLIED' : 'CHANGE');
             const badge = r.status === 'OPTIMAL'
               ? '<span class="badge keep">OPTIMAL</span>'
               : (checked ? '<span class="badge keep">APPLIED</span>' : '<span class="badge equip">CHANGE</span>');
-            return `<tr class="${checked ? 'row-applied' : ''}">
+            return `<tr data-status="${effStatus.toLowerCase()}" class="${checked ? 'row-applied' : ''}">
               <td><input type="checkbox" class="apply-chk" data-id="${r.id}" ${checked ? 'checked' : ''} /></td>
               <td><span class="badge bucket">${r.step}</span></td>
               <td><strong>${r.system}</strong></td>
@@ -1313,10 +1319,17 @@ function renderSheet() {
     });
   });
   const applyFilter = q => {
-    const lq = q.toLowerCase();
+    const lq = q.trim().toLowerCase();
+    const isStatusFilter = lq === 'change' || lq === 'applied' || lq === 'optimal';
     for (const tr of document.querySelectorAll('#opt-table tbody tr')) {
-      tr.style.display = tr.textContent.toLowerCase().includes(lq) ? '' : 'none';
+      const show = isStatusFilter
+        ? tr.dataset.status === lq
+        : tr.textContent.toLowerCase().includes(lq);
+      tr.style.display = show ? '' : 'none';
     }
+    document.querySelectorAll('.quick-filter-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.qf === lq);
+    });
   };
   applyFilter(sheetFilterQuery);
   document.getElementById('sheet-filter').addEventListener('input', e => {
@@ -1382,7 +1395,7 @@ function renderCalc() {
 
       <div class="card">
         <h2>Owned Relics Audit <span class="count">${S.owned_inventory.relics.length} in bag</span></h2>
-        <ul class="slot-list" style="max-height:420px;overflow-y:auto;">
+        <ul class="slot-list slot-list--scroll">
           ${S.owned_inventory.relics.map(r => `
             <li class="slot-item">
               <div>

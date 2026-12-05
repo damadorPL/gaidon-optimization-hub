@@ -76,7 +76,11 @@ function decodeVariantStream(buf) {
 }
 
 function buildSummary(d, tables, prevSummary) {
-  const toBig = arr => Array.isArray(arr) ? (arr[1] > 308 ? Number.MAX_VALUE : arr[0] * Math.pow(10, arr[1])) : (arr || 0);
+  const toBig = arr => {
+    if (!Array.isArray(arr)) return arr || 0;
+    const v = arr[1] > 308 ? Number.MAX_VALUE : arr[0] * Math.pow(10, arr[1]);
+    return Number.isFinite(v) ? v : Number.MAX_VALUE;
+  };
   const eqGemIds = new Set(Object.values(d.gems.active_gems).map(x => String(x.gem_idx)));
   const eqRelicIds = new Set(Object.values(d.mausoleum.equipped_relics));
   const empEssMap = {};
