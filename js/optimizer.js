@@ -100,10 +100,18 @@ function scoreTopEssences(conds) {
 }
 
 function scoreTopPets(conds) {
-  return PET_POOL.map(p => ({
-    ...p,
-    sc: p.tags.reduce((sum, t) => sum + scoreStatTag(t, conds), 0)
-  })).sort((a, b) => (b.sc - a.sc) || (Number(currentPetSet.has(b.id)) - Number(currentPetSet.has(a.id)))).slice(0, 14);
+  const col = S.owned_inventory?.pets_collected;
+  return PET_POOL
+    .filter(p => !col || upgradeMode === 'max_potential' || Boolean(col[p.id]))
+    .map(p => {
+      const info = col?.[p.id];
+      const unowned = Boolean(col && !info);
+      let sc = p.tags.reduce((sum, t) => sum + scoreStatTag(t, conds), 0) + (p.id === '86' ? 3 : 0);
+      if (upgradeMode === 'current' && info) sc += (info.rarity || 0) * 1.5 + (info.level || 0) * 0.01;
+      return { ...p, _unowned: unowned, _info: info, sc };
+    })
+    .sort((a, b) => (b.sc - a.sc) || (Number(currentPetSet.has(b.id)) - Number(currentPetSet.has(a.id))))
+    .slice(0, 14);
 }
 
 function summarizeTagDelta(gainedTags, lostTags) {
@@ -279,7 +287,10 @@ function computeMultiConditionRows(conds) {
   const wantPet = new Set(top14Pets.map(p => p.id));
   const curPetArr = S.current_loadout.pets_active.map(p => p.name);
   const dropPet = S.current_loadout.pets_active.filter(p => !wantPet.has(p.id)).map(p => p.name);
-  const addPet = top14Pets.filter(p => !currentPetSet.has(p.id)).map(p => `${p.name} (${p.tags.slice(0,2).map(formatStat).join(', ')})`);
+  const addPet = top14Pets.filter(p => !currentPetSet.has(p.id)).map(p => {
+    const tag = p._unowned ? ' [UNOWNED]' : (upgradeMode !== 'current' && p._info && (p._info.rarity < 5 || p._info.level < 200) ? ` [R${p._info.rarity} Lvl ${p._info.level}→Max]` : '');
+    return `${p.name}${tag} (${p.tags.slice(0,2).map(formatStat).join(', ')})`;
+  });
   const petGained = top14Pets.filter(p => !currentPetSet.has(p.id)).flatMap(p => p.tags);
   const petLost = S.current_loadout.pets_active.filter(p => !wantPet.has(p.id))
     .flatMap(p => (PET_POOL.find(x => x.id === p.id)?.tags || []));
@@ -294,15 +305,25 @@ function computeMultiConditionRows(conds) {
   });
 
   // Step 4: Score Heroes -> top 8
-  const heroScored = HERO_POOL.map(h => ({
-    ...h,
-    sc: h.tags.reduce((sum, t) => sum + scoreStatTag(t, conds), 0) + (['03','04','14','11','06'].includes(h.id) ? 3 : 0)
-  })).sort((a, b) => (b.sc - a.sc) || (Number(currentHeroSet.has(b.id)) - Number(currentHeroSet.has(a.id))));
+  const hCol = S.owned_inventory?.heroes_collected;
+  const heroScored = HERO_POOL
+    .filter(h => !hCol || upgradeMode === 'max_potential' || Boolean(hCol[h.id]))
+    .map(h => {
+      const info = hCol?.[h.id];
+      const unowned = Boolean(hCol && !info);
+      let sc = h.tags.reduce((sum, t) => sum + scoreStatTag(t, conds), 0) + (['03','04','14','11','06'].includes(h.id) ? 3 : 0);
+      if (upgradeMode === 'current' && info) sc += (info.rarity || 0) * 2;
+      return { ...h, _unowned: unowned, _info: info, sc };
+    })
+    .sort((a, b) => (b.sc - a.sc) || (Number(currentHeroSet.has(b.id)) - Number(currentHeroSet.has(a.id))));
   const top8Heroes = heroScored.slice(0, 8);
   const wantHero = new Set(top8Heroes.map(h => h.id));
   const curHeroArr = S.current_loadout.heroes_active.map(h => h.name);
   const dropHero = S.current_loadout.heroes_active.filter(h => !wantHero.has(h.id)).map(h => h.name);
-  const addHero = top8Heroes.filter(h => !currentHeroSet.has(h.id)).map(h => `${h.name} (${h.tags.map(formatStat).join(', ')})`);
+  const addHero = top8Heroes.filter(h => !currentHeroSet.has(h.id)).map(h => {
+    const tag = h._unowned ? ' [UNOWNED]' : (upgradeMode !== 'current' && h._info && h._info.rarity < 5 ? ` [R${h._info.rarity}→R5]` : '');
+    return `${h.name}${tag} (${h.tags.map(formatStat).join(', ')})`;
+  });
   const heroGained = top8Heroes.filter(h => !currentHeroSet.has(h.id)).flatMap(h => h.tags);
   const heroLost = S.current_loadout.heroes_active.filter(h => !wantHero.has(h.id))
     .flatMap(h => (HERO_POOL.find(x => x.id === h.id)?.tags || []));

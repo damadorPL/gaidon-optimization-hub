@@ -200,6 +200,8 @@ function buildSummary(d, tables, prevSummary) {
         equipped: eqGemIds.has(String(idx)),
         stats: (tables.gems[g.gem_id]?.stats || []).map(s => `${tables.stat_names[s.stat] || s.stat}(t${s.stat_type})`)
       })),
+      pets_collected: Object.fromEntries(Object.entries(d.pets?.collected_pets || {}).map(([id, p]) => [id, { level: p.level || 0, rarity: p.rarity || 0, corruption: p.corruption || 0 }])),
+      heroes_collected: Object.fromEntries(Object.entries(d.fame?.collected_heroes || {}).map(([id, h]) => [id, { rarity: h.rarity || 0, corruption: h.corruption || 0 }])),
       relics: Object.entries(d.mausoleum.relics).map(([id, r]) => {
         const af = r.affix >= 0 ? AFFIX_NAMES[r.affix] : 'NONE';
         const sf = r.suffix >= 0 ? SUFFIX_NAMES[r.suffix] : 'NONE';

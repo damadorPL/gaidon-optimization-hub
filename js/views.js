@@ -293,26 +293,33 @@ function renderPresetBoxHtml(rightHtml = '', footerHtml = '') {
   const customPresets = loadCustomPresets();
   const matchesConds = arr => Array.isArray(arr) && arr.length === selectedConditions.size && arr.every(k => selectedConditions.has(k));
   return `
+    <div class="step-box" style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+          <div class="step-num" style="margin:0 4px 0 0;">Build Mode, Events &amp; Projection</div>
+          <div class="stance-toggle">
+            <span class="meta" style="padding:0 6px;font-size:0.75rem;" title="Controls how stat scoring &amp; Trials Boons balance survivability vs pure DPS">Mode:</span>
+            <button class="stance-btn ${buildStance === 'survivability' ? 'active' : ''}" data-stance="survivability" title="Prioritizes HP, Damage Reduction, Lifesteal, and Empowered Divine Vitality (02) / Celestial Armor (05) to tank higher floors &amp; Doomed Spire">Survivability</button>
+            <button class="stance-btn ${buildStance === 'balanced' ? 'active' : ''}" data-stance="balanced" title="Splits stat weights &amp; Trials Boons between Divinity DPS (01/04) and survivability (02/05)">Balanced</button>
+            <button class="stance-btn ${buildStance === 'glass_cannon' ? 'active' : ''}" data-stance="glass_cannon" title="Maximizes pure Attack, Crit, and Divinity DPS (01/03/04), penalizing defensive stats">Glass Cannon</button>
+          </div>
+          <label class="preset-pill ${weeklyEventActive ? 'active' : ''}" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;" title="Simulates server-pushed Weekly Event / Mothership Buffs: 2× Favour XP (Buff 04) and 2× Festival Tokens (Buff 02)">
+            <input type="checkbox" id="chk-weekly-event" ${weeklyEventActive ? 'checked' : ''} />
+            <span>Weekly Event (2×)</span>
+          </label>
+          <div class="stance-toggle">
+            <span class="meta" style="padding:0 6px;font-size:0.75rem;" title="Controls whether optimizer scores only owned items, currently reachable upgrades, or all theoretical max-potential items">Projection:</span>
+            <button class="stance-btn upgrade-mode-btn ${upgradeMode === 'current' ? 'active' : ''}" data-upmode="current" title="Score only currently owned items at their current tier/floor/rarity">Current</button>
+            <button class="stance-btn upgrade-mode-btn ${upgradeMode === 'reachable' ? 'active' : ''}" data-upmode="reachable" title="Include craft-ready Gems and Relics upgraded up to your Celestium floor-gated Tier/Floor cap (Mausoleum.gd)">Reachable</button>
+            <button class="stance-btn upgrade-mode-btn ${upgradeMode === 'max_potential' ? 'active' : ''}" data-upmode="max_potential" title="Include all unowned Essences/Gems/Relics and max T14 / R6 / F2,400 upgrades regardless of current floor or recipe locks">Max Potential</button>
+          </div>
+        </div>
+        ${rightHtml}
+      </div>
+    </div>
     <div class="step-box" style="margin-bottom:16px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <div class="step-num" style="margin:0;">Quick Presets • Or Mix Any Conditions Below</div>
-        <div class="stance-toggle">
-          <span class="meta" style="padding:0 6px;font-size:0.75rem;" title="Controls how stat scoring &amp; Trials Boons balance survivability vs pure DPS">Mode:</span>
-          <button class="stance-btn ${buildStance === 'survivability' ? 'active' : ''}" data-stance="survivability" title="Prioritizes HP, Damage Reduction, Lifesteal, and Empowered Divine Vitality (02) / Celestial Armor (05) to tank higher floors &amp; Doomed Spire">Survivability</button>
-          <button class="stance-btn ${buildStance === 'balanced' ? 'active' : ''}" data-stance="balanced" title="Splits stat weights &amp; Trials Boons between Divinity DPS (01/04) and survivability (02/05)">Balanced</button>
-          <button class="stance-btn ${buildStance === 'glass_cannon' ? 'active' : ''}" data-stance="glass_cannon" title="Maximizes pure Attack, Crit, and Divinity DPS (01/03/04), penalizing defensive stats">Glass Cannon</button>
-        </div>
-        <label class="preset-pill ${weeklyEventActive ? 'active' : ''}" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;" title="Simulates server-pushed Weekly Event / Mothership Buffs: 2× Favour XP (Buff 04) and 2× Festival Tokens (Buff 02)">
-          <input type="checkbox" id="chk-weekly-event" ${weeklyEventActive ? 'checked' : ''} />
-          <span>Weekly Event (2×)</span>
-        </label>
-        <div class="stance-toggle">
-          <span class="meta" style="padding:0 6px;font-size:0.75rem;" title="Controls whether optimizer scores only owned items, currently reachable upgrades, or all theoretical max-potential items">Projection:</span>
-          <button class="stance-btn upgrade-mode-btn ${upgradeMode === 'current' ? 'active' : ''}" data-upmode="current" title="Score only currently owned items at their current tier/floor/rarity">Current</button>
-          <button class="stance-btn upgrade-mode-btn ${upgradeMode === 'reachable' ? 'active' : ''}" data-upmode="reachable" title="Include craft-ready Gems and Relics upgraded up to your Celestium floor-gated Tier/Floor cap (Mausoleum.gd)">Reachable</button>
-          <button class="stance-btn upgrade-mode-btn ${upgradeMode === 'max_potential' ? 'active' : ''}" data-upmode="max_potential" title="Include all unowned Essences/Gems/Relics and max T14 / R6 / F2,400 upgrades regardless of current floor or recipe locks">Max Potential</button>
-        </div>
-        ${rightHtml}
       </div>
       <div class="preset-bar">
         ${QUICK_PRESETS.map(pr => `<button class="preset-pill preset-btn ${matchesConds(pr.conds) ? 'active' : ''}" data-preset="${pr.id}" title="Conditions: ${escapeHtml(pr.conds.map(k => CONDITIONS[k]?.label || k).join(' + '))}">${pr.label}</button>`).join('')}
