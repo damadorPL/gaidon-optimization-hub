@@ -300,6 +300,7 @@ function loadAppliedMap() {
   }
 }
 let sheetFilterQuery = '';
+const expandedOptimalRows = new Set();
 let liveSyncState = { status: '', cls: '' };
 
 const CONDITIONS = {

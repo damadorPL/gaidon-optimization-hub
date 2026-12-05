@@ -466,12 +466,22 @@ function renderSheet() {
             const badge = r.status === 'OPTIMAL'
               ? '<span class="badge keep">OPTIMAL</span>'
               : (checked ? '<span class="badge keep">APPLIED</span>' : '<span class="badge equip">CHANGE</span>');
-            return `<tr data-status="${effStatus.toLowerCase()}" class="${checked ? 'row-applied' : ''}">
+            const curArr = Array.isArray(r.currentArr) ? r.currentArr : String(r.current || '').split(', ').filter(Boolean);
+            const isCollapsible = effStatus === 'OPTIMAL' && curArr.length > 0 && !(curArr.length === 1 && curArr[0] === 'None');
+            const isExpanded = expandedOptimalRows.has(r.id);
+            const rowCls = [
+              checked ? 'row-applied' : '',
+              isCollapsible && !isExpanded ? 'row-optimal-collapsed' : ''
+            ].filter(Boolean).join(' ');
+            const currentCellHtml = isCollapsible
+              ? `<button type="button" class="opt-collapse-toggle" data-id="${r.id}" data-count="${curArr.length}" aria-expanded="${isExpanded}"><span class="opt-collapse-chevron">${isExpanded ? '▾' : '▸'}</span> ${isExpanded ? `Hide ${curArr.length} items` : `${curArr.length} optimal items`}</button><div class="opt-collapsible-chips">${renderChips(r.currentArr || r.current, 'chip-muted')}</div>`
+              : renderChips(r.currentArr || r.current, 'chip-muted');
+            return `<tr data-status="${effStatus.toLowerCase()}" class="${rowCls}">
               <td><input type="checkbox" class="apply-chk" data-id="${r.id}" ${checked ? 'checked' : ''} /></td>
               <td><span class="badge bucket">${r.step}</span></td>
               <td><strong>${r.system}</strong></td>
               <td>${badge}</td>
-              <td>${renderChips(r.currentArr || r.current, 'chip-muted')}</td>
+              <td>${currentCellHtml}</td>
               <td>${renderChips(r.removeArr || r.remove, 'chip-drop')}</td>
               <td>${r.equipHtml || renderChips(r.equipArr || r.equip, 'chip-add')}</td>
               <td class="meta">${r.impact}</td>
@@ -513,6 +523,19 @@ function renderSheet() {
       m[e.target.dataset.id] = e.target.checked;
       localStorage.setItem('gaiadon_applied', JSON.stringify(m));
       renderSheet();
+    });
+  });
+  document.querySelectorAll('.opt-collapse-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const count = btn.dataset.count;
+      const expand = !expandedOptimalRows.has(id);
+      if (expand) expandedOptimalRows.add(id);
+      else expandedOptimalRows.delete(id);
+      const tr = btn.closest('tr');
+      if (tr) tr.classList.toggle('row-optimal-collapsed', !expand);
+      btn.setAttribute('aria-expanded', String(expand));
+      btn.innerHTML = `<span class="opt-collapse-chevron">${expand ? '▾' : '▸'}</span> ${expand ? `Hide ${count} items` : `${count} optimal items`}`;
     });
   });
   document.getElementById('btn-reset-checks').addEventListener('click', () => {

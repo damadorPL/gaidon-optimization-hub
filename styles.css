@@ -150,6 +150,16 @@ th, td { padding: 12px 10px; border-bottom: 1px solid var(--border); text-align:
 th { background: var(--panel-2); color: var(--accent-2); font-weight: 600; position: sticky; top: 0; z-index: 2; white-space: normal; line-height: 1.25; }
 tr:hover td { background: rgba(255,255,255,0.02); }
 .row-applied { opacity: 0.55; }
+.row-optimal-collapsed .opt-collapsible-chips { display: none; }
+.opt-collapse-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 500;
+  background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.28); color: #a7f3d0;
+  cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease;
+}
+.opt-collapse-toggle[aria-expanded="true"] { margin-bottom: 8px; }
+.opt-collapse-toggle:hover { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.5); }
+.opt-collapse-chevron { font-size: 0.75rem; line-height: 1; }
 .chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
   display: inline-flex; align-items: flex-start; flex-wrap: wrap; gap: 5px; padding: 4px 9px; border-radius: 6px;
