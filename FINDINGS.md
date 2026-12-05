@@ -17,8 +17,9 @@
    - Above `100%`, total guaranteed hits per attack = `floor(crit / 100)`, plus `(crit % 100)%` chance for `+1` extra hit.
    - `Crit Damage` multiplies every critical hit.
 
-3. **Attack Speed Cap (`Data/constants.gdc -> Caps`)**:
-   - `ATTACK_SPEED` is hard-capped at **`11.0` attacks/sec**.
+3. **Stat Caps (`Data/constants.gd -> Caps`, `Scripts/Divinities.gd`)**:
+   - `ATTACK_SPEED` (Hero) is hard-capped at **`11.0` attacks/sec** (`DIVINITY_ATK_SPD` is hard-capped at **`8.0` attacks/sec**).
+   - `DAMAGE_REDUCTION` (Hero) is capped at **`50%`** (`DIVINITY_DMG_REDUCTION` is capped at **`60%`**); `ENEMY_HP_REDUCTION` is capped at **`50%`**.
    - `The Nerf Bringer` (`16`) overrides attack duration to `5 - 5 * (REDUCE_SKILL_ISSUE / 100)`, which is **slower** than `11.0/s` unless `REDUCE_SKILL_ISSUE > 98.18%`.
 
 4. **Elemental Damage (`Scripts/utils.gdc -> get_element_damage_against_enemy`)**:
@@ -30,7 +31,7 @@
 ## 2. Optimal Setups by Content
 
 ### A. Trials / Floor 2,400 Push (Celestium Trials — Trial of Veyloris, Max Floor `2,400`)
-*(Current progress: Floor `2,050 / 2,400`, Highest Cleared `2,119`, Favour `30/40`. Optimal Favour Farm Floor = `floor(highest_cleared / 50) * 50 = 2,100`, where Base Favour XP = `1 + floor(p_floor / 50) = 43` XP/kill.)*
+*(Current progress: Highest Cleared `2,119`, Favour `30/40`. Optimal Favour Farm Floor optimizes `baseXp * favourMult * KPS` across survivable 50-floor breakpoints: `baseXp = 1 + floor(p_floor / 50)`, Enemy HP scales `1.018^1.2 ≈ +2.164%/floor`, Enemy Attack scales `1.01^1.2 ≈ +1.201%/floor`, Divinity Atk Spd cap `8.0/s` + `0.8s` wave-spawn delay caps 1-shot clears at `~161 KPM`, Empowered Boons scale by `1.5 + 0.5 × empower_level`, and **Mothership Buff `04`** gives `2×` Favour XP.)*
 Your current Trials setup is tuned for **Favour XP** (`0` points in `Divine Power`, `Heavenly Precision`, `Heavenly Wrath`, and Curses `07–10` at `15`, with Curse `07` giving enemies `+150% HP`).
 - **Trials Boons (`90` points)**:
   - `01 Divine Power`: **20/20** (`+200%` Divinity Attack)
@@ -44,7 +45,7 @@ Your current Trials setup is tuned for **Favour XP** (`0` points in `Divine Powe
 - **Gems (12)**: `21–25` (Shard of Fallen Beasts) + `42–43` (Legacy of the eternal) + **`44 Divinity's Embrace` + `45 Astral Heart`** (Archon's Covenant = Empowered Boon Strength + Divinity Attack/HP) + `26 Bloodforce`, `28 Deadeye`, `36 Ironheart`.
 - **Relics (12)**: Keep your Divinity-focused Rarity 6 T14 relics (`r_16_24040`, `r_17_24619`, `r_08_24673`, `r_10_24811`, `r_19_25184`, `r_01_24303`, `r_03_24252`, `r_11_24070`, `r_20_37675`, `r_06_24224`, `r_05_24709`, `r_15_24686`); swap in `r_12_25067` (T13) where Divinity Crit/Attack outscores lower-relevance slots.
 - **Relic Fragment Costs (`Scripts/relics_data.gdc`, `Scripts/Mausoleum.gdc`)**:
-  - **Affix Roll**: `20,000` Relic Fragments; **Suffix Roll**: `25,000` Relic Fragments.
+  - **Affix Roll**: `20,000` Relic Fragments; **Suffix Roll**: `25,000` Relic Fragments (secondary affix/suffix stats unlock at **`tier >= 5`**).
   - **Tier Upgrade**: `30 × next_tier²` (e.g. `T13 → T14` = `5,880` frags).
   - **Floor Upgrade**: `floor(new_floor × 0.5)` per floor step.
   - **Rarity Upgrade**: Levels via **kills** (`50k / 100k / 300k / 500k / 1.5M / 2.5M`), `0` Relic Fragments.
