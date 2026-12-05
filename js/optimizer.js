@@ -755,7 +755,7 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
 
   const bestIdx = candidates.findIndex(r => r.fl === best.fl);
   const breakpoints = [];
-  for (let step = -3; step <= 3; step++) {
+  for (let step = -2; step <= 2; step++) {
     const idx = bestIdx + step;
     if (idx < 0 || idx >= candidates.length) continue;
     const r = candidates[idx];
