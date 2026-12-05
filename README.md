@@ -10,17 +10,20 @@ All-in-one companion and optimization dashboard for **Gaiadon: Eternal Quest** (
 
 ## Features
 
-- **Multi-Select Optimization Sheet**:
+- **Multi-Select Optimization Sheet (1st / Default Tab)**:
   - Combine any conditions (`Hero DPS`, `Doomed Spire`, `Bosses & Onslaught`, `Divinity DPS`, `Trial Floor 2,400`, `Max Favour XP`, `Max Medallion XP`, `Max Crafting/Gemcutter XP`, `Max Gold & Loom`, `Max Corruption`, `Max Char & Discipline XP`, `Max Festival Tokens`) or use 1-click Quick Presets and saved custom presets.
   - **Glass Cannon / Survivability** mode switch affecting stat weights, Hero/Gem/Pet/Relic scoring, and Trials Boons targets.
-  - **Stat Changes (% to Overall)** across all 7 active systems (Essences, Gems, Pets, Heroes, Relics, Trials Boons, Apotheosis), **Stat Changes After Affix/Suffix Rolls (% to Overall)**, **Per-Relic legal Affix/Suffix roll proposals + Relic Fragment costs** (`20k` affix, `25k` suffix, `30 × tier²` tier, `floor(f × 0.5)` floor), **Trials Boons BiS + Respec check**, and **Optimal Celestial Farm Floor** (`-3..+3` 50-floor breakpoints).
+  - **Stat Changes (% to Overall)** across all 7 active systems (Essences, Gems, Pets, Heroes, Relics, Trials Boons, Apotheosis), **Stat Changes After Affix/Suffix Rolls (% to Overall)**, **Per-Relic legal Affix/Suffix roll proposals + Relic Fragment costs** (`20k` affix, `25k` suffix, `30 × tier²` tier, `floor(f × 0.5)` floor), **Trials Boons BiS + Respec check**, and **Optimal Celestial Farm Floor** (survivability, KPS, and `~161 KPM` Trials spawn cap across `-3..+3` 50-floor breakpoints).
+- **Character Stats (2nd Tab)**:
+  - Tracks **91** in-game stats across **Offense**, **Defense**, **Utility & Progression**, and **Pets** with editable in-game baselines, **8-Bucket Sources** (`Primary`, `Bonus`, `Multiplier`, `Mastery`, `Apotheosis`, `Gemcraft`, `Taverncraft`, `Soulcraft`), live preset projections, and **Overflow / Multi-Tier** indicators (Multi-Crit tiers, cap overflow).
 - **Setup Tabs**: Doomed Spire & Bosses, Celestium Trials Floor 2,400 Push, and Campaign / Wave Farming.
 - **Craftable Gems Tracker**: Owned status, current level/rarity vs Gemcutter level requirements, recipe lock status, and missing materials.
 - **Bucket Lab & Owned Relics Audit**: Interactive 8-bucket formula calculator (`attribute.gdc`) and full owned relic breakdown.
 
 ## Project Files
 
-- `index.html`, `styles.css`, `app.js` — Frontend companion dashboard and optimization engine.
+- `index.html`, `styles.css` — Frontend companion dashboard layout and dark theme.
+- `js/data.js`, `js/optimizer.js`, `js/views.js`, `app.js` — Modularized data/constants, optimization & floor-modeling engine, UI views, and app entry point.
 - `sync_save.js` — Live `savedata.bin` (`GDEC` AES-256-CFB) decryptor, summary builder, HTTP server, and SSE watcher.
 - `start_hub.bat` — Windows launcher for `sync_save.js`.
 - `data/game_tables.json` — Decoded in-game tables (stats, heroes, pets, boons, gems, essences, relics & `relic_pools`, apotheosis).

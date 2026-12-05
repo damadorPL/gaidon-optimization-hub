@@ -1,0 +1,751 @@
+function initHeader() {
+  const p = S.progression;
+  const ct = p.celestium_tower || {};
+  const floorStr = ct.current_floor ? ` • Trial Floor ${ct.current_floor.toLocaleString()}/2,400` : '';
+  const metaText = `Save ${S.save_version} • ${MAP_NAMES[p.map_id] || ("Map " + p.map_id)} • World Tier ${p.world_tier} • Zarethion, The God-Scaled (Lvl ${p.divinity_01.level}, Rank ${p.divinity_01.rank}${floorStr})`;
+  const syncHtml = liveSyncState.status
+    ? `<span class="live-sync-ind ${liveSyncState.cls}"><span class="live-sync-dot"></span>${escapeHtml(liveSyncState.status)}</span>`
+    : '';
+  document.getElementById('save-meta').innerHTML = escapeHtml(metaText) + syncHtml;
+  const unspentBoons = (S.trials_boons.total || 0) - (S.trials_boons.spent || 0);
+  const pills = [
+    { label: 'Ascension', val: p.ascension_lvl.toLocaleString() },
+    { label: 'Transcendence', val: p.transcendence_lvl.toLocaleString() },
+    { label: 'Apotheosis', val: `${p.apotheosis_lvl}${p.apotheosis_lvl >= 300 ? ' (Maxed)' : ''}` },
+    { label: 'Paragon', val: S.apotheosis.paragon_level },
+    { label: 'Relic Frags', val: (p.relic_fragments || 0).toLocaleString() },
+    { label: 'Unspent Boon Pts', val: unspentBoons, warn: unspentBoons > 0 }
+  ];
+  document.getElementById('header-pills').innerHTML = pills
+    .map(x => `<div class="pill ${x.warn ? 'warn' : ''}">${x.label}: <strong>${x.val}</strong></div>`)
+    .join('');
+}
+
+function renderSetup(key) {
+  const cfg = SETUPS[key];
+  let html = `<div class="alert-banner">${cfg.banner}</div>`;
+  html += `<div class="grid">`;
+
+  if (cfg.boons) {
+    html += `<div class="card"><h2>Trials Boons & Empowered Slots <span class="count">90 pts</span></h2><ul class="slot-list">`;
+    for (const b of cfg.boons) {
+      const badge = b.emp ? `<span class="badge equip">EMPOWER</span>` : (b.id === '07' ? `<span class="badge drop">DISABLE</span>` : `<span class="badge keep">MAX</span>`);
+      html += `<li class="slot-item"><div><strong>${b.name}</strong><div class="meta">${b.desc}</div></div><div style="display:flex;gap:6px;align-items:center;"><span class="meta">${b.lvl}</span>${badge}</div></li>`;
+    }
+    html += `</ul></div>`;
+  }
+
+  // Essences
+  html += `<div class="card"><h2>Empowered Essences <span class="count">9 slots</span></h2><ul class="slot-list">`;
+  for (const e of cfg.essences) {
+    const isKeep = currentEssSet.has(e.id);
+    html += `<li class="slot-item"><div><strong>${e.name}</strong><div class="meta">${e.note}</div></div><span class="badge ${isKeep ? 'keep' : 'equip'}">${isKeep ? 'KEEP' : 'EQUIP'}</span></li>`;
+  }
+  html += `</ul></div>`;
+
+  // Gems
+  html += `<div class="card"><h2>Equipped Gems <span class="count">12 slots</span></h2><ul class="slot-list">`;
+  for (const g of cfg.gems) {
+    const isKeep = currentGemSet.has(g.id);
+    html += `<li class="slot-item"><div><strong>${g.name}</strong><div class="meta">${g.note}</div></div><span class="badge ${isKeep ? 'keep' : 'equip'}">${isKeep ? 'KEEP' : 'EQUIP'}</span></li>`;
+  }
+  html += `</ul></div>`;
+
+  // Pets
+  html += `<div class="card"><h2>Active Pets <span class="count">14 slots</span></h2><ul class="slot-list">`;
+  for (const pid of cfg.pets) {
+    const isKeep = currentPetSet.has(pid);
+    html += `<li class="slot-item"><div><strong>${PET_NOTES[pid] || pid}</strong></div><span class="badge ${isKeep ? 'keep' : 'equip'}">${isKeep ? 'KEEP' : 'EQUIP'}</span></li>`;
+  }
+  html += `</ul></div>`;
+
+  // Heroes
+  html += `<div class="card"><h2>Active Heroes <span class="count">8 slots (12,13,15,18,19,20 passive)</span></h2><ul class="slot-list">`;
+  for (const hid of cfg.heroes) {
+    const isKeep = currentHeroSet.has(hid);
+    html += `<li class="slot-item"><div><strong>${T.hero_names[hid] || hid}</strong></div><span class="badge ${isKeep ? 'keep' : 'equip'}">${isKeep ? 'KEEP' : 'EQUIP'}</span></li>`;
+  }
+  html += `</ul></div>`;
+
+  // Relics & Apotheosis
+  html += `<div class="card"><h2>Relics & Apotheosis</h2>
+    <p style="font-size:0.88rem;color:var(--text);margin-top:0;"><strong>Mausoleum Relics (12 slots):</strong> ${cfg.relicsNote}</p>
+    <p style="font-size:0.88rem;color:var(--text);"><strong>Apotheosis (Maxed at Paragon ${S.apotheosis.paragon_level}):</strong> All 4 disciplines are <code>perma_active</code> and all skills are at max level for your current Paragon level (${S.apotheosis.unspent_points.toLocaleString()} overflow points cannot be spent).</p>
+  </div>`;
+
+  html += `</div>`;
+  document.getElementById('app-content').innerHTML = html;
+}
+
+function renderReadinessPanel(conds) {
+  const ct = S.progression.celestium_tower || {};
+  const curFloor = ct.current_floor || 0;
+  const favLvl = ct.favour_level || 0;
+  const kpm = ct.kpm || 0;
+  const tb = S.trials_boons || {};
+  const bLvl = id => tb.boons?.[id]?.level || 0;
+  const curse07 = bLvl('07');
+  const empSet = new Set(tb.empowered || []);
+  const divBoonsReady = bLvl('01') >= 20 && bLvl('03') >= 15 && bLvl('04') >= 20 && curse07 === 0 && ['01','03','04'].every(id => empSet.has(id));
+
+  const hasAllAtkBuckets = currentEssSet.has('25') && currentEssSet.has('07') && currentEssSet.has('02');
+  const hasCritPets = ['100','116','132','148'].every(id => currentPetSet.has(id));
+  const doomedReady = hasAllAtkBuckets && hasCritPets;
+  const divSurvReady = bLvl('01') >= 20 && bLvl('02') >= 20 && bLvl('03') >= 15 && bLvl('04') >= 20 && bLvl('05') >= 15 && curse07 === 0 && empSet.has('02');
+
+  const readyCraftCount = (S.crafting_status?.craftable_gems || []).filter(g => !g.owned && g.can_craft_now).length;
+  const missingCraftCount = (S.crafting_status?.craftable_gems || []).filter(g => !g.owned).length;
+
+  const hasCombatCond = conds.has('hero_dps') || conds.has('doomed_spire') || conds.has('boss_dmg') || conds.has('divinity_dps') || conds.has('floor_2400');
+  const dpsGain = computeProjectedDpsGain(conds);
+  const multStr = !hasCombatCond
+    ? (dpsGain.isOptimal ? 'Optimal' : `${dpsGain.factors.length} Swap(s)`)
+    : (dpsGain.isOptimal
+      ? '1.0× (Optimal)'
+      : `~${dpsGain.mult >= 100 ? Math.round(dpsGain.mult).toLocaleString() : dpsGain.mult.toFixed(1)}×`);
+  const dpsBannerTitle = hasCombatCond
+    ? 'Projected Combat DPS Gain (8-Bucket Formula • attribute.gdc)'
+    : 'Selected Farming / Progression Preset Status';
+  const dpsBannerHtml = `
+    <div class="dps-banner ${dpsGain.isOptimal ? '' : 'pending'}">
+      <div>
+        <div class="step-num" style="margin-bottom:4px;">${dpsBannerTitle}</div>
+        <div style="font-size:0.84rem;color:var(--text);">
+          ${dpsGain.isOptimal
+            ? 'All proposed Essences &amp; Pets for your selected conditions are already active.'
+            : (hasCombatCond
+              ? 'Estimated multiplicative Attack × Crit boost from proposed Essence &amp; Pet swaps:'
+              : 'Proposed Essence &amp; Pet swaps to maximize your selected farming/progression goals:')}
+        </div>
+        ${dpsGain.factors.length
+          ? `<div class="chip-list" style="margin-top:6px;">${dpsGain.factors.map(f => `<span class="chip chip-add">${escapeHtml(f)}</span>`).join('')}</div>`
+          : ''}
+      </div>
+      <div class="dps-banner-mult">${multStr}</div>
+    </div>`;
+
+  const doomedGain = computeProjectedDpsGain(new Set(['hero_dps', 'doomed_spire', 'boss_dmg']));
+  const bossGain = computeProjectedDpsGain(new Set(['hero_dps', 'boss_dmg']));
+  const doomedTargeting = conds.has('doomed_spire') || conds.has('hero_dps');
+  const trialsTargeting = conds.has('divinity_dps') || conds.has('floor_2400') || conds.has('favour_xp');
+  const fmtMult = m => m >= 100 ? `${Math.round(m).toLocaleString()}×` : `${m.toFixed(1)}×`;
+
+  const stanceLabel = buildStance === 'glass_cannon' ? 'Glass Cannon' : 'Survivability';
+  const trialsReady = buildStance === 'glass_cannon' ? divBoonsReady : divSurvReady;
+  let trialsCardStatus = trialsReady
+    ? `YES — Push Ready (${stanceLabel})`
+    : (buildStance === 'glass_cannon' ? 'NO — Allocate 01/03/04 Boons' : 'NO — Empower Divine Vitality');
+  let trialsCardOk = trialsReady;
+  let trialsCardDetail = trialsReady
+    ? `At ${kpm} KPM (${stanceLabel} mode) with zero curses.`
+    : (buildStance === 'glass_cannon'
+      ? `At ${kpm} KPM • Max & Empower Divine Power + Heavenly Wrath + Heavenly Precision (zero curses).`
+      : `At ${kpm} KPM • Empower Divine Power + Divine Vitality + Heavenly Wrath (01/04/03 gets 1-shot at F2120+).`);
+
+  if (conds.has('favour_xp') && !conds.has('floor_2400')) {
+    const hasArchonEss = currentEssSet.has('30');
+    const hasArchonGems = currentGemSet.has('44') && currentGemSet.has('45');
+    trialsCardOk = hasArchonEss && hasArchonGems;
+    trialsCardStatus = `Favour XP Preset (${hasArchonEss && hasArchonGems ? 'Core Active' : 'Missing Archon'})`;
+    const favDesc = conds.has('divinity_dps')
+      ? (buildStance === 'glass_cannon' ? 'Sacred Devotion + 2 Curses (+285% Favour XP)' : 'Sacred Devotion + 1 Curse (+255% Favour XP)')
+      : 'Sacred Devotion + 4 Curses (+405% Favour XP)';
+    const optFarm = computeOptimalFarmFloor(conds, buildStance);
+    trialsCardDetail = `Farm Floor ${optFarm.best.fl.toLocaleString()} (${optFarm.best.kps.toFixed(2)} KPS • ${optFarm.best.xpPerSec.toFixed(0)} XP/s • ${optFarm.best.survLabel}) • Favour ${favLvl}/40 • ${favDesc}.`;
+  }
+
+  const mapId = String(S.progression.map_id || '56');
+  const onFastMap = ['54', '55', '56', '57'].includes(mapId) && (S.progression.world_tier || 0) >= 69;
+  const festivalTargeting = conds.has('festival_tokens');
+  const goalCardTitle = festivalTargeting ? 'Festival Token Farm (WT 69 • 14-Spawn) ★' : 'Selected Preset & Account Goals';
+  const goalCardStatus = festivalTargeting
+    ? (onFastMap && dpsGain.isOptimal ? `OPTIMAL — Map ${mapId} (${MAP_NAMES[mapId] || mapId}) WT ${S.progression.world_tier}/69` : `Missing ${!onFastMap ? 'Map 54–57 WT 69' : `~${fmtMult(dpsGain.mult)} DPS`}`)
+    : (dpsGain.isOptimal ? `Preset Optimal (1.0×) • WT ${S.progression.world_tier}/69` : `Missing ~${fmtMult(dpsGain.mult)} for Preset`);
+  const goalCardOk = festivalTargeting ? (onFastMap && dpsGain.isOptimal) : dpsGain.isOptimal;
+  const activePotion = S.progression?.festival_active_potion || S.festival?.active_potion || {};
+  const hasMothershipBuff = Boolean(activePotion && Object.keys(activePotion).length > 0);
+  const goalCardDetail = festivalTargeting
+    ? `Maps 54–57 (14 spawn, +14 WT69 bonus/drop) > Celestium. Passive Heroes (Merlin/Venus/Fallen Reclaimed R5) + Druid's Bounty (50% 2x cap) active${hasMothershipBuff ? ' • Mothership Buff 02 (2× Festive Tokens) active' : ''}.`
+    : `Favour ${favLvl}/40 • All 4 Apotheosis Trees Maxed (Paragon ${S.apotheosis.paragon_level}) • Craftable Gems: ${readyCraftCount}/${missingCraftCount} READY`;
+
+  const cards = [
+    {
+      title: `Doomed Spire (Map 58 • Lvl 535k) ${doomedTargeting ? '★' : ''}`,
+      status: doomedReady ? 'TEST PUSH — DPS Active' : `NO — Missing ~${fmtMult(doomedGain.mult)} DPS`,
+      ok: doomedReady,
+      detail: doomedReady
+        ? 'All 3 Attack buckets + 4 T5 Crit pets active. Add HP/Level (Ironheart/Vylkyr) if taking heavy hits.'
+        : `Missing: ${doomedGain.factors.slice(0, 3).join(', ') || 'Attack/Crit swaps'}. ${doomedTargeting ? 'Included in current preset proposals.' : 'Select "Doomed Spire DPS" preset to fix.'}`
+    },
+    {
+      title: `Trial Floor 2,400 (${curFloor.toLocaleString()} / 2,400) ${trialsTargeting ? '★' : ''}`,
+      status: trialsCardStatus,
+      ok: trialsCardOk,
+      detail: trialsCardDetail
+    },
+    {
+      title: `Onslaught Bosses (Tier 242–2,000+) ${conds.has('boss_dmg') ? '★' : ''}`,
+      status: bossGain.isOptimal ? 'OPTIMAL — BiS Boss DPS' : `Missing ~${fmtMult(bossGain.mult)} Boss DPS`,
+      ok: bossGain.isOptimal,
+      detail: bossGain.isOptimal
+        ? 'All Attack buckets, Crit pets & Boss Damage active for next tier push.'
+        : `Missing: ${bossGain.factors.slice(0, 3).join(', ') || 'Boss/Crit swaps'} + Vyrmor Dominance / Ragnarok / Bossbane.`
+    },
+    {
+      title: goalCardTitle,
+      status: goalCardStatus,
+      ok: goalCardOk,
+      detail: goalCardDetail
+    }
+  ];
+
+  return dpsBannerHtml + `<div class="cond-grid" style="margin-bottom:16px;">
+    ${cards.map(c => `
+      <div class="step-box" style="border-color:${c.ok ? 'rgba(16,185,129,0.45)' : 'rgba(245,158,11,0.45)'};">
+        <div class="step-num" style="color:${c.ok ? 'var(--green)' : 'var(--accent)'};">${c.title}</div>
+        <div style="font-size:0.95rem;font-weight:700;margin-bottom:4px;color:${c.ok ? 'var(--green)' : 'var(--accent)'};">${c.status}</div>
+        <div class="meta">${c.detail}</div>
+      </div>
+    `).join('')}
+  </div>`;
+}
+
+function renderPresetBoxHtml(rightHtml = '', footerHtml = '') {
+  const customPresets = loadCustomPresets();
+  const matchesConds = arr => Array.isArray(arr) && arr.length === selectedConditions.size && arr.every(k => selectedConditions.has(k));
+  return `
+    <div class="step-box" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div class="step-num" style="margin:0;">Quick Presets • Or Mix Any Conditions Below</div>
+        <div class="stance-toggle">
+          <span class="meta" style="padding:0 6px;font-size:0.75rem;">Mode:</span>
+          <button class="stance-btn ${buildStance === 'glass_cannon' ? 'active' : ''}" data-stance="glass_cannon">Glass Cannon</button>
+          <button class="stance-btn ${buildStance === 'survivability' ? 'active' : ''}" data-stance="survivability">Survivability</button>
+        </div>
+        ${rightHtml}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center;">
+        ${QUICK_PRESETS.map(pr => `<button class="preset-pill preset-btn ${matchesConds(pr.conds) ? 'active' : ''}" data-preset="${pr.id}">${pr.label}</button>`).join('')}
+        ${customPresets.map(cp => `
+          <span class="custom-preset-wrap">
+            <button class="preset-pill preset-btn custom-preset-btn ${matchesConds(cp.conds) && (!cp.stance || cp.stance === buildStance) ? 'active' : ''}" data-custom-preset="${escapeHtml(cp.id)}">${escapeHtml(cp.label)}</button>
+            <button class="custom-preset-del" data-del-preset="${escapeHtml(cp.id)}" title="Remove preset">×</button>
+          </span>
+        `).join('')}
+        <div style="display:inline-flex;gap:5px;align-items:center;margin-left:auto;">
+          <input type="text" id="custom-preset-name" placeholder="Custom preset name..." style="padding:5px 9px;font-size:0.8rem;width:155px;" />
+          <button class="btn" id="btn-save-preset" style="padding:6px 10px;font-size:0.8rem;">Save Custom Preset</button>
+        </div>
+      </div>
+      <div class="cond-grid">
+        ${Object.entries(CONDITIONS).map(([k, c]) => {
+          const active = selectedConditions.has(k);
+          return `<label class="cond-chip ${active ? 'active' : ''}">
+            <input type="checkbox" class="cond-chk" value="${k}" ${active ? 'checked' : ''} />
+            <div><strong>${c.label}</strong><div class="meta">${c.desc}</div></div>
+          </label>`;
+        }).join('')}
+      </div>
+      ${footerHtml}
+    </div>`;
+}
+
+function bindPresetBoxEvents(onUpdate) {
+  document.querySelectorAll('.stance-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      buildStance = btn.dataset.stance;
+      localStorage.setItem('gaiadon_stance', buildStance);
+      onUpdate();
+    });
+  });
+  document.querySelectorAll('.preset-btn[data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pr = QUICK_PRESETS.find(x => x.id === btn.dataset.preset);
+      if (pr) { selectedConditions = new Set(pr.conds); onUpdate(); }
+    });
+  });
+  document.querySelectorAll('.custom-preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cp = loadCustomPresets().find(x => x.id === btn.dataset.customPreset);
+      const valid = Array.isArray(cp?.conds) ? cp.conds.filter(k => CONDITIONS[k]) : [];
+      if (cp && valid.length) {
+        selectedConditions = new Set(valid);
+        if (cp.stance === 'glass_cannon' || cp.stance === 'survivability') {
+          buildStance = cp.stance;
+          localStorage.setItem('gaiadon_stance', buildStance);
+        }
+        onUpdate();
+      }
+    });
+  });
+  document.querySelectorAll('.custom-preset-del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const next = loadCustomPresets().filter(x => x.id !== btn.dataset.delPreset);
+      saveCustomPresets(next);
+      onUpdate();
+    });
+  });
+  const saveCustomPreset = () => {
+    const input = document.getElementById('custom-preset-name');
+    const label = input.value.trim();
+    if (!label) { input.focus(); return; }
+    const list = loadCustomPresets();
+    const conds = [...selectedConditions];
+    const existing = list.find(x => x.label.toLowerCase() === label.toLowerCase());
+    if (existing) {
+      existing.label = label;
+      existing.conds = conds;
+      existing.stance = buildStance;
+    } else {
+      list.push({ id: `cp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, label, conds, stance: buildStance });
+    }
+    saveCustomPresets(list);
+    onUpdate();
+  };
+  document.getElementById('btn-save-preset').addEventListener('click', saveCustomPreset);
+  document.getElementById('custom-preset-name').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); saveCustomPreset(); }
+  });
+  document.querySelectorAll('.cond-chk').forEach(chk => {
+    chk.addEventListener('change', e => {
+      if (e.target.checked) selectedConditions.add(e.target.value);
+      else if (selectedConditions.size > 1) selectedConditions.delete(e.target.value);
+      else e.target.checked = true;
+      onUpdate();
+    });
+  });
+}
+
+function renderSheet() {
+  const rows = computeMultiConditionRows(selectedConditions);
+  const doneMap = loadAppliedMap();
+  const changeRows = rows.filter(r => r.status === 'CHANGE');
+  const appliedCount = changeRows.filter(r => doneMap[r.id]).length;
+  const pendingCount = changeRows.length - appliedCount;
+  const pct = changeRows.length ? Math.round((appliedCount / changeRows.length) * 100) : 100;
+
+  let html = renderReadinessPanel(selectedConditions) + renderPresetBoxHtml(
+    `<div style="font-size:0.84rem;color:var(--text);">Pending swaps: <strong style="color:var(--accent);">${pendingCount}</strong> (${appliedCount}/${changeRows.length} applied) • Save: <code>${S.generated_at.slice(0,19)}</code></div>`,
+    `<div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>`
+  ) + `
+    <div class="controls">
+      <input type="text" id="sheet-filter" value="${escapeHtml(sheetFilterQuery)}" placeholder="Filter steps (e.g. Gems, Pets, Boons, CHANGE)..." style="min-width:240px;" />
+      <button class="preset-pill quick-filter-btn ${sheetFilterQuery === '' ? 'active' : ''}" data-qf="">All</button>
+      <button class="preset-pill quick-filter-btn ${sheetFilterQuery === 'change' ? 'active' : ''}" data-qf="change">Pending Only</button>
+      <button class="preset-pill quick-filter-btn ${sheetFilterQuery === 'optimal' ? 'active' : ''}" data-qf="optimal">Optimal Only</button>
+      <button class="btn" id="btn-export-csv">Export Multi-Condition Sheet (CSV)</button>
+      <button class="btn btn-secondary" id="btn-reset-checks">Reset Checkmarks</button>
+    </div>
+    <div class="table-wrap">
+      <table id="opt-table">
+        <thead>
+          <tr>
+            <th>Done</th>
+            <th>Step</th>
+            <th>System</th>
+            <th>Status</th>
+            <th>Current Save</th>
+            <th>Remove / Unequip</th>
+            <th>Proposed Change (Equip / Upgrade)</th>
+            <th>Impact</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => {
+            const checked = !!doneMap[r.id];
+            const effStatus = r.status === 'OPTIMAL' ? 'OPTIMAL' : (checked ? 'APPLIED' : 'CHANGE');
+            const badge = r.status === 'OPTIMAL'
+              ? '<span class="badge keep">OPTIMAL</span>'
+              : (checked ? '<span class="badge keep">APPLIED</span>' : '<span class="badge equip">CHANGE</span>');
+            return `<tr data-status="${effStatus.toLowerCase()}" class="${checked ? 'row-applied' : ''}">
+              <td><input type="checkbox" class="apply-chk" data-id="${r.id}" ${checked ? 'checked' : ''} /></td>
+              <td><span class="badge bucket">${r.step}</span></td>
+              <td><strong>${r.system}</strong></td>
+              <td>${badge}</td>
+              <td>${renderChips(r.currentArr || r.current, 'chip-muted')}</td>
+              <td>${renderChips(r.removeArr || r.remove, 'chip-drop')}</td>
+              <td>${r.equipHtml || renderChips(r.equipArr || r.equip, 'chip-add')}</td>
+              <td class="meta">${r.impact}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  document.getElementById('app-content').innerHTML = html;
+
+  bindPresetBoxEvents(renderSheet);
+  const applyFilter = q => {
+    const lq = q.trim().toLowerCase();
+    const isStatusFilter = lq === 'change' || lq === 'applied' || lq === 'optimal';
+    for (const tr of document.querySelectorAll('#opt-table tbody tr')) {
+      const show = isStatusFilter
+        ? tr.dataset.status === lq
+        : tr.textContent.toLowerCase().includes(lq);
+      tr.style.display = show ? '' : 'none';
+    }
+    document.querySelectorAll('.quick-filter-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.qf === lq);
+    });
+  };
+  applyFilter(sheetFilterQuery);
+  document.getElementById('sheet-filter').addEventListener('input', e => {
+    sheetFilterQuery = e.target.value;
+    applyFilter(sheetFilterQuery);
+  });
+  document.querySelectorAll('.quick-filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sheetFilterQuery = btn.dataset.qf;
+      renderSheet();
+    });
+  });
+  document.querySelectorAll('.apply-chk').forEach(chk => {
+    chk.addEventListener('change', e => {
+      const m = loadAppliedMap();
+      m[e.target.dataset.id] = e.target.checked;
+      localStorage.setItem('gaiadon_applied', JSON.stringify(m));
+      renderSheet();
+    });
+  });
+  document.getElementById('btn-reset-checks').addEventListener('click', () => {
+    localStorage.removeItem('gaiadon_applied');
+    renderSheet();
+  });
+  document.getElementById('btn-export-csv').addEventListener('click', () => {
+    const esc = v => `"${String(v).replace(/"/g, '""')}"`;
+    const csv = [
+      ['Mode','Save Timestamp','Step','System','Status','Current Save','Remove','Proposed Change','Impact'].map(esc).join(','),
+      ...rows.map(r => {
+        const effStatus = r.status === 'OPTIMAL' ? 'OPTIMAL' : (doneMap[r.id] ? 'APPLIED' : 'CHANGE');
+        return [buildStance, S.generated_at, r.step, r.system, effStatus, r.current, r.remove, r.equip, r.impact].map(esc).join(',');
+      })
+    ].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `gaiadon_${buildStance}_${[...selectedConditions].join('_')}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+}
+
+function renderCalc() {
+  const html = `
+    <div class="grid">
+      <div class="card">
+        <h2>8-Bucket Stat Multiplier Calculator <span class="count">attribute.gdc formula</span></h2>
+        <p class="meta">Shows why adding % to an empty bucket (e.g., Gemcraft or Mastery) multiplies your total Attack far more than adding to an already-huge bucket.</p>
+        <div class="calc-grid">
+          <div class="calc-field"><label>BASE</label><input type="number" id="b-base" value="1000" /></div>
+          <div class="calc-field"><label>MODIFIER (%)</label><input type="number" id="b-mod" value="5000" /></div>
+          <div class="calc-field"><label>MULTIPLIER (x)</label><input type="number" id="b-mult" value="10" /></div>
+          <div class="calc-field"><label>MASTERY (%)</label><input type="number" id="b-mast" value="200" /></div>
+          <div class="calc-field"><label>APOTHEOSIS (%)</label><input type="number" id="b-apo" value="500" /></div>
+          <div class="calc-field"><label>GEMCRAFT (%)</label><input type="number" id="b-gem" value="100" /></div>
+          <div class="calc-field"><label>TAVERNCRAFT (%)</label><input type="number" id="b-tav" value="100" /></div>
+          <div class="calc-field"><label>SOULCRAFT (%)</label><input type="number" id="b-soul" value="500" /></div>
+        </div>
+        <div class="calc-result" id="calc-out"></div>
+      </div>
+
+      <div class="card">
+        <h2>Owned Relics Audit <span class="count">${S.owned_inventory.relics.length} in bag</span></h2>
+        <ul class="slot-list slot-list--scroll">
+          ${S.owned_inventory.relics.map(r => `
+            <li class="slot-item">
+              <div>
+                <strong>${fmtRelic(r)}</strong> <span class="meta">(R${r.rarity})</span>
+                <div class="meta">Base: ${r.base_stats.map(formatStat).join(', ')}</div>
+                <div class="meta">Affix ${r.affix}: ${r.affix_stats.map(formatStat).join(', ') || 'None'} | Suffix ${r.suffix}: ${r.suffix_stats.map(formatStat).join(', ') || 'None'}</div>
+              </div>
+              <span class="badge ${r.equipped ? 'keep' : 'bucket'}">${r.equipped ? 'EQUIPPED' : 'BAG'}</span>
+            </li>`).join('')}
+        </ul>
+      </div>
+    </div>`;
+  document.getElementById('app-content').innerHTML = html;
+
+  const updateCalc = () => {
+    const v = id => parseFloat(document.getElementById(id).value) || 0;
+    const total = v('b-base')
+      * (1 + v('b-mod') / 100)
+      * (1 + v('b-mult'))
+      * (1 + v('b-mast') / 100)
+      * (1 + v('b-apo') / 100)
+      * (1 + v('b-gem') / 100)
+      * (1 + v('b-tav') / 100)
+      * (1 + v('b-soul') / 100);
+    document.getElementById('calc-out').innerHTML = `Total Multiplier Output: <strong>${total.toExponential(3)}</strong>`;
+  };
+  for (const id of ['b-base','b-mod','b-mult','b-mast','b-apo','b-gem','b-tav','b-soul']) {
+    document.getElementById(id).addEventListener('input', updateCalc);
+  }
+  updateCalc();
+}
+
+function renderCraft() {
+  const cs = S.crafting_status || { gemcutter_level: 0, craftable_gems: [] };
+  const missing = cs.craftable_gems.filter(g => !g.owned);
+  const readyCount = missing.filter(g => g.can_craft_now).length;
+  const RARITY_NAMES = ['Common','Uncommon','Rare','Epic','Legendary','Mythic','Divine','Ethereal','Cosmic'];
+  const ownedById = {};
+  for (const og of (S.owned_inventory.gems || [])) ownedById[og.gem_id] = og;
+
+  let html = `
+    <div class="alert-banner">
+      <strong>Gemcutter Level ${cs.gemcutter_level} • ${S.owned_inventory.gems.length} Owned • ${missing.length} Missing (${readyCount} Craftable Right Now):</strong>
+      ${readyCount ? `Ready to craft now: <strong>${missing.filter(g => g.can_craft_now).slice(0, 6).map(g => g.name).join(', ')}</strong>${readyCount > 6 ? ` (+${readyCount - 6} more)` : ''}.` : 'All unlocked recipes crafted!'}
+    </div>
+    <div class="controls">
+      <select id="craft-filter">
+        <option value="all">All Gems (${cs.craftable_gems.length})</option>
+        <option value="missing">Missing Gems Only (${missing.length})</option>
+        <option value="ready">Craftable Now (${readyCount})</option>
+        <option value="owned">Owned Gems Only (${S.owned_inventory.gems.length})</option>
+      </select>
+      <input type="text" id="craft-search" placeholder="Search gem name, set, level, or stat..." style="min-width:260px;" />
+    </div>
+    <div class="table-wrap">
+      <table id="craft-table">
+        <thead>
+          <tr><th>Gem</th><th>Set</th><th>Level / Req</th><th>Stats</th><th>Status</th><th>Materials (Have / Need)</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>`;
+  document.getElementById('app-content').innerHTML = html;
+
+  const draw = () => {
+    const mode = document.getElementById('craft-filter').value;
+    const q = document.getElementById('craft-search').value.toLowerCase();
+    const list = cs.craftable_gems.filter(g => {
+      if (mode === 'missing' && g.owned) return false;
+      if (mode === 'owned' && !g.owned) return false;
+      if (mode === 'ready' && !g.can_craft_now) return false;
+      if (q && !`${g.gem_id} ${g.name} ${g.set_name || ''} ${g.stats.join(' ')}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    document.querySelector('#craft-table tbody').innerHTML = list.map(g => {
+      const og = ownedById[g.gem_id];
+      const lvlHtml = og
+        ? `<strong>Lvl ${og.level}</strong> <span class="meta">(${RARITY_NAMES[og.rarity] || 'R' + og.rarity})</span>${og.equipped ? ' <span class="badge keep">EQUIPPED</span>' : ''}`
+        : `<span class="meta">Not Owned</span>${g.crafter_level_req ? `<div class="meta" style="color:${cs.gemcutter_level >= g.crafter_level_req ? 'var(--green)' : 'var(--red)'}">Gemcutter Lvl ${g.crafter_level_req}</div>` : ''}`;
+      const status = g.owned
+        ? '<span class="badge keep">OWNED</span>'
+        : (g.can_craft_now
+          ? '<span class="badge equip">CRAFT NOW</span>'
+          : (!g.recipe_unlocked
+            ? '<span class="badge bucket">RECIPE LOCKED</span>'
+            : (g.crafter_level_req && cs.gemcutter_level < g.crafter_level_req
+              ? `<span class="badge drop">NEED LVL ${g.crafter_level_req}</span>`
+              : '<span class="badge drop">NEED MATS</span>')));
+      const fmtMat = n => n >= 1e5 ? n.toExponential(2) : Number(n).toLocaleString();
+      const matsHtml = g.mats.length
+        ? g.mats.map(m => `<div class="meta" style="color:${m.ok ? 'var(--green)' : 'var(--red)'}">${m.name}: ${fmtMat(m.have)} / ${fmtMat(m.need)}</div>`).join('')
+        : '<span class="meta">No recipe (drop/chest)</span>';
+      return `<tr>
+        <td><strong>${g.name}</strong></td>
+        <td>${g.set_name || '<span class="meta">—</span>'}</td>
+        <td>${lvlHtml}</td>
+        <td>${g.stats.map(formatStat).join(', ')}</td>
+        <td>${status}</td>
+        <td>${matsHtml}</td>
+      </tr>`;
+    }).join('');
+  };
+  document.getElementById('craft-filter').addEventListener('change', draw);
+  document.getElementById('craft-search').addEventListener('input', draw);
+  draw();
+}
+
+function renderCharacter() {
+  const savedRaw = (() => {
+    try { return JSON.parse(localStorage.getItem('gaiadon_char_stats') || '{}'); } catch { return {}; }
+  })();
+  const rows = computeMultiConditionRows(selectedConditions);
+  const { overallStatCounts = {}, netStatDelta = {}, bucketCounts = {}, bucketDelta = {} } = rows.statSummary || {};
+  const TIER_ORDER = [
+    ['Primary', 'Pri'], ['Bonus', 'Bon'], ['Multiplier', 'Mul'],
+    ['Mastery', 'Mas'], ['Apotheosis', 'Apo'], ['Gemcraft', 'Gem'],
+    ['Soulcraft', 'Sou'], ['Taverncraft', 'Tav']
+  ];
+  const dpsGain = computeProjectedDpsGain(selectedConditions);
+  const matchesConds = arr => Array.isArray(arr) && arr.length === selectedConditions.size && arr.every(k => selectedConditions.has(k));
+
+  // Map bucket factors from computeProjectedDpsGain onto specific character stats
+  const wantEss = new Set(scoreTopEssences(selectedConditions).map(e => e.id));
+  const wantPet = new Set(scoreTopPets(selectedConditions).map(p => p.id));
+  const bucketMult = {
+    attack: 1, atk_lvl: 1, boss_dmg: 1,
+    fire_dmg: 1, water_dmg: 1, nature_dmg: 1, shadow_dmg: 1, all_ele_dmg: 1,
+    crit_rate: 1, crit_dmg: 1
+  };
+  if (!currentEssSet.has('25') && wantEss.has('25')) bucketMult.attack *= 4.0;
+  if (!currentEssSet.has('07') && wantEss.has('07')) bucketMult.attack *= 3.5;
+  if (!currentEssSet.has('02') && wantEss.has('02')) bucketMult.attack *= 3.5;
+  if (!currentEssSet.has('23') && wantEss.has('23')) bucketMult.atk_lvl *= 1.5;
+  if (!currentEssSet.has('09') && wantEss.has('09')) bucketMult.boss_dmg *= 1.8;
+  if (!currentEssSet.has('21') && wantEss.has('21')) {
+    bucketMult.all_ele_dmg *= 1.6;
+    bucketMult.fire_dmg *= 1.6;
+    bucketMult.water_dmg *= 1.6;
+    bucketMult.nature_dmg *= 1.6;
+    bucketMult.shadow_dmg *= 1.6;
+  }
+  if (!currentEssSet.has('03') && wantEss.has('03')) bucketMult.crit_rate *= 1.4;
+  if (!currentEssSet.has('04') && wantEss.has('04')) bucketMult.crit_dmg *= 1.4;
+  const newCritPets = ['100','116','132','148'].filter(id => !currentPetSet.has(id) && wantPet.has(id)).length;
+  if (newCritPets > 0) {
+    bucketMult.crit_rate *= Math.pow(1.25, newCritPets);
+    bucketMult.crit_dmg *= Math.pow(1.25, newCritPets);
+  }
+  if (!currentPetSet.has('86') && wantPet.has('86')) {
+    bucketMult.attack *= 1.2;
+    bucketMult.boss_dmg *= 1.2;
+  }
+  const newGemPets = ['157','164','167'].filter(id => !currentPetSet.has(id) && wantPet.has(id)).length;
+  if (newGemPets > 0) bucketMult.attack *= Math.pow(1.3, newGemPets);
+
+  const calcStatRow = item => {
+    const baseStr = savedRaw[item.key] ?? item.def;
+    const baseVal = parseInGameVal(baseStr);
+    let curSrc = 0, netSrc = 0;
+    for (const sk of item.statKeys) {
+      curSrc += overallStatCounts[sk] || 0;
+      netSrc += netStatDelta[sk] || 0;
+    }
+    const nextSrc = Math.max(0, curSrc + netSrc);
+    let mult = bucketMult[item.key] || 1;
+    if (mult === 1 && netSrc !== 0) {
+      mult = curSrc > 0 ? Math.max(0.25, nextSrc / curSrc) : Math.pow(1.25, netSrc);
+    }
+    const rawProjVal = Number.isFinite(baseVal) ? baseVal * mult : NaN;
+    let projVal = rawProjVal;
+    if (item.cap !== undefined && Number.isFinite(projVal)) {
+      if (baseVal >= item.cap && netSrc >= 0) projVal = baseVal;
+      else projVal = Math.min(item.cap, projVal);
+    }
+    let overflowText = '—';
+    let overflowCls = 'chip-muted';
+    if (item.cap !== undefined && Number.isFinite(rawProjVal)) {
+      if (rawProjVal > item.cap * 1.0001) {
+        overflowText = `+${fmtInGameVal(rawProjVal - item.cap, item.isPct)} over cap`;
+        overflowCls = 'chip-muted';
+      } else if (baseVal >= item.cap) {
+        overflowText = netSrc > 0 ? `At cap (+${netSrc} src)` : 'At cap';
+      }
+    } else if (item.key === 'crit_rate' && Number.isFinite(projVal) && projVal >= 100) {
+      overflowText = `${fmtInGameVal(projVal / 100, false)}× multi-crit`;
+      overflowCls = 'chip-add';
+    } else if (item.isPct && Number.isFinite(projVal) && projVal > 100 && /chance|slay|double/i.test(item.label)) {
+      overflowText = `+${fmtInGameVal(projVal - 100, true)} >100%`;
+      overflowCls = 'chip-muted';
+    }
+    const tiers = {};
+    for (const [tier] of TIER_ORDER) {
+      let c = 0, d = 0;
+      for (const sk of item.statKeys) {
+        c += bucketCounts[sk]?.[tier] || 0;
+        d += bucketDelta[sk]?.[tier] || 0;
+      }
+      if (c > 0 || d !== 0) tiers[tier] = { cur: c, delta: d };
+    }
+    const effMult = (Number.isFinite(baseVal) && baseVal > 0 && Number.isFinite(projVal)) ? (projVal / baseVal) : mult;
+    return { ...item, baseStr, baseVal, curSrc, nextSrc, netSrc, tiers, effMult, projVal, rawProjVal, overflowText, overflowCls };
+  };
+
+  const renderSection = (title, items, subtitle = 'In-Game Panel → Live Preset Projection') => {
+    const computed = items.map(calcStatRow);
+    return `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h2 style="margin:0;">${title}</h2>
+          <span class="meta">${subtitle}</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Stat</th>
+                <th>In-Game Baseline</th>
+                <th>8-Bucket Sources</th>
+                <th>Preset Sources (Cur → Next)</th>
+                <th>Projected Value</th>
+                <th>Overflow / Multi-Tier</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${computed.map(r => {
+                const isUp = r.effMult > 1.005 || (r.netSrc > 0 && r.effMult >= 1);
+                const isDown = r.effMult < 0.995 || r.netSrc < 0;
+                const cls = isUp ? 'chip-add' : (isDown ? 'chip-drop' : 'chip-muted');
+                const multBadge = r.effMult > 1.005
+                  ? `~${r.effMult >= 100 ? Math.round(r.effMult).toLocaleString() : r.effMult.toFixed(2)}×`
+                  : (r.effMult < 0.995 ? `${r.effMult.toFixed(2)}×` : (r.cap && r.baseVal >= r.cap ? 'Capped' : '1.00×'));
+                const srcStr = r.netSrc === 0
+                  ? `${r.curSrc} (${multBadge})`
+                  : `${r.curSrc}→${r.nextSrc} (${r.netSrc > 0 ? '+' : ''}${r.netSrc}, ${multBadge})`;
+                const tierBadges = TIER_ORDER
+                  .filter(([tier]) => r.tiers[tier])
+                  .map(([tier, short]) => {
+                    const t = r.tiers[tier];
+                    const tCls = t.delta > 0 ? 'chip-add' : (t.delta < 0 ? 'chip-drop' : 'chip-muted');
+                    const dStr = t.delta !== 0 ? ` ${t.delta > 0 ? '+' : ''}${t.delta}` : '';
+                    return `<span class="chip ${tCls}" title="${tier}">${short}:${t.cur}${dStr}</span>`;
+                  }).join(' ') || '<span class="meta">—</span>';
+                const capTag = r.cap !== undefined ? ` <span class="meta" style="font-size:0.72rem;">(Cap ${r.cap}${r.isPct ? '%' : ''})</span>` : '';
+                return `<tr>
+                  <td><strong>${r.label}</strong>${capTag}</td>
+                  <td><input type="text" class="char-base-input" data-key="${r.key}" value="${escapeHtml(r.baseStr)}" style="width:120px;padding:4px 8px;font-size:0.84rem;font-variant-numeric:tabular-nums;" /></td>
+                  <td><div class="chip-list" style="gap:4px;">${tierBadges}</div></td>
+                  <td><span class="chip ${cls}">${srcStr}</span></td>
+                  <td><strong style="color:${isUp ? 'var(--green)' : (isDown ? 'var(--red)' : 'var(--text)')};font-variant-numeric:tabular-nums;">${fmtInGameVal(r.projVal, r.isPct)}</strong></td>
+                  <td>${r.overflowText === '—' ? '<span class="meta">—</span>' : `<span class="chip ${r.overflowCls}" title="Uncapped: ${fmtInGameVal(r.rawProjVal, r.isPct)}">${r.overflowText}</span>`}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  };
+
+  const activePetsCount = S.current_loadout?.pets_active?.length || 0;
+  document.getElementById('app-content').innerHTML = `
+    ${renderReadinessPanel(selectedConditions)}
+    <div class="alert-banner" style="margin-bottom:14px;">
+      <strong>8-Bucket Multiplicative Model (attribute.gdc):</strong>
+      <code>Total = Primary × Bonus × Multiplier × Mastery × Apotheosis × Gemcraft × Taverncraft × Soulcraft</code>
+      <span class="meta" style="margin-left:6px;">(Live bucket source counts &amp; swaps from Essences, Gems, Relics, Apotheosis, Pets, Heroes &amp; Boons; Medallions, Incursion &amp; Base Game reflected in In-Game Baseline.)</span>
+    </div>
+    ${renderPresetBoxHtml(
+      `<div style="display:flex;gap:8px;align-items:center;">
+        <span class="meta">Projected DPS Gain: <strong style="color:var(--accent);">${dpsGain.isOptimal ? '1.0× (Optimal)' : `~${dpsGain.mult >= 100 ? Math.round(dpsGain.mult).toLocaleString() : dpsGain.mult.toFixed(1)}×`}</strong></span>
+        <button class="btn btn-secondary" id="btn-reset-char-stats" style="padding:5px 10px;font-size:0.78rem;">Reset to Screenshot</button>
+      </div>`
+    )}
+    <div class="grid">
+      ${renderSection('Offense', CHARACTER_BASELINE_DEFAULT.offense)}
+      ${renderSection('Defense', CHARACTER_BASELINE_DEFAULT.defense)}
+    </div>
+    <div style="margin-top:16px;">
+      ${renderSection('Utility & Progression', CHARACTER_BASELINE_DEFAULT.utility)}
+    </div>
+    <div style="margin-top:16px;">
+      ${renderSection('Pets', CHARACTER_BASELINE_DEFAULT.pets, `${activePetsCount}/14 Active Pets • Pet Stats &amp; Drop Multipliers`)}
+    </div>
+  `;
+
+  bindPresetBoxEvents(renderCharacter);
+  document.querySelectorAll('.char-base-input').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const next = (() => { try { return JSON.parse(localStorage.getItem('gaiadon_char_stats') || '{}'); } catch { return {}; } })();
+      next[inp.dataset.key] = inp.value.trim();
+      localStorage.setItem('gaiadon_char_stats', JSON.stringify(next));
+      renderCharacter();
+    });
+  });
+  document.getElementById('btn-reset-char-stats').addEventListener('click', () => {
+    localStorage.removeItem('gaiadon_char_stats');
+    renderCharacter();
+  });
+}

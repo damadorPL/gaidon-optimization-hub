@@ -1,0 +1,760 @@
+function scoreStatTag(statStr, conds, stance = buildStance) {
+  let s = 0;
+  const isGC = stance === 'glass_cannon';
+  const heroOn = conds.has('hero_dps') || conds.has('doomed_spire') || conds.has('boss_dmg');
+  if (heroOn) {
+    if (/^ATTACK(\(|$)/.test(statStr)) s += isGC ? 12 : 10;
+    if (/^ATTACK\((t[123]|MULTIPLIER|SOULCRAFT)\)/.test(statStr)) s += isGC ? 7 : 6;
+    if (/ATTACK_PER_LEVEL/.test(statStr)) s += isGC ? 9 : 8;
+    if (/ALL_ELEMENT_DAMAGE|ALL_ELE_DMG/.test(statStr)) s += isGC ? 12 : 11;
+    if (/^CRIT_RATE(\(|$)/.test(statStr)) s += isGC ? 10 : 9;
+    if (/^CRIT_DAMAGE(\(|$)/.test(statStr)) s += isGC ? 10 : 9;
+    if (/ATTACK_SPEED/.test(statStr)) s += isGC ? 6 : 5;
+    if (/ELEMENT_FIRE_DAMAGE|ELEMENT_SHADOW_DAMAGE/.test(statStr)) s += conds.has('doomed_spire') ? 6 : 4;
+    if (/ELEMENT_WATER_DAMAGE/.test(statStr)) s += conds.has('doomed_spire') ? 1 : 4;
+    if (/ELEMENT_NATURE_DAMAGE/.test(statStr)) s += 4;
+    if (/ALL_ELEMENT_PENETRATION|ELEMENT_.*_PENETRATION/.test(statStr)) s += 6;
+    if (/ENEMY_HP_REDUCTION/.test(statStr)) s += 8;
+    if (/KILL_COUNT_BONUS/.test(statStr)) s += 4;
+    if (/^(HP|HP_PER_LEVEL|DAMAGE_REDUCTION|LIFE_LEECH_CHANCE|HEAL_ON_LEVEL|ALL_ELEMENT_RESISTANCE)(\(|$)/.test(statStr)) {
+      s += isGC ? -6 : (conds.has('doomed_spire') ? 10 : 7);
+    }
+  }
+  if (conds.has('boss_dmg') && /BOSS_DAMAGE/.test(statStr)) s += isGC ? 16 : 14;
+  if (conds.has('divinity_dps') || conds.has('floor_2400')) {
+    if (/DIVINITY_ATTACK/.test(statStr)) s += isGC ? 16 : 14;
+    if (/DIVINITY_HP|DIVINITY_DMG_REDUCTION|DIVINITY_LIFESTEAL/.test(statStr)) s += isGC ? 2 : 13;
+    if (/DIVINITY_CRIT_DMG/.test(statStr)) s += isGC ? 14 : 12;
+    if (/^DIVINITY_CRIT(\(|$)/.test(statStr)) s += isGC ? 13 : 11;
+    if (/DIVINITY_ATK_SPD/.test(statStr)) s += isGC ? 12 : 10;
+    if (/EMPOWERED_BOON_STRENGTH/.test(statStr)) s += 13;
+  }
+  if (conds.has('favour_xp')) {
+    if (/FAVOUR_XP_BONUS/.test(statStr)) s += 16;
+    if (/DIVINITY_HP/.test(statStr)) s += isGC ? 3 : 13;
+    if (/DIVINITY_DMG_REDUCTION|DIVINITY_LIFESTEAL/.test(statStr)) s += isGC ? 2 : 12;
+    if (/EMPOWERED_BOON_XP|EMPOWERED_BOON_STRENGTH/.test(statStr)) s += 10;
+    if (/DIVINITY_ATTACK/.test(statStr)) s += isGC ? 12 : 8;
+  }
+  if (conds.has('medallion_xp') && /MEDALLION_XP_BONUS/.test(statStr)) s += 18;
+  if (conds.has('craft_xp') && /CRAFTING_XP_BONUS|CRAFTING_CRIT_CHANCE/.test(statStr)) s += 18;
+  if (conds.has('gold_loom') && /GOLD_BONUS|GOLD_CRIT_RATE|ENEMY_LEVEL_GOLD_BONUS|LOOM_OUTPUT_BONUS/.test(statStr)) s += 16;
+  if (conds.has('corruption') && /CORRUPTION_XP_BONUS|CORRUPTED_ESSENCE_BONUS|CORRUPTED_PET_STAT_BONUS|CORRUPTED_HERO_STAT_BONUS/.test(statStr)) s += 16;
+  if (conds.has('xp_farm') && /^(XP_BONUS|DOUBLE_XP_CHANCE|ALL_DISCIPLINE_XP|BERSERKER_XP|ELEMENTALIST_XP|PIONEER_XP|DRUID_XP|RAGE_XP_BONUS|CHARACTER_MAX_LEVEL_BONUS)(\(|$)/.test(statStr)) s += 15;
+  if (conds.has('festival_tokens')) {
+    if (/FESTIVAL_TOKEN/.test(statStr)) s += 20;
+    if (/DOUBLE_EVENT_TOKEN_CHANCE/.test(statStr)) s += 18;
+    if (/^ATTACK_SPEED(\(|$)/.test(statStr)) s += 16;
+    if (/SLAY_CHANCE|SPLASH_DAMAGE|ENEMY_DENSITY_BONUS|WAVE_INSTANT_KILL/.test(statStr)) s += 15;
+    if (/MAX_WORLD_TIER/.test(statStr)) s += 10;
+    if (/^(ATTACK|ALL_ELEMENT_DAMAGE|ALL_ELE_DMG|CRIT_RATE|CRIT_DAMAGE)(\(|$)/.test(statStr)) s += 6;
+  }
+  return s;
+}
+
+function scoreTopEssences(conds) {
+  return S.owned_inventory.essences.map(e => {
+    let sc = e.stats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
+    if ((conds.has('hero_dps') || conds.has('doomed_spire') || conds.has('boss_dmg')) && ['25','07','02'].includes(e.id)) sc += 4;
+    return { ...e, sc };
+  }).sort((a, b) => (b.sc - a.sc) || (Number(currentEssSet.has(b.id)) - Number(currentEssSet.has(a.id)))).slice(0, 9);
+}
+
+function scoreTopPets(conds) {
+  return PET_POOL.map(p => ({
+    ...p,
+    sc: p.tags.reduce((sum, t) => sum + scoreStatTag(t, conds), 0)
+  })).sort((a, b) => (b.sc - a.sc) || (Number(currentPetSet.has(b.id)) - Number(currentPetSet.has(a.id)))).slice(0, 14);
+}
+
+function summarizeTagDelta(gainedTags, lostTags) {
+  const uniq = arr => [...new Set(arr.map(formatStat))];
+  const g = uniq(gainedTags).slice(0, 4);
+  const l = uniq(lostTags).slice(0, 3);
+  const parts = [];
+  if (g.length) parts.push('+' + g.join(', +'));
+  if (l.length) parts.push('−' + l.join(', −'));
+  return parts.join(' | ') || 'No stat change';
+}
+
+function computeMultiConditionRows(conds) {
+  if (conds.size === 0) conds = new Set(['hero_dps']);
+  const rows = [];
+  const fmtList = arr => arr.length ? arr.join(', ') : 'None';
+  const keyTag = [...conds].sort().join('+') + ':' + buildStance;
+
+  const BUCKET_TIER_MAP = {
+    t6: 'Primary', BASE: 'Primary',
+    t0: 'Bonus', MODIFIER: 'Bonus',
+    t1: 'Multiplier', MULTIPLIER: 'Multiplier',
+    t2: 'Mastery', MASTERY: 'Mastery',
+    t3: 'Gemcraft', GEMCRAFT: 'Gemcraft',
+    t4: 'Taverncraft', TAVERNCRAFT: 'Taverncraft',
+    t5: 'Soulcraft', SOULCRAFT: 'Soulcraft'
+  };
+  const extractBucketTier = tag => {
+    const m = String(tag).match(/\(([^)]+)\)$/);
+    return (m && BUCKET_TIER_MAP[m[1]]) || 'Bonus';
+  };
+  const baseStatName = tag => formatStat(String(tag).replace(/\([^)]*\)$/, ''));
+  const overallStatCounts = {};
+  const netStatDelta = {};
+  const bucketCounts = {};
+  const bucketDelta = {};
+  const addBucket = (map, stat, tier, delta) => {
+    if (!map[stat]) map[stat] = {};
+    map[stat][tier] = (map[stat][tier] || 0) + delta;
+  };
+  const countStat = (tag, forcedTier) => {
+    const k = baseStatName(tag);
+    overallStatCounts[k] = (overallStatCounts[k] || 0) + 1;
+    addBucket(bucketCounts, k, forcedTier || extractBucketTier(tag), 1);
+  };
+  for (const e of S.current_loadout.essences_empowered) {
+    (S.owned_inventory.essences.find(x => x.id === e.essence_id)?.stats || []).forEach(countStat);
+  }
+  for (const g of S.current_loadout.gems_equipped) {
+    (S.owned_inventory.gems.find(x => x.gem_id === g.gem_id)?.stats || []).forEach(countStat);
+  }
+  for (const p of S.current_loadout.pets_active) {
+    (PET_POOL.find(x => x.id === p.id)?.tags || []).forEach(countStat);
+  }
+  for (const h of S.current_loadout.heroes_active) {
+    (HERO_POOL.find(x => x.id === h.id)?.tags || []).forEach(countStat);
+  }
+  for (const r of S.current_loadout.relics_equipped) {
+    [...(r.base_stats || []), ...(r.affix_stats || []), ...(r.suffix_stats || [])].forEach(countStat);
+  }
+  const boonStatKeys = { '01':['DIVINITY_ATTACK'], '02':['DIVINITY_HP'], '03':['DIVINITY_CRIT'], '04':['DIVINITY_CRIT_DMG'], '05':['DIVINITY_DMG_REDUCTION'], '06':['FAVOUR_XP_BONUS'], '07':['FAVOUR_XP_BONUS'], '08':['FAVOUR_XP_BONUS'], '09':['FAVOUR_XP_BONUS'], '10':['FAVOUR_XP_BONUS'], '11':['CELESTIUM_ITEM_DROPPED_FLOOR_BONUS'] };
+  for (const [bId, info] of Object.entries(S.trials_boons?.boons || {})) {
+    if ((info?.level || 0) > 0 && boonStatKeys[bId]) boonStatKeys[bId].forEach(countStat);
+  }
+  for (const [dId, disc] of Object.entries(S.apotheosis?.disciplines || {})) {
+    const tDisc = T.apotheosis?.[dId];
+    for (const [sId, sk] of Object.entries(disc.skills || {})) {
+      const stId = tDisc?.skills?.[sId]?.stat;
+      if ((sk?.level || 0) > 0 && stId !== undefined) countStat(T.stat_names?.[stId] || String(stId), 'Apotheosis');
+    }
+  }
+
+  const buildStatDeltaHtml = (gainedTags, lostTags, label = 'Stat Changes (% to Overall)', baseCounts = overallStatCounts) => {
+    const delta = {};
+    for (const t of gainedTags) { const k = baseStatName(t); delta[k] = (delta[k] || 0) + 1; }
+    for (const t of lostTags) { const k = baseStatName(t); delta[k] = (delta[k] || 0) - 1; }
+    if (baseCounts === overallStatCounts) {
+      for (const [k, v] of Object.entries(delta)) netStatDelta[k] = (netStatDelta[k] || 0) + v;
+      for (const t of gainedTags) addBucket(bucketDelta, baseStatName(t), extractBucketTier(t), 1);
+      for (const t of lostTags) addBucket(bucketDelta, baseStatName(t), extractBucketTier(t), -1);
+    }
+    const entries = Object.entries(delta)
+      .filter(([, v]) => v !== 0)
+      .sort((a, b) => (b[1] > 0) - (a[1] > 0) || Math.abs(b[1]) - Math.abs(a[1]));
+    if (!entries.length) return '';
+    const chips = entries.map(([name, net]) => {
+      const cur = baseCounts[name] || 0;
+      const next = Math.max(0, cur + net);
+      const pctStr = cur === 0 ? 'NEW' : `${net > 0 ? '+' : ''}${((net / cur) * 100).toFixed(0)}% overall`;
+      return `<span class="chip ${net > 0 ? 'chip-add' : 'chip-drop'}">${name}: ${net > 0 ? '+' : ''}${net} (${cur}→${next}, ${pctStr})</span>`;
+    }).join('');
+    return `<div class="sub-section"><div class="sub-header"><span class="badge bucket">${label}</span></div><div class="chip-list">${chips}</div></div>`;
+  };
+
+  // Step 1: Score all owned Essences -> top 9
+  const top9Ess = scoreTopEssences(conds);
+  const wantEss = new Set(top9Ess.map(e => e.id));
+  const curEssArr = S.current_loadout.essences_empowered.map(e => e.name);
+  const dropEss = S.current_loadout.essences_empowered.filter(e => !wantEss.has(e.essence_id)).map(e => e.name);
+  const addEss = top9Ess.filter(e => !currentEssSet.has(e.id)).map(e => `${e.name} (${e.stats.map(formatStat).join(', ')})`);
+  const essGained = top9Ess.filter(e => !currentEssSet.has(e.id)).flatMap(e => e.stats);
+  const essLost = S.current_loadout.essences_empowered.filter(e => !wantEss.has(e.essence_id))
+    .flatMap(e => (S.owned_inventory.essences.find(x => x.id === e.essence_id)?.stats || []));
+  rows.push({
+    step: 'Step 1', id: `ess-${keyTag}`, system: 'Empowered Essences (9)',
+    current: curEssArr.join(', '), currentArr: curEssArr,
+    remove: fmtList(dropEss), removeArr: dropEss,
+    equip: fmtList(addEss), equipArr: addEss,
+    equipHtml: addEss.length ? renderChips(addEss, 'chip-add') + buildStatDeltaHtml(essGained, essLost) : null,
+    status: addEss.length === 0 ? 'OPTIMAL' : 'CHANGE',
+    impact: addEss.length === 0 ? 'Already Optimal — all 9 best Essences active' : `${addEss.length} swap(s): ${summarizeTagDelta(essGained, essLost)} — Helps: multiplies separate Attack/Crit/All-Ele buckets`
+  });
+
+  // Step 2: Score owned Gems -> top 12 + highlight craftable gems for optimal
+  const gemScored = S.owned_inventory.gems.map(g => {
+    let sc = g.stats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
+    if (['21','22','23','24','25'].includes(g.gem_id)) sc += conds.has('corruption') ? 22 : 8;
+    if (['42','43'].includes(g.gem_id)) sc += conds.has('xp_farm') ? 20 : 7;
+    if (['44','45'].includes(g.gem_id) && (conds.has('divinity_dps') || conds.has('floor_2400') || conds.has('favour_xp'))) sc += 20;
+    if (['37','40'].includes(g.gem_id) && (conds.has('hero_dps') || conds.has('doomed_spire') || conds.has('boss_dmg'))) sc += 12;
+    return { ...g, sc };
+  }).sort((a, b) => (b.sc - a.sc) || (Number(currentGemSet.has(b.gem_id)) - Number(currentGemSet.has(a.gem_id))));
+  const top12Gems = gemScored.slice(0, 12);
+  const wantGem = new Set(top12Gems.map(g => g.gem_id));
+  const curGemArr = S.current_loadout.gems_equipped.map(g => g.name);
+  const dropGem = S.current_loadout.gems_equipped.filter(g => !wantGem.has(g.gem_id)).map(g => g.name);
+  const addGem = top12Gems.filter(g => !currentGemSet.has(g.gem_id)).map(g => `${g.name} (${g.stats.map(formatStat).join(', ')})`);
+
+  const optimalCraftTargets = (S.crafting_status?.craftable_gems || []).filter(g =>
+    !g.owned && (
+      (['27','30','31'].includes(g.gem_id) && (conds.has('hero_dps') || conds.has('doomed_spire') || conds.has('boss_dmg'))) ||
+      (['38','39'].includes(g.gem_id) && (conds.has('hero_dps') || conds.has('doomed_spire') || conds.has('corruption'))) ||
+      (g.gem_id === '06' && conds.has('medallion_xp')) ||
+      (g.gem_id === '04' && conds.has('corruption')) ||
+      (g.gem_id === '07' && conds.has('gold_loom'))
+    )
+  );
+  const gemGained = top12Gems.filter(g => !currentGemSet.has(g.gem_id)).flatMap(g => g.stats);
+  const gemLost = S.current_loadout.gems_equipped.filter(g => !wantGem.has(g.gem_id))
+    .flatMap(g => (S.owned_inventory.gems.find(x => x.gem_id === g.gem_id)?.stats || []));
+  const gemEquipPlain = fmtList(addGem) + (optimalCraftTargets.length ? ` | Craft for Optimal: ${optimalCraftTargets.map(g => g.name).join(', ')}` : '');
+  const gemEquipHtml = renderChips(addGem, 'chip-add') + (optimalCraftTargets.length
+    ? `<div class="chip-list" style="margin-top:6px;">${optimalCraftTargets.map(g =>
+        `<span class="badge bucket">CRAFT FOR OPTIMAL: ${g.name} ${g.can_craft_now ? '(READY)' : '(NEED PREREQ)'}</span>`
+      ).join('')}</div>`
+    : '') + (addGem.length ? buildStatDeltaHtml(gemGained, gemLost) : '');
+
+  rows.push({
+    step: 'Step 2', id: `gem-${keyTag}`, system: 'Active Gems (12)',
+    current: curGemArr.join(', '), currentArr: curGemArr,
+    remove: fmtList(dropGem), removeArr: dropGem,
+    equip: gemEquipPlain, equipHtml: gemEquipHtml,
+    status: (addGem.length === 0 && optimalCraftTargets.length === 0) ? 'OPTIMAL' : 'CHANGE',
+    impact: (addGem.length === 0 && optimalCraftTargets.length === 0) ? 'Already Optimal — all 12 best Gems equipped' : (() => {
+      const craftNote = optimalCraftTargets.length ? ` • Craft ${optimalCraftTargets.length} set gem(s) for BiS` : '';
+      return `${addGem.length} swap(s): ${summarizeTagDelta(gemGained, gemLost)}${craftNote} — Helps: replaces Gold/Utility with Soulcraft DPS & set bonuses`;
+    })()
+  });
+
+  // Step 3: Score Pets -> top 14
+  const top14Pets = scoreTopPets(conds);
+  const wantPet = new Set(top14Pets.map(p => p.id));
+  const curPetArr = S.current_loadout.pets_active.map(p => p.name);
+  const dropPet = S.current_loadout.pets_active.filter(p => !wantPet.has(p.id)).map(p => p.name);
+  const addPet = top14Pets.filter(p => !currentPetSet.has(p.id)).map(p => `${p.name} (${p.tags.slice(0,2).map(formatStat).join(', ')})`);
+  const petGained = top14Pets.filter(p => !currentPetSet.has(p.id)).flatMap(p => p.tags);
+  const petLost = S.current_loadout.pets_active.filter(p => !wantPet.has(p.id))
+    .flatMap(p => (PET_POOL.find(x => x.id === p.id)?.tags || []));
+  rows.push({
+    step: 'Step 3', id: `pet-${keyTag}`, system: 'Active Pets (14)',
+    current: curPetArr.join(', '), currentArr: curPetArr,
+    remove: fmtList(dropPet), removeArr: dropPet,
+    equip: fmtList(addPet), equipArr: addPet,
+    equipHtml: addPet.length ? renderChips(addPet, 'chip-add') + buildStatDeltaHtml(petGained, petLost) : null,
+    status: addPet.length === 0 ? 'OPTIMAL' : 'CHANGE',
+    impact: addPet.length === 0 ? 'Already Optimal — all 14 best Pets active' : `${addPet.length} swap(s): ${summarizeTagDelta(petGained, petLost)} — Helps: boosts multi-crits & All-Element damage vs utility pets`
+  });
+
+  // Step 4: Score Heroes -> top 8
+  const heroScored = HERO_POOL.map(h => ({
+    ...h,
+    sc: h.tags.reduce((sum, t) => sum + scoreStatTag(t, conds), 0) + (['03','04','14','11','06'].includes(h.id) ? 3 : 0)
+  })).sort((a, b) => (b.sc - a.sc) || (Number(currentHeroSet.has(b.id)) - Number(currentHeroSet.has(a.id))));
+  const top8Heroes = heroScored.slice(0, 8);
+  const wantHero = new Set(top8Heroes.map(h => h.id));
+  const curHeroArr = S.current_loadout.heroes_active.map(h => h.name);
+  const dropHero = S.current_loadout.heroes_active.filter(h => !wantHero.has(h.id)).map(h => h.name);
+  const addHero = top8Heroes.filter(h => !currentHeroSet.has(h.id)).map(h => `${h.name} (${h.tags.map(formatStat).join(', ')})`);
+  const heroGained = top8Heroes.filter(h => !currentHeroSet.has(h.id)).flatMap(h => h.tags);
+  const heroLost = S.current_loadout.heroes_active.filter(h => !wantHero.has(h.id))
+    .flatMap(h => (HERO_POOL.find(x => x.id === h.id)?.tags || []));
+  rows.push({
+    step: 'Step 4', id: `hero-${keyTag}`, system: 'Active Heroes (8)',
+    current: curHeroArr.join(', '), currentArr: curHeroArr,
+    remove: fmtList(dropHero), removeArr: dropHero,
+    equip: fmtList(addHero), equipArr: addHero,
+    equipHtml: addHero.length ? renderChips(addHero, 'chip-add') + buildStatDeltaHtml(heroGained, heroLost) : null,
+    status: addHero.length === 0 ? 'OPTIMAL' : 'CHANGE',
+    impact: addHero.length === 0 ? 'Already Optimal — all 8 best Heroes active' : `${addHero.length} swap(s): ${summarizeTagDelta(heroGained, heroLost)} — Helps: swaps XP/Loom heroes for Attack Speed & raw Attack`
+  });
+
+  // Step 5: Score all owned Relics -> top 12 (unique relic_id) + BiS Affixes/Suffixes for selected conditions
+  const relicScored = S.owned_inventory.relics.map(r => {
+    const allStats = [...r.base_stats, ...r.affix_stats, ...r.suffix_stats];
+    let sc = allStats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
+    sc += (r.rarity || 0) * 6 + (r.tier || 0) * 2 + (r.floor || 0) * 0.003;
+    return { ...r, sc };
+  }).sort((a, b) => (b.sc - a.sc) || (Number(currentRelicSet.has(b.instance_id)) - Number(currentRelicSet.has(a.instance_id))));
+  const seenRelicIds = new Set();
+  const top12Relics = [];
+  for (const r of relicScored) {
+    if (seenRelicIds.has(r.relic_id)) continue;
+    seenRelicIds.add(r.relic_id);
+    top12Relics.push(r);
+    if (top12Relics.length >= 12) break;
+  }
+  const wantRelic = new Set(top12Relics.map(r => r.instance_id));
+  const dropRelic = S.current_loadout.relics_equipped.filter(r => !wantRelic.has(r.instance_id)).map(fmtRelic);
+  const addRelic = top12Relics.filter(r => !currentRelicSet.has(r.instance_id)).map(fmtRelic);
+
+  const scoreModPool = pool => Object.entries(pool || {})
+    .filter(([name]) => !/^\d+$/.test(name))
+    .map(([name, stats]) => ({
+      name: name[0] + name.slice(1).toLowerCase(),
+      stats,
+      sc: (stats || []).reduce((sum, st) => sum + scoreStatTag(st, conds), 0)
+    }))
+    .filter(x => x.sc > 0)
+    .sort((a, b) => b.sc - a.sc)
+    .slice(0, 3);
+  const topAffixes = scoreModPool(T.relic_affixes);
+  const topSuffixes = scoreModPool(T.relic_suffixes);
+  const bisAffixStr = topAffixes.map(a => `${a.name} (${a.stats.map(formatStat).join(', ')})`).join(' | ');
+  const bisSuffixStr = topSuffixes.map(s => `${s.name} (${s.stats.map(formatStat).join(', ')})`).join(' | ');
+  const bestInPool = (poolNames, statMap) => {
+    let best = null;
+    for (const n of (poolNames || [])) {
+      const stats = statMap?.[n] || [];
+      const sc = stats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
+      if (!best || sc > best.sc) best = { raw: n, name: n[0] + n.slice(1).toLowerCase(), stats, sc };
+    }
+    return best;
+  };
+  const perRelicRolls = [];
+  const rollGained = [], rollLost = [];
+  let totalRollFrags = 0;
+  for (const r of top12Relics) {
+    const pool = T.relic_pools?.[r.relic_id];
+    if (!pool) continue;
+    const baseName = RELIC_NAMES[r.relic_id] || `Relic ${r.relic_id}`;
+    const curAfSc = (r.affix_stats || []).reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
+    const curSfSc = (r.suffix_stats || []).reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
+    const bestAf = bestInPool(pool.affixes, T.relic_affixes);
+    const bestSf = bestInPool(pool.suffixes, T.relic_suffixes);
+    const changes = [];
+    if (bestAf && bestAf.sc > curAfSc && bestAf.raw !== r.affix) {
+      changes.push(`Affix: ${r.affix === 'NONE' ? 'None' : r.affix[0] + r.affix.slice(1).toLowerCase()} → ${bestAf.name} (20k)`);
+      totalRollFrags += 20000;
+      rollGained.push(...bestAf.stats);
+      rollLost.push(...(r.affix_stats || []));
+    }
+    if (bestSf && bestSf.sc > curSfSc && bestSf.raw !== r.suffix) {
+      changes.push(`Suffix: ${r.suffix === 'NONE' ? 'None' : r.suffix[0] + r.suffix.slice(1).toLowerCase()} → ${bestSf.name} (25k)`);
+      totalRollFrags += 25000;
+      rollGained.push(...bestSf.stats);
+      rollLost.push(...(r.suffix_stats || []));
+    }
+    if (changes.length) {
+      perRelicRolls.push(`${baseName} (T${r.tier}): ${changes.join(', ')}`);
+    }
+  }
+
+  const tierCostRange = (curT, maxT = 14) => {
+    let sum = 0;
+    for (let t = curT + 1; t <= maxT; t++) sum += 30 * t * t;
+    return sum;
+  };
+  const floorCostRange = (curF, maxF = 2400) => {
+    let sum = 0;
+    for (let f = curF + 1; f <= maxF; f++) sum += Math.floor(f * 0.5);
+    return sum;
+  };
+  const ownedFrags = S.progression?.relic_fragments || 0;
+
+  const upgradePriorities = top12Relics
+    .filter(r => r.rarity < 6 || r.tier < 14 || r.floor < 2400)
+    .map(r => {
+      const needs = [];
+      let fragCost = 0;
+      if (r.rarity < 6) needs.push(`Rarity R${r.rarity}→R6 (Kills)`);
+      if (r.tier < 14) {
+        const tc = tierCostRange(r.tier, 14);
+        fragCost += tc;
+        needs.push(`Tier T${r.tier}→T14 (${tc.toLocaleString()} frags)`);
+      }
+      if (r.floor < 2400) {
+        const fc = floorCostRange(r.floor, 2400);
+        fragCost += fc;
+        needs.push(`Floor ${r.floor}→2400 (${fc.toLocaleString()} frags)`);
+      }
+      if (fragCost > 0) needs.push(`Total: ${fragCost.toLocaleString()} frags`);
+      const roiScore = r.sc + (r.rarity || 0) * 2 + (14 - r.tier) * 2;
+      return { r, needs, roiScore };
+    })
+    .sort((a, b) => b.roiScore - a.roiScore)
+    .slice(0, 5)
+    .map((x, idx) => `#${idx + 1} ${fmtRelic(x.r)} [${x.needs.join(', ')}]`);
+
+  const relicEquipPlain = `${fmtList(addRelic)} || BiS Affixes: ${bisAffixStr} || BiS Suffixes: ${bisSuffixStr}` +
+    (perRelicRolls.length ? ` || Roll on Current/Top12: ${perRelicRolls.join(' | ')}` : '') +
+    (upgradePriorities.length ? ` || Upgrade Priority: ${upgradePriorities.join(' | ')}` : '');
+  const relicGained = top12Relics.filter(r => !currentRelicSet.has(r.instance_id)).flatMap(r => [...r.base_stats, ...r.affix_stats, ...r.suffix_stats]);
+  const relicLost = S.current_loadout.relics_equipped.filter(r => !wantRelic.has(r.instance_id)).flatMap(r => [...r.base_stats, ...r.affix_stats, ...r.suffix_stats]);
+  const postRelicCounts = { ...overallStatCounts };
+  for (const t of relicGained) { const k = baseStatName(t); postRelicCounts[k] = (postRelicCounts[k] || 0) + 1; }
+  for (const t of relicLost) { const k = baseStatName(t); postRelicCounts[k] = Math.max(0, (postRelicCounts[k] || 0) - 1); }
+  const relicEquipHtml = renderChips(addRelic, 'chip-add') +
+    (addRelic.length ? buildStatDeltaHtml(relicGained, relicLost) : '') +
+    `<div>
+      <div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Affixes</span></div>
+      <div class="chip-list">${topAffixes.map(a => `<span class="chip chip-add"><strong>${a.name}</strong> <span class="meta">${a.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div></div>
+      <div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Suffixes</span></div>
+      <div class="chip-list">${topSuffixes.map(s => `<span class="chip chip-add"><strong>${s.name}</strong> <span class="meta">${s.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div></div>
+      ${perRelicRolls.length ? `<div class="sub-section"><div class="sub-header"><span class="badge equip">Proposed Relic Rolls (${totalRollFrags.toLocaleString()} frags • Owned: ${ownedFrags.toLocaleString()})</span></div><div class="chip-list">${perRelicRolls.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div>${buildStatDeltaHtml(rollGained, rollLost, 'Stat Changes After Affix/Suffix Rolls (% to Overall)', postRelicCounts)}</div>` : ''}
+      ${upgradePriorities.length ? `<div class="sub-section"><div class="sub-header"><span class="badge keep">Upgrade Priority (Owned: ${ownedFrags.toLocaleString()} frags)</span></div><div class="chip-list">${upgradePriorities.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div></div>` : ''}
+    </div>`;
+
+  rows.push({
+    step: 'Step 5', id: `relic-${keyTag}`, system: 'Mausoleum Relics (12)',
+    current: `${S.current_loadout.relics_equipped.length} equipped`, currentArr: S.current_loadout.relics_equipped.map(fmtRelic),
+    remove: fmtList(dropRelic), removeArr: dropRelic,
+    equip: relicEquipPlain, equipHtml: relicEquipHtml,
+    status: (addRelic.length === 0 && perRelicRolls.length === 0) ? 'OPTIMAL' : 'CHANGE',
+    impact: (addRelic.length === 0 && perRelicRolls.length === 0) ? 'Already Optimal — best 12 Relics & legal Affixes/Suffixes' : `${addRelic.length} relic swap(s) • ${perRelicRolls.length} relic(s) have better legal Affix/Suffix rolls — Helps: adds Soulcraft Attack/Crit/Boss stats`
+  });
+
+  // Step 6: Trials Boons (dynamic points & unlocked empowered slots)
+  const tb = S.trials_boons || {};
+  const totalPts = tb.total || 0;
+  const spentPts = tb.spent || 0;
+  const unspentBoon = totalPts - spentPts;
+  const bLvl = id => tb.boons?.[id]?.level || 0;
+  const boonNames = { '01':'Divine Power','02':'Divine Vitality','03':'Heavenly Precision','04':'Heavenly Wrath','05':'Celestial Armor','06':'Sacred Devotion','07':'Trial of Enduring Foes','08':'Trial of Unyielding Iron','09':'Trial of Enraging Ferocity','10':'Trial of Unholy Swiftness','11':'Divine Discovery' };
+  const empSlotEntries = Object.entries(tb.empowered_slots || {}).sort((a, b) => a[0].localeCompare(b[0]));
+  const unlockedEmpSlots = empSlotEntries.filter(([, v]) => v && v.unlocked);
+  const unlockedEmpCount = unlockedEmpSlots.length;
+  const totalEmpSlots = empSlotEntries.length || 4;
+
+  const curBoonsArr = Object.entries(boonNames)
+    .filter(([id]) => bLvl(id) > 0)
+    .map(([id, name]) => `${name}: ${bLvl(id)}`);
+  unlockedEmpSlots.forEach(([slotId, info]) => {
+    curBoonsArr.push(`Emp Slot ${slotId}: ${boonNames[info.boon] || info.boon || 'Empty'}`);
+  });
+
+  let { tgtMap, empPriority, boonImpact } = getTargetBoonsConfig(conds, buildStance);
+
+  let boonRemoveArr = [];
+  let boonBisArr = [];
+  let boonEquipHtml = null;
+  let boonStatus = 'OPTIMAL';
+
+  if (tgtMap) {
+    for (const [id, name] of Object.entries(boonNames)) {
+      const cur = bLvl(id);
+      const tgt = tgtMap[id] || 0;
+      if (cur > tgt) boonRemoveArr.push(`${name} (${cur})`);
+    }
+    const bisBoonsList = Object.entries(tgtMap).map(([id, tgt]) => {
+      const ok = bLvl(id) === tgt;
+      return `${boonNames[id]} (${tgt})${ok ? ' ✓' : ''}`;
+    });
+    const curEmpSet = new Set(unlockedEmpSlots.map(([, info]) => info.boon).filter(Boolean));
+    const targetEmp = empPriority.slice(0, unlockedEmpCount);
+    const bisEmpList = targetEmp.map(id => `${boonNames[id]}${curEmpSet.has(id) ? ' ✓' : ''}`);
+
+    const needsRespec = boonRemoveArr.length > 0;
+    const allBoonsMatch = Object.entries(tgtMap).every(([id, tgt]) => bLvl(id) === tgt);
+    const allEmpMatch = targetEmp.every(id => curEmpSet.has(id));
+    boonStatus = (!needsRespec && allBoonsMatch && allEmpMatch) ? 'OPTIMAL' : 'CHANGE';
+    if (boonStatus === 'OPTIMAL') {
+      boonImpact = 'Already Optimal — all Boons & Empowered slots match target';
+    } else {
+      const dParts = [];
+      const dAtk = (tgtMap['01'] || 0) - bLvl('01');
+      const dCritDmg = (tgtMap['04'] || 0) - bLvl('04');
+      const dCrit = (tgtMap['03'] || 0) - bLvl('03');
+      const dFav = ((tgtMap['06'] || 0) - bLvl('06')) * 15 + (((tgtMap['07']||0)+(tgtMap['08']||0)+(tgtMap['09']||0)+(tgtMap['10']||0)) - (bLvl('07')+bLvl('08')+bLvl('09')+bLvl('10'))) * 3;
+      const dHpCurse = ((tgtMap['07'] || 0) - bLvl('07')) * 10;
+      if (dAtk !== 0) dParts.push(`Divinity Atk ${dAtk > 0 ? '+' : ''}${dAtk * 10}%`);
+      if (dCritDmg !== 0) dParts.push(`Divinity Crit Dmg ${dCritDmg > 0 ? '+' : ''}${dCritDmg * 10}%`);
+      if (dCrit !== 0) dParts.push(`Divinity Crit ${dCrit > 0 ? '+' : ''}${dCrit * 2}%`);
+      if (dFav !== 0) dParts.push(`Favour XP ${dFav > 0 ? '+' : ''}${dFav}%`);
+      if (dHpCurse !== 0) dParts.push(`Enemy HP ${dHpCurse > 0 ? '+' : ''}${dHpCurse}%`);
+      if (!allEmpMatch) dParts.push(`Empowered slots updated`);
+      boonImpact = dParts.join(' • ') || 'Reallocate Boon points';
+    }
+
+    const boonStatEffects = {
+      '01': [['Divinity Attack', 10, true]],
+      '02': [['Divinity HP', 10, true]],
+      '03': [['Divinity Crit Rate', 2, true]],
+      '04': [['Divinity Crit Damage', 10, true]],
+      '05': [['Divinity Dmg Reduction', 3, true]],
+      '06': [['Favour XP', 15, true]],
+      '07': [['Favour XP', 3, true], ['Enemy HP Penalty', 10, false]],
+      '08': [['Favour XP', 3, true], ['Enemy Shield Penalty', 10, false]],
+      '09': [['Favour XP', 3, true], ['Enemy Attack Penalty', 5, false]],
+      '10': [['Favour XP', 3, true], ['Enemy Atk Spd Penalty', 5, false]],
+      '11': [['Relic Dropped Floor', 1, true]]
+    };
+    const curBoonTotals = {}, tgtBoonTotals = {}, isGoodStat = {};
+    for (const [id, effs] of Object.entries(boonStatEffects)) {
+      const c = bLvl(id), t = tgtMap[id] || 0;
+      for (const [st, perLvl, goodPos] of effs) {
+        curBoonTotals[st] = (curBoonTotals[st] || 0) + c * perLvl;
+        tgtBoonTotals[st] = (tgtBoonTotals[st] || 0) + t * perLvl;
+        isGoodStat[st] = goodPos;
+      }
+    }
+    const boonDeltaChips = Object.keys(curBoonTotals).map(st => {
+      const cur = curBoonTotals[st], next = tgtBoonTotals[st], net = next - cur;
+      if (net === 0) return '';
+      const pctStr = cur === 0 ? 'NEW' : `${net > 0 ? '+' : ''}${((net / cur) * 100).toFixed(0)}% total`;
+      const cls = (isGoodStat[st] ? net > 0 : net < 0) ? 'chip-add' : 'chip-drop';
+      return `<span class="chip ${cls}">${st}: ${net > 0 ? '+' : ''}${net}% (${cur}%→${next}%, ${pctStr})</span>`;
+    }).filter(Boolean).join('');
+    const boonDeltaHtml = boonDeltaChips
+      ? `<div class="sub-section"><div class="sub-header"><span class="badge bucket">Stat Changes (% to Total)</span></div><div class="chip-list">${boonDeltaChips}</div></div>`
+      : '';
+
+    boonBisArr = [...bisBoonsList, ...bisEmpList.map(x => `Empower: ${x}`)];
+    boonEquipHtml =
+      (needsRespec ? `<div style="margin-bottom:8px;"><span class="badge drop">RESPEC NEEDED</span></div>` : '') +
+      (conds.has('favour_xp') ? (() => {
+        const opt = computeOptimalFarmFloor(conds, buildStance);
+        const best = opt.best;
+        const bpChips = opt.breakpoints.map(bp => {
+          const lbl = bp.step === 0 ? 'BEST' : (bp.step > 0 ? `+${bp.step}` : `${bp.step}`);
+          const pctStr = bp.step === 0 ? '0%' : `${bp.pctVsBest >= 0 ? '+' : ''}${bp.pctVsBest.toFixed(1)}%`;
+          const cls = bp.step === 0 ? 'chip-add' : (!bp.survives ? 'chip-drop' : 'chip-muted');
+          return `<span class="chip ${cls}" style="width:fit-content;"><strong>${lbl}</strong> F${bp.fl.toLocaleString()} — ${bp.xpPerSec.toFixed(0)} XP/s (${bp.kps.toFixed(2)} KPS • ${bp.baseXp} base XP • ${bp.survLabel} • ${pctStr})</span>`;
+        });
+        return `<div style="margin-bottom:10px;">
+          <div class="sub-header"><span class="badge keep">Optimal Farm Floor: ${best.fl.toLocaleString()}</span> <span class="meta">${best.xpPerSec.toFixed(0)} XP/s (${best.kps.toFixed(2)} KPS • ${best.baseXp} base XP/kill • +${opt.favourBonusPct}% Favour • ${best.survLabel})</span></div>
+          <div style="display:flex;flex-direction:column;gap:5px;">${bpChips.join('')}</div>
+        </div>`;
+      })() : '') +
+      `<div class="sub-section"><div class="sub-header"><span class="badge equip">BiS Boons (${totalPts} pts)</span></div>${renderChips(bisBoonsList, 'chip-add')}</div>` +
+      `<div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Empowered (${unlockedEmpCount})</span></div>${renderChips(bisEmpList, 'chip-add')}</div>` +
+      boonDeltaHtml;
+  }
+
+  rows.push({
+    step: 'Step 6', id: `boon-${keyTag}`,
+    system: `Trials Boons (${spentPts}/${totalPts} pts • ${unlockedEmpCount} Emp)`,
+    current: curBoonsArr.join(', '), currentArr: curBoonsArr,
+    remove: fmtList(boonRemoveArr), removeArr: boonRemoveArr,
+    equip: tgtMap ? fmtList(boonBisArr) : 'N/A (no Celestium condition checked)',
+    equipArr: tgtMap ? boonBisArr : ['N/A (no Celestium condition checked)'],
+    equipHtml: boonEquipHtml,
+    status: boonStatus,
+    impact: boonImpact
+  });
+
+  // Step 7: Score all missing Craftable Gems against checked conditions
+  const missingCraftGems = (S.crafting_status?.craftable_gems || [])
+    .filter(g => !g.owned)
+    .map(g => {
+      let sc = g.stats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
+      if (['27','30'].includes(g.gem_id) && (conds.has('hero_dps') || conds.has('doomed_spire') || conds.has('boss_dmg'))) sc += 14;
+      if (g.gem_id === '31' && (conds.has('boss_dmg') || conds.has('doomed_spire') || conds.has('hero_dps'))) sc += 12;
+      if (['38','39'].includes(g.gem_id) && (conds.has('hero_dps') || conds.has('doomed_spire'))) sc += 10;
+      if (g.gem_id === '06' && conds.has('medallion_xp')) sc += 16;
+      if (g.gem_id === '04' && conds.has('corruption')) sc += 14;
+      if (g.gem_id === '07' && conds.has('gold_loom')) sc += 14;
+      if (g.can_craft_now && sc > 0) sc += 3;
+      return { ...g, sc };
+    })
+    .filter(g => g.sc > 0)
+    .sort((a, b) => b.sc - a.sc);
+
+  const topCraftPlain = missingCraftGems.slice(0, 8).map(g => {
+    const tag = g.can_craft_now
+      ? '[CRAFT NOW]'
+      : `[Need: ${g.mats.filter(m => !m.ok).map(m => m.name).join(' + ') || 'Recipe/Lvl'}]`;
+    const setNote = g.set_name ? ` • ${g.set_name}` : '';
+    return `${g.name} (${g.stats.map(formatStat).join(', ')}${setNote}) ${tag}`;
+  });
+  const topCraftHtml = missingCraftGems.slice(0, 8).map(g => {
+    const isSetCore = ['27','30','31','38','39'].includes(g.gem_id);
+    const statusBadge = g.can_craft_now
+      ? '<span class="badge equip">CRAFT NOW</span>'
+      : `<span class="badge drop">Need: ${g.mats.filter(m => !m.ok).map(m => m.name).join(' + ') || 'Recipe/Lvl'}</span>`;
+    const setBadge = g.set_name ? ` <span class="badge ${isSetCore ? 'bucket' : 'keep'}">${g.set_name}</span>` : '';
+    return `<div style="margin-bottom:5px;"><strong>${g.name}</strong> <span class="meta">(${g.stats.map(formatStat).join(', ')})</span> ${setBadge} ${statusBadge}</div>`;
+  }).join('');
+
+  rows.push({
+    step: 'Step 7', id: `craft-${keyTag}`, system: 'Gems to Craft (Gemcutter)',
+    current: `${S.owned_inventory.gems.length} owned • ${missingCraftGems.length} relevant missing`,
+    remove: 'None',
+    equip: topCraftPlain.length ? topCraftPlain.join(' | ') : 'All relevant gems for selected conditions are already owned',
+    equipHtml: topCraftHtml || 'All relevant gems for selected conditions are already owned',
+    status: topCraftPlain.length ? 'CHANGE' : 'OPTIMAL',
+    impact: topCraftPlain.length === 0 ? 'All relevant gems for selected conditions already owned' : (() => {
+      const ready = missingCraftGems.filter(g => g.can_craft_now).length;
+      const needPrereq = missingCraftGems.length - ready;
+      const topNames = missingCraftGems.slice(0, 3).map(g => g.name).join(', ');
+      return `${ready} ready to craft now • ${needPrereq} need prerequisite gem/recipe — Top targets: ${topNames}`;
+    })()
+  });
+
+  rows.statSummary = { overallStatCounts, netStatDelta, bucketCounts, bucketDelta };
+  return rows;
+}
+
+function getTargetBoonsConfig(conds, stance = buildStance) {
+  let tgtMap = null;
+  let empPriority = [];
+  let boonImpact = 'Only affects Celestium Trials';
+  const isGC = stance === 'glass_cannon';
+  if ((conds.has('divinity_dps') || conds.has('floor_2400')) && conds.has('favour_xp')) {
+    if (isGC) {
+      tgtMap = { '01':20, '04':20, '03':15, '06':15, '07':10, '08':10 };
+      empPriority = ['01', '06', '04', '03'];
+      boonImpact = 'Glass Cannon: Max Divinity DPS + Favour XP';
+    } else {
+      tgtMap = { '01':15, '04':15, '02':20, '05':15, '06':15, '07':10 };
+      empPriority = ['02', '06', '01', '05'];
+      boonImpact = 'Survivability: Empowered Divine Vitality + Celestial Armor + Favour XP';
+    }
+  } else if (conds.has('favour_xp')) {
+    if (isGC) {
+      tgtMap = { '06':15, '07':15, '08':15, '09':15, '10':15, '01':15 };
+      empPriority = ['06', '01', '07', '04'];
+      boonImpact = 'Glass Cannon Favour XP (+405% Favour XP + Divine Power 01)';
+    } else {
+      tgtMap = { '06':15, '07':15, '08':15, '09':15, '10':15, '02':15 };
+      empPriority = ['06', '02', '07', '05'];
+      boonImpact = 'Survivability Favour XP (+405% Favour XP + Divine Vitality HP to tank Curses 09/10)';
+    }
+  } else if (conds.has('divinity_dps') || conds.has('floor_2400')) {
+    if (isGC) {
+      tgtMap = { '01':20, '03':15, '04':20, '02':20, '11':15 };
+      empPriority = ['01', '04', '03', '02'];
+      boonImpact = 'Glass Cannon Floor Push: Pure Divinity Atk/Crit/CritDmg Empowered (01/04/03)';
+    } else {
+      tgtMap = { '01':20, '03':15, '04':20, '02':20, '05':15 };
+      empPriority = ['01', '02', '04', '05'];
+      boonImpact = 'Survivability Floor Push: Zero curses + Empowered Divine Vitality (25%/s regen) + Celestial Armor';
+    }
+  }
+  return { tgtMap, empPriority, boonImpact };
+}
+
+/**
+ * Models Celestium Trials survivability, KPS, and Favour XP/sec across 50-floor breakpoints.
+ * Anchored to savedata KPM/floor and highest_cleared_floor; uses inferred 1.016/floor scaling.
+ */
+function computeOptimalFarmFloor(conds, stance = buildStance) {
+  const ct = S.progression.celestium_tower || {};
+  const tb = S.trials_boons || {};
+  const hi = ct.highest_cleared_floor || ct.current_floor || 2118;
+  const anchorFloor = ct.current_floor || hi;
+  const anchorKpm = Math.max(1, ct.kpm || 144);
+
+  const FLOOR_SCALE = 1.016;
+  const HP_SCALE = 1.008; // Calibrated to F1950 (~155-161 KPM) vs F2050 (151 KPM screenshot)
+  const ATK_SPD_CAP = 11.0;
+  const SPAWN_DELAY = 0.2818; // Trials single-target spawn/respawn cap (~161 KPM / 2.68 KPS max; no full-board 1-shot)
+  const PUSH_EHP_BASE = 4.2;
+
+  const unlockedEmpCount = Object.values(tb.empowered_slots || {}).filter(v => v && v.unlocked).length;
+  const { tgtMap, empPriority } = getTargetBoonsConfig(conds, stance);
+  const boonMap = tgtMap || Object.fromEntries(Object.entries(tb.boons || {}).map(([k, v]) => [k, v?.level || 0]));
+  const empSet = tgtMap
+    ? new Set(empPriority.slice(0, unlockedEmpCount))
+    : new Set(tb.empowered || []);
+
+  const evalBuildStats = (bMap, eSet) => {
+    const b = id => bMap[id] || 0;
+    const isE = id => eSet.has(id);
+    const divAtk = 1 + 0.10 * b('01') * (isE('01') ? 1.5 : 1);
+    const divCrit = 0.50 + 0.02 * b('03') * (isE('03') ? 1.5 : 1);
+    const divCritDmg = 2.0 + 0.10 * b('04') * (isE('04') ? 1.5 : 1);
+    const dps = divAtk * (1 + divCrit * (divCritDmg - 1));
+    const curseEhp = ((1 + 0.10 * b('07') * (isE('07') ? 1.5 : 1)) + (1 + 0.10 * b('08') * (isE('08') ? 1.5 : 1))) / 2;
+
+    const hpMult = 1 + 0.10 * b('02') * (isE('02') ? 1.5 : 1);
+    const dr = Math.min(0.85, 0.03 * b('05') * (isE('05') ? 1.5 : 1));
+    const regen = isE('02') ? 1.35 : 1.0;
+    const playerEhp = (hpMult / (1 - dr)) * regen;
+    const curseDmg = (1 + 0.05 * b('09') * (isE('09') ? 1.5 : 1)) * (1 + 0.05 * b('10') * (isE('10') ? 1.5 : 1));
+    const favourBonusPct = 15 * b('06') + 3 * (b('07') + b('08') + b('09') + b('10'));
+    return { dps, curseEhp, playerEhp, curseDmg, favourBonusPct };
+  };
+
+  const curBoons = Object.fromEntries(Object.entries(tb.boons || {}).map(([k, v]) => [k, v?.level || 0]));
+  const curEmp = new Set(tb.empowered || []);
+  const anchorStats = evalBuildStats(curBoons, curEmp);
+  const targetStats = evalBuildStats(boonMap, empSet);
+
+  // Near the ~161 KPM 1-shot cap, KPM saturates and hides overkill; calibrate to F2050 @ 151 KPM (~1.27 hits)
+  const anchorHits = (anchorKpm >= 155 && anchorFloor <= 2050)
+    ? 1.27 * Math.pow(HP_SCALE, anchorFloor - 2050)
+    : Math.max(1.0, (60 / anchorKpm - SPAWN_DELAY) * ATK_SPD_CAP);
+  const relDps = targetStats.dps / anchorStats.dps;
+  const relCurseEhp = targetStats.curseEhp / anchorStats.curseEhp;
+  const relSurv = targetStats.playerEhp / PUSH_EHP_BASE;
+  const favourMult = 1 + targetStats.favourBonusPct / 100;
+
+  const candidates = [];
+  let best = null;
+  for (let fl = 50; fl <= 2400; fl += 50) {
+    const baseXp = 1 + Math.floor(fl / 50);
+    const survRatio = relSurv / (Math.pow(FLOOR_SCALE, fl - hi) * targetStats.curseDmg);
+    const survives = survRatio >= 1.0;
+    const survLabel = !survives
+      ? `Dies ${survRatio.toFixed(2)}×`
+      : (survRatio >= 1.25 ? `Safe ${survRatio.toFixed(1)}×` : `Tight ${survRatio.toFixed(2)}×`);
+    const hitsToKill = anchorHits * Math.pow(HP_SCALE, fl - anchorFloor) * relCurseEhp / relDps;
+    const effHits = Math.max(1.0, hitsToKill);
+    const kps = survives ? (1 / (SPAWN_DELAY + effHits / ATK_SPD_CAP)) : 0;
+    const xpPerSec = baseXp * favourMult * kps;
+    const row = { fl, baseXp, survRatio, survives, survLabel, hitsToKill, kps, xpPerSec };
+    candidates.push(row);
+    if (!best || row.xpPerSec > best.xpPerSec) best = row;
+  }
+
+  const bestIdx = candidates.findIndex(r => r.fl === best.fl);
+  const breakpoints = [];
+  for (let step = -3; step <= 3; step++) {
+    const idx = bestIdx + step;
+    if (idx < 0 || idx >= candidates.length) continue;
+    const r = candidates[idx];
+    const pctVsBest = best.xpPerSec > 0 ? (((r.xpPerSec - best.xpPerSec) / best.xpPerSec) * 100) : 0;
+    breakpoints.push({ ...r, step, pctVsBest });
+  }
+
+  return { best, breakpoints, favourBonusPct: targetStats.favourBonusPct, favourMult };
+}
+
+function computeProjectedDpsGain(conds) {
+  const effectiveConds = conds && conds.size ? conds : new Set(['hero_dps']);
+  const wantEss = new Set(scoreTopEssences(effectiveConds).map(e => e.id));
+  const wantPet = new Set(scoreTopPets(effectiveConds).map(p => p.id));
+
+  const factors = [];
+  let mult = 1;
+
+  // 8-bucket multiplicative Attack & Crit/Elemental Essence swaps
+  const essBuckets = [
+    { id: '25', label: 'Gemcraft Atk (Myrralin)', factor: 4.0 },
+    { id: '07', label: "Mastery Atk (Khael'dar)", factor: 3.5 },
+    { id: '02', label: 'Multiplier Atk (Aegaryn)', factor: 3.5 },
+    { id: '23', label: 'Atk/Level (Torvath)', factor: 1.5 },
+    { id: '09', label: 'Boss Dmg (Vyrmor)', factor: 1.8 },
+    { id: '21', label: 'All-Ele (Vaeralyn)', factor: 1.6 },
+    { id: '03', label: 'Crit Rate (Sharuun)', factor: 1.4 },
+    { id: '04', label: "Crit Dmg (Zyrrak's)", factor: 1.4 }
+  ];
+  for (const b of essBuckets) {
+    if (!currentEssSet.has(b.id) && wantEss.has(b.id)) {
+      mult *= b.factor;
+      factors.push(`${b.label}: ~${b.factor}×`);
+    }
+  }
+
+  // T5 Crit Pets (100, 116, 132, 148)
+  const newCritPets = ['100','116','132','148'].filter(id => !currentPetSet.has(id) && wantPet.has(id));
+  if (newCritPets.length > 0) {
+    const critPetFactor = Math.pow(1.55, newCritPets.length);
+    mult *= critPetFactor;
+    factors.push(`+${newCritPets.length} T5 Crit Pets: ~${critPetFactor.toFixed(1)}×`);
+  }
+
+  // Ragnarok (86)
+  if (!currentPetSet.has('86') && wantPet.has('86')) {
+    mult *= 1.45;
+    factors.push('Ragnarok (Atk/Crit/Boss): ~1.45×');
+  }
+
+  // Gemcraft Attack Pets (157, 164, 167)
+  const newGemPets = ['157','164','167'].filter(id => !currentPetSet.has(id) && wantPet.has(id));
+  if (newGemPets.length > 0) {
+    const gemPetFactor = Math.pow(1.3, newGemPets.length);
+    mult *= gemPetFactor;
+    factors.push(`+${newGemPets.length} Gemcraft Atk Pets: ~${gemPetFactor.toFixed(1)}×`);
+  }
+
+  return { mult, factors, isOptimal: factors.length === 0 };
+}
