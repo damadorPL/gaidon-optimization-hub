@@ -145,6 +145,7 @@ function buildSummary(d, tables, prevSummary) {
         favour_level: d.celestium.towers?.['01']?.favour?.level || 0,
         kpm: d.celestium.towers?.['01']?.kpm?.current?.kpm || 0
       },
+      onslaught_tiers: Object.entries(d.world_events?.onslaught || {}).map(([id, o]) => ({ id, rank: o.rank || 0, tier: o.tier || 0 })),
       festival_active_potion: d.festival?.active_potion || {}
     },
     apotheosis: {

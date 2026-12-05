@@ -149,16 +149,21 @@ function renderSetup(key = activeSetupKey) {
 function renderReadinessPanel(conds) {
   const ct = S.progression.celestium_tower || {};
   const curFloor = ct.current_floor || 0;
+  const hiFloor = ct.highest_cleared_floor || curFloor;
   const favLvl = ct.favour_level || 0;
   const kpm = ct.kpm || 0;
   const tb = S.trials_boons || {};
   const bLvl = id => tb.boons?.[id]?.level || 0;
   const curse07 = bLvl('07');
   const empSet = new Set(tb.empowered || []);
+  const curFavPct = 15 * bLvl('06') + 3 * (bLvl('07') + bLvl('08') + bLvl('09') + bLvl('10'));
+  const curCurses = ['07', '08', '09', '10'].filter(id => bLvl(id) > 0).length;
   const divBoonsReady = bLvl('01') >= 20 && bLvl('03') >= 15 && bLvl('04') >= 20 && curse07 === 0 && ['01','03','04'].every(id => empSet.has(id));
 
-  const hasAllAtkBuckets = currentEssSet.has('25') && currentEssSet.has('07') && currentEssSet.has('02');
-  const hasCritPets = ['100','116','132','148'].every(id => currentPetSet.has(id));
+  const activeAtkBuckets = ['25', '07', '02'].filter(id => currentEssSet.has(id)).length;
+  const activeCritPets = ['100', '116', '132', '148'].filter(id => currentPetSet.has(id)).length;
+  const hasAllAtkBuckets = activeAtkBuckets === 3;
+  const hasCritPets = activeCritPets === 4;
   const doomedReady = hasAllAtkBuckets && hasCritPets;
   const divSurvReady = bLvl('01') >= 20 && bLvl('02') >= 20 && bLvl('03') >= 15 && bLvl('04') >= 20 && bLvl('05') >= 15 && curse07 === 0 && empSet.has('02');
 
@@ -206,21 +211,18 @@ function renderReadinessPanel(conds) {
     : (buildStance === 'glass_cannon' ? 'NO — Allocate 01/03/04 Boons' : 'NO — Empower Divine Vitality');
   let trialsCardOk = trialsReady;
   let trialsCardDetail = trialsReady
-    ? `At ${kpm} KPM (${stanceLabel} mode) with zero curses.`
+    ? `Cur: F${curFloor.toLocaleString()} (${kpm} KPM • ${curCurses} Curses) • Favour ${favLvl}/40 (${stanceLabel} mode).`
     : (buildStance === 'glass_cannon'
-      ? `At ${kpm} KPM • Max & Empower Divine Power + Heavenly Wrath + Heavenly Precision (zero curses).`
-      : `At ${kpm} KPM • Empower Divine Power + Divine Vitality + Heavenly Wrath (01/04/03 gets 1-shot at F2120+).`);
+      ? `Cur: F${curFloor.toLocaleString()} (${kpm} KPM • ${curCurses} Curses) • Max & Empower 01/03/04 Boons (0 curses).`
+      : `Cur: F${curFloor.toLocaleString()} (${kpm} KPM • ${curCurses} Curses) • Empower 01/02/04 Boons.`);
 
   if (conds.has('favour_xp') && !conds.has('floor_2400')) {
     const hasArchonEss = currentEssSet.has('30');
     const hasArchonGems = currentGemSet.has('44') && currentGemSet.has('45');
     trialsCardOk = hasArchonEss && hasArchonGems;
     trialsCardStatus = `Favour XP Preset (${hasArchonEss && hasArchonGems ? 'Core Active' : 'Missing Archon'})`;
-    const favDesc = conds.has('divinity_dps')
-      ? (buildStance === 'glass_cannon' ? 'Sacred Devotion + 2 Curses (+285% Favour XP)' : 'Sacred Devotion + 1 Curse (+255% Favour XP)')
-      : 'Sacred Devotion + 4 Curses (+405% Favour XP)';
     const optFarm = computeOptimalFarmFloor(conds, buildStance);
-    trialsCardDetail = `Farm Floor ${optFarm.best.fl.toLocaleString()} (${optFarm.best.kps.toFixed(2)} KPS • ${optFarm.best.xpPerSec.toFixed(0)} XP/s • ${optFarm.best.survLabel}) • Favour ${favLvl}/40 • ${favDesc}.`;
+    trialsCardDetail = `Now: F${curFloor.toLocaleString()} (${(kpm / 60).toFixed(2)} KPS • +${curFavPct}% Favour • ${curCurses} Curses) → Optimal: F${optFarm.best.fl.toLocaleString()} (${optFarm.best.kps.toFixed(2)} KPS • ${optFarm.best.xpPerSec.toFixed(0)} XP/s • ${optFarm.best.survLabel}) • Favour ${favLvl}/40.`;
   }
 
   const mapId = String(S.progression.map_id || '56');
@@ -234,8 +236,18 @@ function renderReadinessPanel(conds) {
   const activePotion = S.progression?.festival_active_potion || S.festival?.active_potion || {};
   const hasMothershipBuff = Boolean(activePotion && Object.keys(activePotion).length > 0);
   const goalCardDetail = festivalTargeting
-    ? `Maps 54–57 (14 spawn, +14 WT69 bonus/drop) > Celestium. Passive Heroes (Merlin/Venus/Fallen Reclaimed R5) + Druid's Bounty (50% 2x cap) active${hasMothershipBuff ? ' • Mothership Buff 02 (2× Festive Tokens) active' : ''}.`
-    : `Favour ${favLvl}/40 • All 4 Apotheosis Trees Maxed (Paragon ${S.apotheosis.paragon_level}) • Craftable Gems: ${readyCraftCount}/${missingCraftCount} READY`;
+    ? `Now: Map ${mapId} (${MAP_NAMES[mapId] || mapId}) WT ${S.progression.world_tier}/69 (14 spawn, +14 WT69/drop). Passive Heroes (Merlin/Venus/Fallen Reclaimed R5) + Druid's Bounty (50% 2x cap) active${hasMothershipBuff ? ' • Mothership Buff 02 (2× Festive Tokens) active' : ''}.`
+    : `Map ${mapId} • WT ${S.progression.world_tier}/69 • Loadout: ${S.current_loadout.essences_empowered.length}/9 Ess, ${S.current_loadout.gems_equipped.length}/12 Gems, ${S.current_loadout.pets_active.length}/14 Pets, ${S.current_loadout.relics_equipped.length}/12 Relics • Paragon ${S.apotheosis.paragon_level} • Craftable Gems: ${readyCraftCount} ready (${missingCraftCount} unowned)`;
+
+  const onslaughtTiers = (S.progression.onslaught_tiers || []).map(o => o.tier).filter(Boolean);
+  const onslaughtRange = onslaughtTiers.length
+    ? `Tier ${Math.min(...onslaughtTiers).toLocaleString()}–${Math.max(...onslaughtTiers).toLocaleString()}`
+    : 'Tier 243–2,000';
+  const missingBossParts = [
+    !currentEssSet.has('09') ? 'Vyrmor Dominance' : null,
+    !currentPetSet.has('86') ? 'Ragnarok' : null,
+    !currentGemSet.has('30') ? 'Bossbane' : null
+  ].filter(Boolean);
 
   const cards = [
     {
@@ -243,22 +255,22 @@ function renderReadinessPanel(conds) {
       status: doomedReady ? 'TEST PUSH — DPS Active' : `NO — Missing ~${fmtMult(doomedGain.mult)} DPS`,
       ok: doomedReady,
       detail: doomedReady
-        ? 'All 3 Attack buckets + 4 T5 Crit pets active. Add HP/Level (Ironheart/Vylkyr) if taking heavy hits.'
-        : `Missing: ${doomedGain.factors.slice(0, 3).join(', ') || 'Attack/Crit swaps'}. ${doomedTargeting ? 'Included in current preset proposals.' : 'Select "Doomed Spire DPS" preset to fix.'}`
+        ? `Now: Map ${mapId} • WT ${S.progression.world_tier}/69 • 3/3 Atk Buckets • 4/4 Crit Pets active. Add HP/Level if taking heavy hits.`
+        : `Now: Map ${mapId} • WT ${S.progression.world_tier}/69 • ${activeAtkBuckets}/3 Atk Buckets • ${activeCritPets}/4 Crit Pets. Missing: ${doomedGain.factors.slice(0, 3).join(', ') || 'Attack/Crit swaps'}.`
     },
     {
-      title: `Trial Floor 2,400 (${curFloor.toLocaleString()} / 2,400) ${trialsTargeting ? '★' : ''}`,
+      title: `Trial Floor 2,400 (Cur ${curFloor.toLocaleString()} • Best ${hiFloor.toLocaleString()}) ${trialsTargeting ? '★' : ''}`,
       status: trialsCardStatus,
       ok: trialsCardOk,
       detail: trialsCardDetail
     },
     {
-      title: `Onslaught Bosses (Tier 242–2,000+) ${conds.has('boss_dmg') ? '★' : ''}`,
+      title: `Onslaught Bosses (${onslaughtRange}) ${conds.has('boss_dmg') ? '★' : ''}`,
       status: bossGain.isOptimal ? 'OPTIMAL — BiS Boss DPS' : `Missing ~${fmtMult(bossGain.mult)} Boss DPS`,
       ok: bossGain.isOptimal,
       detail: bossGain.isOptimal
-        ? 'All Attack buckets, Crit pets & Boss Damage active for next tier push.'
-        : `Missing: ${bossGain.factors.slice(0, 3).join(', ') || 'Boss/Crit swaps'} + Vyrmor Dominance / Ragnarok / Bossbane.`
+        ? `All Attack buckets, 4/4 Crit pets & Boss Damage active for ${onslaughtRange} push.`
+        : `Now: ${activeAtkBuckets}/3 Atk Buckets • ${activeCritPets}/4 Crit Pets. Missing: ${bossGain.factors.slice(0, 3).join(', ') || 'Boss/Crit swaps'}${missingBossParts.length ? ` • Also swap ${missingBossParts.join(' / ')}` : ''}.`
     },
     {
       title: goalCardTitle,
