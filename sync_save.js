@@ -76,7 +76,7 @@ function decodeVariantStream(buf) {
 }
 
 function buildSummary(d, tables, prevSummary) {
-  const toBig = arr => Array.isArray(arr) ? arr[0] * Math.pow(10, arr[1]) : (arr || 0);
+  const toBig = arr => Array.isArray(arr) ? (arr[1] > 308 ? Number.MAX_VALUE : arr[0] * Math.pow(10, arr[1])) : (arr || 0);
   const eqGemIds = new Set(Object.values(d.gems.active_gems).map(x => String(x.gem_idx)));
   const eqRelicIds = new Set(Object.values(d.mausoleum.equipped_relics));
   const empEssMap = {};
@@ -217,7 +217,8 @@ function syncOnce() {
   const dec = decryptGdec(raw);
   const d = decodeVariantStream(dec.subarray(4));
   const tables = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'game_tables.json'), 'utf8'));
-  const prevSummary = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'savedata_summary.json'), 'utf8'));
+  const summaryPath = path.join(DATA_DIR, 'savedata_summary.json');
+  const prevSummary = fs.existsSync(summaryPath) ? JSON.parse(fs.readFileSync(summaryPath, 'utf8')) : null;
   const summary = buildSummary(d, tables, prevSummary);
   fs.writeFileSync(path.join(DATA_DIR, 'savedata.json'), JSON.stringify(d, null, 2));
   fs.writeFileSync(path.join(DATA_DIR, 'savedata_summary.json'), JSON.stringify(summary, null, 2));
@@ -243,7 +244,10 @@ if (process.argv.includes('--serve')) {
 
   let watchTimer = null;
   try {
-    fs.watch(SAVE_BIN_PATH, () => {
+    const saveDir = path.dirname(SAVE_BIN_PATH);
+    const saveFile = path.basename(SAVE_BIN_PATH);
+    fs.watch(saveDir, (evt, fname) => {
+      if (fname && fname !== saveFile) return;
       if (watchTimer) clearTimeout(watchTimer);
       watchTimer = setTimeout(() => {
         watchTimer = null;
@@ -285,8 +289,8 @@ if (process.argv.includes('--serve')) {
       return;
     }
     const urlPath = reqPath === '/' ? '/index.html' : reqPath;
-    const filePath = path.join(ROOT_DIR, urlPath);
-    if (!filePath.startsWith(ROOT_DIR) || !fs.existsSync(filePath)) {
+    const filePath = path.resolve(ROOT_DIR, '.' + urlPath);
+    if (!filePath.startsWith(ROOT_DIR + path.sep) || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
       res.writeHead(404); res.end('Not found'); return;
     }
     const ext = path.extname(filePath);

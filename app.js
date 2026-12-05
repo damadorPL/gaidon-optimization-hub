@@ -224,6 +224,16 @@ function saveCustomPresets(list) {
   localStorage.setItem(CUSTOM_PRESETS_KEY, JSON.stringify(list));
 }
 
+function loadAppliedMap() {
+  try {
+    const raw = localStorage.getItem('gaiadon_applied');
+    const parsed = raw ? JSON.parse(raw) : {};
+    return (parsed && typeof parsed === 'object') ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+let sheetFilterQuery = '';
 let liveSyncState = { status: '', cls: '' };
 
 function initHeader() {
@@ -235,12 +245,14 @@ function initHeader() {
     ? `<span class="live-sync-ind ${liveSyncState.cls}"><span class="live-sync-dot"></span>${escapeHtml(liveSyncState.status)}</span>`
     : '';
   document.getElementById('save-meta').innerHTML = escapeHtml(metaText) + syncHtml;
+  const unspentBoons = (S.trials_boons.total || 0) - (S.trials_boons.spent || 0);
   const pills = [
     { label: 'Ascension', val: p.ascension_lvl.toLocaleString() },
     { label: 'Transcendence', val: p.transcendence_lvl.toLocaleString() },
-    { label: 'Apotheosis', val: `${p.apotheosis_lvl} (Maxed)` },
+    { label: 'Apotheosis', val: `${p.apotheosis_lvl}${p.apotheosis_lvl >= 300 ? ' (Maxed)' : ''}` },
     { label: 'Paragon', val: S.apotheosis.paragon_level },
-    { label: 'Unspent Boon Pts', val: (S.trials_boons.total - S.trials_boons.spent), warn: true }
+    { label: 'Relic Frags', val: (p.relic_fragments || 0).toLocaleString() },
+    { label: 'Unspent Boon Pts', val: unspentBoons, warn: unspentBoons > 0 }
   ];
   document.getElementById('header-pills').innerHTML = pills
     .map(x => `<div class="pill ${x.warn ? 'warn' : ''}">${x.label}: <strong>${x.val}</strong></div>`)
@@ -418,7 +430,7 @@ function scoreStatTag(statStr, conds, stance = buildStance) {
   if (conds.has('craft_xp') && /CRAFTING_XP_BONUS|CRAFTING_CRIT_CHANCE/.test(statStr)) s += 18;
   if (conds.has('gold_loom') && /GOLD_BONUS|GOLD_CRIT_RATE|ENEMY_LEVEL_GOLD_BONUS|LOOM_OUTPUT_BONUS/.test(statStr)) s += 16;
   if (conds.has('corruption') && /CORRUPTION_XP_BONUS|CORRUPTED_ESSENCE_BONUS|CORRUPTED_PET_STAT_BONUS|CORRUPTED_HERO_STAT_BONUS/.test(statStr)) s += 16;
-  if (conds.has('xp_farm') && /^(XP_BONUS|DOUBLE_XP_CHANCE|ALL_DISCIPLINE_XP|BERSERKER_XP|ELEMENTALIST_XP|PIONEER_XP|DRUID_XP)(\(|$)/.test(statStr)) s += 15;
+  if (conds.has('xp_farm') && /^(XP_BONUS|DOUBLE_XP_CHANCE|ALL_DISCIPLINE_XP|BERSERKER_XP|ELEMENTALIST_XP|PIONEER_XP|DRUID_XP|RAGE_XP_BONUS|CHARACTER_MAX_LEVEL_BONUS)(\(|$)/.test(statStr)) s += 15;
   if (conds.has('festival_tokens')) {
     if (/FESTIVAL_TOKEN/.test(statStr)) s += 20;
     if (/DOUBLE_EVENT_TOKEN_CHANCE/.test(statStr)) s += 18;
@@ -1072,11 +1084,17 @@ function renderReadinessPanel(conds) {
   const trialsTargeting = conds.has('divinity_dps') || conds.has('floor_2400') || conds.has('favour_xp');
   const fmtMult = m => m >= 100 ? `${Math.round(m).toLocaleString()}×` : `${m.toFixed(1)}×`;
 
-  let trialsCardStatus = divSurvReady ? 'YES — Push Ready (Balanced)' : 'NO — Empower Divine Vitality';
-  let trialsCardOk = divSurvReady;
-  let trialsCardDetail = divSurvReady
-    ? `At ${kpm} KPM with zero curses & Divine Vitality empowered (25%/s HP regen).`
-    : `At ${kpm} KPM • Empower Divine Power + Divine Vitality + Heavenly Wrath (01/04/03 gets 1-shot at F2120+).`;
+  const stanceLabel = buildStance === 'glass_cannon' ? 'Glass Cannon' : 'Survivability';
+  const trialsReady = buildStance === 'glass_cannon' ? divBoonsReady : divSurvReady;
+  let trialsCardStatus = trialsReady
+    ? `YES — Push Ready (${stanceLabel})`
+    : (buildStance === 'glass_cannon' ? 'NO — Allocate 01/03/04 Boons' : 'NO — Empower Divine Vitality');
+  let trialsCardOk = trialsReady;
+  let trialsCardDetail = trialsReady
+    ? `At ${kpm} KPM (${stanceLabel} mode) with zero curses.`
+    : (buildStance === 'glass_cannon'
+      ? `At ${kpm} KPM • Max & Empower Divine Power + Heavenly Wrath + Heavenly Precision (zero curses).`
+      : `At ${kpm} KPM • Empower Divine Power + Divine Vitality + Heavenly Wrath (01/04/03 gets 1-shot at F2120+).`);
 
   if (conds.has('favour_xp') && !conds.has('floor_2400')) {
     const hasArchonEss = currentEssSet.has('30');
@@ -1142,31 +1160,32 @@ function renderReadinessPanel(conds) {
 
 function renderSheet() {
   const rows = computeMultiConditionRows(selectedConditions);
-  const doneMap = JSON.parse(localStorage.getItem('gaiadon_applied') || '{}');
+  const doneMap = loadAppliedMap();
   const changeRows = rows.filter(r => r.status === 'CHANGE');
   const appliedCount = changeRows.filter(r => doneMap[r.id]).length;
   const pendingCount = changeRows.length - appliedCount;
   const pct = changeRows.length ? Math.round((appliedCount / changeRows.length) * 100) : 100;
   const customPresets = loadCustomPresets();
+  const matchesConds = arr => Array.isArray(arr) && arr.length === selectedConditions.size && arr.every(k => selectedConditions.has(k));
 
   let html = renderReadinessPanel(selectedConditions) + `
     <div class="step-box" style="margin-bottom:16px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <div class="step-num" style="margin:0;">Quick Presets • Or Mix Any Conditions Below</div>
-        <div style="display:inline-flex;gap:4px;align-items:center;background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:3px;">
+        <div class="stance-toggle">
           <span class="meta" style="padding:0 6px;font-size:0.75rem;">Mode:</span>
-          <button class="tab-btn stance-btn ${buildStance === 'glass_cannon' ? 'active' : ''}" data-stance="glass_cannon" style="padding:4px 10px;font-size:0.78rem;">Glass Cannon</button>
-          <button class="tab-btn stance-btn ${buildStance === 'survivability' ? 'active' : ''}" data-stance="survivability" style="padding:4px 10px;font-size:0.78rem;">Survivability</button>
+          <button class="stance-btn ${buildStance === 'glass_cannon' ? 'active' : ''}" data-stance="glass_cannon">Glass Cannon</button>
+          <button class="stance-btn ${buildStance === 'survivability' ? 'active' : ''}" data-stance="survivability">Survivability</button>
         </div>
         <div style="font-size:0.84rem;color:var(--text);">
           Pending swaps: <strong style="color:var(--accent);">${pendingCount}</strong> (${appliedCount}/${changeRows.length} applied) • Save: <code>${S.generated_at.slice(0,19)}</code>
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center;">
-        ${QUICK_PRESETS.map(pr => `<button class="tab-btn preset-btn" data-preset="${pr.id}" style="padding:6px 11px;font-size:0.8rem;">${pr.label}</button>`).join('')}
+        ${QUICK_PRESETS.map(pr => `<button class="preset-pill preset-btn ${matchesConds(pr.conds) ? 'active' : ''}" data-preset="${pr.id}">${pr.label}</button>`).join('')}
         ${customPresets.map(cp => `
           <span class="custom-preset-wrap">
-            <button class="tab-btn preset-btn custom-preset-btn" data-custom-preset="${escapeHtml(cp.id)}" style="padding:6px 10px;font-size:0.8rem;">${escapeHtml(cp.label)}</button>
+            <button class="preset-pill preset-btn custom-preset-btn ${matchesConds(cp.conds) ? 'active' : ''}" data-custom-preset="${escapeHtml(cp.id)}">${escapeHtml(cp.label)}</button>
             <button class="custom-preset-del" data-del-preset="${escapeHtml(cp.id)}" title="Remove preset">×</button>
           </span>
         `).join('')}
@@ -1187,22 +1206,25 @@ function renderSheet() {
       <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
     </div>
     <div class="controls">
-      <input type="text" id="sheet-filter" placeholder="Filter steps (e.g. Gems, Pets, Boons, CHANGE)..." style="min-width:240px;" />
+      <input type="text" id="sheet-filter" value="${escapeHtml(sheetFilterQuery)}" placeholder="Filter steps (e.g. Gems, Pets, Boons, CHANGE)..." style="min-width:240px;" />
+      <button class="preset-pill quick-filter-btn ${sheetFilterQuery === '' ? 'active' : ''}" data-qf="">All</button>
+      <button class="preset-pill quick-filter-btn ${sheetFilterQuery === 'change' ? 'active' : ''}" data-qf="change">Pending Only</button>
+      <button class="preset-pill quick-filter-btn ${sheetFilterQuery === 'optimal' ? 'active' : ''}" data-qf="optimal">Optimal Only</button>
       <button class="btn" id="btn-export-csv">Export Multi-Condition Sheet (CSV)</button>
-      <button class="btn" id="btn-reset-checks" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);">Reset Checkmarks</button>
+      <button class="btn btn-secondary" id="btn-reset-checks">Reset Checkmarks</button>
     </div>
     <div class="table-wrap">
       <table id="opt-table">
         <thead>
           <tr>
-            <th style="width:42px;">Done</th>
-            <th style="width:68px;">Step</th>
-            <th style="width:130px;">System</th>
-            <th style="width:76px;">Status</th>
-            <th style="width:21%;">Current Save</th>
-            <th style="width:16%;">Remove / Unequip</th>
-            <th style="width:32%;">Proposed Change (Equip / Upgrade)</th>
-            <th style="width:14%;">Impact</th>
+            <th>Done</th>
+            <th>Step</th>
+            <th>System</th>
+            <th>Status</th>
+            <th>Current Save</th>
+            <th>Remove / Unequip</th>
+            <th>Proposed Change (Equip / Upgrade)</th>
+            <th>Impact</th>
           </tr>
         </thead>
         <tbody>
@@ -1211,7 +1233,7 @@ function renderSheet() {
             const badge = r.status === 'OPTIMAL'
               ? '<span class="badge keep">OPTIMAL</span>'
               : (checked ? '<span class="badge keep">APPLIED</span>' : '<span class="badge equip">CHANGE</span>');
-            return `<tr style="${checked ? 'opacity:0.55;' : ''}">
+            return `<tr class="${checked ? 'row-applied' : ''}">
               <td><input type="checkbox" class="apply-chk" data-id="${r.id}" ${checked ? 'checked' : ''} /></td>
               <td><span class="badge bucket">${r.step}</span></td>
               <td><strong>${r.system}</strong></td>
@@ -1243,8 +1265,13 @@ function renderSheet() {
   document.querySelectorAll('.custom-preset-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const cp = loadCustomPresets().find(x => x.id === btn.dataset.customPreset);
-      if (cp && Array.isArray(cp.conds) && cp.conds.length) {
-        selectedConditions = new Set(cp.conds);
+      const valid = Array.isArray(cp?.conds) ? cp.conds.filter(k => CONDITIONS[k]) : [];
+      if (cp && valid.length) {
+        selectedConditions = new Set(valid);
+        if (cp.stance === 'glass_cannon' || cp.stance === 'survivability') {
+          buildStance = cp.stance;
+          localStorage.setItem('gaiadon_stance', buildStance);
+        }
         renderSheet();
       }
     });
@@ -1266,8 +1293,9 @@ function renderSheet() {
     if (existing) {
       existing.label = label;
       existing.conds = conds;
+      existing.stance = buildStance;
     } else {
-      list.push({ id: `cp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, label, conds });
+      list.push({ id: `cp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, label, conds, stance: buildStance });
     }
     saveCustomPresets(list);
     renderSheet();
@@ -1284,15 +1312,26 @@ function renderSheet() {
       renderSheet();
     });
   });
-  document.getElementById('sheet-filter').addEventListener('input', e => {
-    const q = e.target.value.toLowerCase();
+  const applyFilter = q => {
+    const lq = q.toLowerCase();
     for (const tr of document.querySelectorAll('#opt-table tbody tr')) {
-      tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+      tr.style.display = tr.textContent.toLowerCase().includes(lq) ? '' : 'none';
     }
+  };
+  applyFilter(sheetFilterQuery);
+  document.getElementById('sheet-filter').addEventListener('input', e => {
+    sheetFilterQuery = e.target.value;
+    applyFilter(sheetFilterQuery);
+  });
+  document.querySelectorAll('.quick-filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sheetFilterQuery = btn.dataset.qf;
+      renderSheet();
+    });
   });
   document.querySelectorAll('.apply-chk').forEach(chk => {
     chk.addEventListener('change', e => {
-      const m = JSON.parse(localStorage.getItem('gaiadon_applied') || '{}');
+      const m = loadAppliedMap();
       m[e.target.dataset.id] = e.target.checked;
       localStorage.setItem('gaiadon_applied', JSON.stringify(m));
       renderSheet();
@@ -1305,14 +1344,19 @@ function renderSheet() {
   document.getElementById('btn-export-csv').addEventListener('click', () => {
     const esc = v => `"${String(v).replace(/"/g, '""')}"`;
     const csv = [
-      ['Step','System','Status','Current Save','Remove','Proposed Change','Impact'].map(esc).join(','),
-      ...rows.map(r => [r.step, r.system, r.status, r.current, r.remove, r.equip, r.impact].map(esc).join(','))
+      ['Mode','Save Timestamp','Step','System','Status','Current Save','Remove','Proposed Change','Impact'].map(esc).join(','),
+      ...rows.map(r => {
+        const effStatus = r.status === 'OPTIMAL' ? 'OPTIMAL' : (doneMap[r.id] ? 'APPLIED' : 'CHANGE');
+        return [buildStance, S.generated_at, r.step, r.system, effStatus, r.current, r.remove, r.equip, r.impact].map(esc).join(',');
+      })
     ].join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `gaiadon_${[...selectedConditions].join('_')}.csv`;
+    a.href = url;
+    a.download = `gaiadon_${buildStance}_${[...selectedConditions].join('_')}.csv`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 }
 
@@ -1420,9 +1464,16 @@ function renderCraft() {
         : `<span class="meta">Not Owned</span>${g.crafter_level_req ? `<div class="meta" style="color:${cs.gemcutter_level >= g.crafter_level_req ? 'var(--green)' : 'var(--red)'}">Gemcutter Lvl ${g.crafter_level_req}</div>` : ''}`;
       const status = g.owned
         ? '<span class="badge keep">OWNED</span>'
-        : (g.can_craft_now ? '<span class="badge equip">CRAFT NOW</span>' : '<span class="badge drop">NEED MATS</span>');
+        : (g.can_craft_now
+          ? '<span class="badge equip">CRAFT NOW</span>'
+          : (!g.recipe_unlocked
+            ? '<span class="badge bucket">RECIPE LOCKED</span>'
+            : (g.crafter_level_req && cs.gemcutter_level < g.crafter_level_req
+              ? `<span class="badge drop">NEED LVL ${g.crafter_level_req}</span>`
+              : '<span class="badge drop">NEED MATS</span>')));
+      const fmtMat = n => n >= 1e5 ? n.toExponential(2) : Number(n).toLocaleString();
       const matsHtml = g.mats.length
-        ? g.mats.map(m => `<div class="meta" style="color:${m.ok ? 'var(--green)' : 'var(--red)'}">${m.name}: ${m.have.toExponential ? (m.have >= 1e5 ? m.have.toExponential(2) : m.have) : m.have} / ${m.need >= 1e5 ? m.need.toExponential(2) : m.need}</div>`).join('')
+        ? g.mats.map(m => `<div class="meta" style="color:${m.ok ? 'var(--green)' : 'var(--red)'}">${m.name}: ${fmtMat(m.have)} / ${fmtMat(m.need)}</div>`).join('')
         : '<span class="meta">No recipe (drop/chest)</span>';
       return `<tr>
         <td><strong>${g.name}</strong></td>
@@ -1486,6 +1537,8 @@ document.getElementById('file-load-json').addEventListener('change', async (e) =
     refreshActiveTab();
   } catch (err) {
     alert('Failed to load JSON: ' + err.message);
+  } finally {
+    e.target.value = '';
   }
 });
 
