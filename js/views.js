@@ -886,3 +886,191 @@ function renderCharacter() {
     renderCharacter();
   });
 }
+
+function renderFarmFloor() {
+  const ct = S.progression.celestium_tower || {};
+  const curFloor = ct.current_floor || 0;
+  const hiFloor = ct.highest_cleared_floor || curFloor;
+  const favLvl = ct.favour_level || 0;
+  const kpm = ct.kpm || 0;
+  const empLvl = S.trials_boons?.empower?.level || 0;
+  const empMult = (1.5 + 0.5 * empLvl).toFixed(1);
+
+  const pureOpt = computeOptimalFarmFloor(new Set(['favour_xp']), buildStance);
+  const hybridOpt = computeOptimalFarmFloor(new Set(['favour_xp', 'divinity_dps']), buildStance);
+
+  const renderBpCard = (title, opt, desc) => `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0;">${title}</h2>
+          <div class="meta">${desc}</div>
+        </div>
+        <span class="badge keep" title="Maximizes Base Favour XP × Boon Multiplier × KPS across survivable 50-floor breakpoints (Divinity Atk Spd cap 8.0/s + 0.8s wave-spawn delay)">Best: Floor ${opt.best.fl.toLocaleString()}</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Floor</th>
+              <th>Base XP</th>
+              <th>Favour Bonus</th>
+              <th>KPS (KPM)</th>
+              <th>XP / sec</th>
+              <th>Survivability</th>
+              <th>vs Best</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${opt.breakpoints.map(bp => {
+              const lbl = bp.step === 0 ? 'BEST' : (bp.step > 0 ? `+${bp.step}` : `${bp.step}`);
+              const pctStr = bp.step === 0 ? '0%' : `${bp.pctVsBest >= 0 ? '+' : ''}${bp.pctVsBest.toFixed(1)}%`;
+              const badgeCls = bp.step === 0 ? 'keep' : (!bp.survives ? 'drop' : 'bucket');
+              return `<tr>
+                <td><span class="badge ${badgeCls}">${lbl}</span></td>
+                <td><strong>F${bp.fl.toLocaleString()}</strong></td>
+                <td>${bp.baseXp}</td>
+                <td>+${Math.round(opt.favourBonusPct)}%${weeklyEventActive ? ' ×2' : ''}</td>
+                <td>${bp.kps.toFixed(2)} (${Math.round(bp.kps * 60)} KPM)</td>
+                <td><strong style="color:${bp.step === 0 ? 'var(--green)' : (!bp.survives ? 'var(--red)' : 'var(--text)')};">${bp.xpPerSec.toFixed(0)}</strong></td>
+                <td><span class="chip ${bp.survives ? (bp.survRatio >= 1.25 ? 'chip-add' : 'chip-muted') : 'chip-drop'}">${bp.survLabel}</span></td>
+                <td class="meta">${pctStr}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  const modeRows = ['survivability', 'balanced', 'glass_cannon'].map(st => {
+    const p = computeOptimalFarmFloor(new Set(['favour_xp']), st);
+    const h = computeOptimalFarmFloor(new Set(['favour_xp', 'divinity_dps']), st);
+    const label = st === 'survivability' ? 'Survivability' : (st === 'balanced' ? 'Balanced' : 'Glass Cannon');
+    return `<tr>
+      <td><strong>${label}${st === buildStance ? ' ★' : ''}</strong></td>
+      <td><strong>F${p.best.fl.toLocaleString()}</strong> (${p.best.xpPerSec.toFixed(0)} XP/s • ${p.best.kps.toFixed(2)} KPS • ${p.best.survLabel})</td>
+      <td><strong>F${h.best.fl.toLocaleString()}</strong> (${h.best.xpPerSec.toFixed(0)} XP/s • ${h.best.kps.toFixed(2)} KPS • ${h.best.survLabel})</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('app-content').innerHTML = `
+    <div class="alert-banner" style="margin-bottom:14px;">
+      <strong>Live Celestium Anchor:</strong>
+      Floor <strong>${curFloor.toLocaleString()}</strong> (Best <strong>${hiFloor.toLocaleString()}</strong>) •
+      <strong>${kpm} KPM</strong> (${(kpm / 60).toFixed(2)} KPS) •
+      Favour <strong>${favLvl}/40</strong> •
+      Empowered Strength <strong>${empMult}×</strong> •
+      Divinity Atk Spd Cap <strong>8.0/s</strong> (+0.8s wave-spawn delay → ~161 KPM 1-shot cap).
+    </div>
+    <div class="step-box" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+          <div class="step-num" style="margin:0 4px 0 0;">Farm Floor Controls</div>
+          <div class="stance-toggle">
+            <span class="meta" style="padding:0 6px;font-size:0.75rem;">Mode:</span>
+            <button class="stance-btn ${buildStance === 'survivability' ? 'active' : ''}" data-stance="survivability">Survivability</button>
+            <button class="stance-btn ${buildStance === 'balanced' ? 'active' : ''}" data-stance="balanced">Balanced</button>
+            <button class="stance-btn ${buildStance === 'glass_cannon' ? 'active' : ''}" data-stance="glass_cannon">Glass Cannon</button>
+          </div>
+          <label class="preset-pill ${weeklyEventActive ? 'active' : ''}" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;" title="Simulates Weekly Event Mothership Buff 04 (2× Favour XP)">
+            <input type="checkbox" id="chk-farm-weekly" ${weeklyEventActive ? 'checked' : ''} />
+            <span>Weekly Event (2×)</span>
+          </label>
+        </div>
+        <span class="meta">Breakpoints: ±1 around Best 50-floor step</span>
+      </div>
+    </div>
+    <div class="grid">
+      ${renderBpCard('Max Favour XP (Pure)', pureOpt, 'Sacred Devotion + 4 Curses • Maximum Favour XP/sec')}
+      ${renderBpCard('Max Favour XP + Divinity DPS', hybridOpt, 'Sacred Devotion + Divinity Attack/Crit • Higher floor push')}
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <h2 style="margin-top:0;">All Modes Comparison</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mode</th>
+              <th>Max Favour XP (Pure)</th>
+              <th>Max Favour XP + Divinity DPS</th>
+            </tr>
+          </thead>
+          <tbody>${modeRows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  document.querySelectorAll('.stance-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      buildStance = btn.dataset.stance;
+      localStorage.setItem('gaiadon_stance', buildStance);
+      renderFarmFloor();
+    });
+  });
+  document.getElementById('chk-farm-weekly').addEventListener('change', e => {
+    saveWeeklyEvent(e.target.checked);
+    renderFarmFloor();
+  });
+}
+
+function renderUpgrades() {
+  const rows = computeMultiConditionRows(selectedConditions);
+  const upg = rows.upgradeSummary || {};
+  const list = upg.upgradePriorities || [];
+  const rolls = upg.perRelicRolls || [];
+  const ownedFrags = upg.ownedFrags || 0;
+  const craftable = (S.crafting_status?.craftable_gems || []).filter(g => !g.owned);
+
+  document.getElementById('app-content').innerHTML = `
+    ${renderPresetBoxHtml(
+      `<div class="meta">Owned Relic Fragments: <strong style="color:var(--accent);">${ownedFrags.toLocaleString()}</strong> • Floor Gate: <strong>Best F${(upg.hiCleared || 0).toLocaleString()}</strong> → Max <strong>T${upg.possibleTier || 14} / F${(upg.possibleFloor || 2400).toLocaleString()}</strong></div>`
+    )}
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <h2 style="margin:0;">Relic Upgrade Progress <span class="count">${list.length} Top-12 relic(s)</span></h2>
+        <span class="meta">Tier: 30×tier² • Floor: floor(f×0.5) • Rarity: Kills</span>
+      </div>
+      ${list.length ? `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Relic</th>
+                <th>Current</th>
+                <th>Upgrade Steps &amp; Locks</th>
+                <th>Fragment Cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map((x, i) => `<tr>
+                <td><span class="badge bucket">#${i + 1}</span></td>
+                <td><strong>${escapeHtml(fmtRelic(x.r))}</strong></td>
+                <td class="meta">R${x.r.rarity} • T${x.r.tier} • F${x.r.floor}</td>
+                <td><div class="chip-list">${x.needs.filter(n => !n.startsWith('Total:')).map(n => `<span class="chip ${n.includes('LOCKED') ? 'chip-drop' : 'chip-add'}">${escapeHtml(n)}</span>`).join('')}</div></td>
+                <td><strong>${x.fragCost > 0 ? x.fragCost.toLocaleString() : '0'}</strong></td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>` : '<p class="meta">All Top 12 Relics are maxed for the selected Projection mode.</p>'}
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h2>Proposed Relic Affix/Suffix Rolls <span class="count">${(upg.totalRollFrags || 0).toLocaleString()} frags</span></h2>
+        ${rolls.length
+          ? `<div class="chip-list">${rolls.map(x => `<span class="chip chip-add">${escapeHtml(x)}</span>`).join('')}</div>`
+          : '<p class="meta">All Top 12 Relics already have optimal legal Affixes &amp; Suffixes.</p>'}
+      </div>
+      <div class="card">
+        <h2>Unowned Craftable Gems <span class="count">${craftable.length} missing</span></h2>
+        ${craftable.length
+          ? `<div class="chip-list">${craftable.map(g => `<span class="chip ${g.can_craft_now ? 'chip-add' : 'chip-muted'}">${escapeHtml(g.name)} (${g.can_craft_now ? 'READY' : 'NEED PREREQ'})</span>`).join('')}</div>`
+          : '<p class="meta">All craftable gems are already owned.</p>'}
+      </div>
+    </div>
+  `;
+
+  bindPresetBoxEvents(renderUpgrades);
+}

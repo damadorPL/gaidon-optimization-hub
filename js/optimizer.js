@@ -498,15 +498,17 @@ function computeMultiConditionRows(conds) {
       }
       if (fragCost > 0) needs.push(`Total: ${fragCost.toLocaleString()} frags`);
       const roiScore = r.sc + (r.rarity || 0) * 2 + (14 - r.tier) * 2;
-      return { r, needs, roiScore };
+      return { r, needs, fragCost, roiScore };
     })
-    .sort((a, b) => b.roiScore - a.roiScore)
-    .slice(0, 5)
+    .sort((a, b) => b.roiScore - a.roiScore);
+  const upgradePriorityStrings = upgradePriorities
     .map((x, idx) => `#${idx + 1} ${fmtRelic(x.r)} [${x.needs.join(', ')}]`);
 
-  const relicEquipPlain = `${fmtList(addRelic)} || BiS Affixes: ${bisAffixStr} || BiS Suffixes: ${bisSuffixStr}` +
-    (perRelicRolls.length ? ` || Roll on Current/Top12: ${perRelicRolls.join(' | ')}` : '') +
-    (upgradePriorities.length ? ` || Upgrade Priority: ${upgradePriorities.join(' | ')}` : '');
+  const relicOptimal = addRelic.length === 0 && perRelicRolls.length === 0;
+  const relicEquipPlain = relicOptimal
+    ? 'None'
+    : `${fmtList(addRelic)} || BiS Affixes: ${bisAffixStr} || BiS Suffixes: ${bisSuffixStr}` +
+      (perRelicRolls.length ? ` || Roll on Current/Top12: ${perRelicRolls.join(' | ')}` : '');
   const relicGained = top12Relics.filter(r => !currentRelicSet.has(r.instance_id)).flatMap(r => [...r.base_stats, ...r.affix_stats, ...r.suffix_stats]);
   const relicLost = S.current_loadout.relics_equipped.filter(r => !wantRelic.has(r.instance_id)).flatMap(r => [...r.base_stats, ...r.affix_stats, ...r.suffix_stats]);
   const relicSwapDeltaHtml = addRelic.length ? buildStatDeltaHtml(relicGained, relicLost) : '';
@@ -514,24 +516,25 @@ function computeMultiConditionRows(conds) {
   for (const [k, v] of Object.entries(netStatDelta)) {
     postAllSourcesCounts[k] = Math.max(0, (postAllSourcesCounts[k] || 0) + v);
   }
-  const relicEquipHtml = renderChips(addRelic, 'chip-add') +
-    relicSwapDeltaHtml +
-    `<div>
-      <div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Affixes</span></div>
-      <div class="chip-list">${topAffixes.map(a => `<span class="chip chip-add"><strong>${a.name}</strong> <span class="meta">${a.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div></div>
-      <div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Suffixes</span></div>
-      <div class="chip-list">${topSuffixes.map(s => `<span class="chip chip-add"><strong>${s.name}</strong> <span class="meta">${s.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div></div>
-      ${perRelicRolls.length ? `<div class="sub-section"><div class="sub-header"><span class="badge equip">Proposed Relic Rolls (${totalRollFrags.toLocaleString()} frags • Owned: ${ownedFrags.toLocaleString()})</span></div><div class="chip-list">${perRelicRolls.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div>${buildStatDeltaHtml(rollGained, rollLost, 'Stat Changes After Affix/Suffix Rolls (% to Overall)', postAllSourcesCounts)}</div>` : ''}
-      ${upgradePriorities.length ? `<div class="sub-section"><div class="sub-header"><span class="badge keep">Upgrade Priority (Owned: ${ownedFrags.toLocaleString()} frags)</span></div><div class="chip-list">${upgradePriorities.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div></div>` : ''}
-    </div>`;
+  const relicEquipHtml = relicOptimal
+    ? null
+    : renderChips(addRelic, 'chip-add') +
+      relicSwapDeltaHtml +
+      `<div>
+        <div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Affixes</span></div>
+        <div class="chip-list">${topAffixes.map(a => `<span class="chip chip-add"><strong>${a.name}</strong> <span class="meta">${a.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div></div>
+        <div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Suffixes</span></div>
+        <div class="chip-list">${topSuffixes.map(s => `<span class="chip chip-add"><strong>${s.name}</strong> <span class="meta">${s.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div></div>
+        ${perRelicRolls.length ? `<div class="sub-section"><div class="sub-header"><span class="badge equip">Proposed Relic Rolls (${totalRollFrags.toLocaleString()} frags • Owned: ${ownedFrags.toLocaleString()})</span></div><div class="chip-list">${perRelicRolls.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div>${buildStatDeltaHtml(rollGained, rollLost, 'Stat Changes After Affix/Suffix Rolls (% to Overall)', postAllSourcesCounts)}</div>` : ''}
+      </div>`;
 
   rows.push({
     step: 'Step 5', id: `relic-${keyTag}`, system: 'Mausoleum Relics (12)',
     current: `${S.current_loadout.relics_equipped.length} equipped`, currentArr: S.current_loadout.relics_equipped.map(fmtRelic),
     remove: fmtList(dropRelic), removeArr: dropRelic,
-    equip: relicEquipPlain, equipHtml: relicEquipHtml,
-    status: (addRelic.length === 0 && perRelicRolls.length === 0) ? 'OPTIMAL' : 'CHANGE',
-    impact: (addRelic.length === 0 && perRelicRolls.length === 0) ? 'Already Optimal — best 12 Relics & legal Affixes/Suffixes' : `${addRelic.length} relic swap(s) • ${perRelicRolls.length} relic(s) have better legal Affix/Suffix rolls — Helps: adds Soulcraft Attack/Crit/Boss stats`
+    equip: relicEquipPlain, equipArr: relicOptimal ? ['None'] : addRelic, equipHtml: relicEquipHtml,
+    status: relicOptimal ? 'OPTIMAL' : 'CHANGE',
+    impact: relicOptimal ? 'Already Optimal — best 12 Relics & legal Affixes/Suffixes' : `${addRelic.length} relic swap(s) • ${perRelicRolls.length} relic(s) have better legal Affix/Suffix rolls — Helps: adds Soulcraft Attack/Crit/Boss stats`
   });
 
   // Step 6: Trials Boons (dynamic points & unlocked empowered slots)
@@ -629,26 +632,13 @@ function computeMultiConditionRows(conds) {
       ? `<div class="sub-section"><div class="sub-header"><span class="badge bucket">Stat Changes (% to Total)</span></div><div class="chip-list">${boonDeltaChips}</div></div>`
       : '';
 
-    boonBisArr = [...bisBoonsList, ...bisEmpList.map(x => `Empower: ${x}`)];
-    boonEquipHtml =
-      (needsRespec ? `<div style="margin-bottom:8px;"><span class="badge drop">RESPEC NEEDED</span></div>` : '') +
-      (conds.has('favour_xp') ? (() => {
-        const opt = computeOptimalFarmFloor(conds, buildStance);
-        const best = opt.best;
-        const bpChips = opt.breakpoints.map(bp => {
-          const lbl = bp.step === 0 ? 'BEST' : (bp.step > 0 ? `+${bp.step}` : `${bp.step}`);
-          const pctStr = bp.step === 0 ? '0%' : `${bp.pctVsBest >= 0 ? '+' : ''}${bp.pctVsBest.toFixed(1)}%`;
-          const cls = bp.step === 0 ? 'chip-add' : (!bp.survives ? 'chip-drop' : 'chip-muted');
-          return `<span class="chip ${cls}" style="width:fit-content;"><strong>${lbl}</strong> F${bp.fl.toLocaleString()} — ${bp.xpPerSec.toFixed(0)} XP/s (${bp.kps.toFixed(2)} KPS • ${bp.baseXp} base XP • ${bp.survLabel} • ${pctStr})</span>`;
-        });
-        return `<div style="margin-bottom:10px;">
-          <div class="sub-header"><span class="badge keep" title="Maximizes Base Favour XP × Boon Multiplier × KPS across survivable 50-floor breakpoints (Divinity Atk Spd cap 8.0/s + 0.8s wave-spawn delay)">Optimal Farm Floor: ${best.fl.toLocaleString()}</span> <span class="meta">${best.xpPerSec.toFixed(0)} XP/s (${best.kps.toFixed(2)} KPS • ${best.baseXp} base XP/kill • +${opt.favourBonusPct}% Favour • ${best.survLabel})</span></div>
-          <div style="display:flex;flex-direction:column;gap:5px;">${bpChips.join('')}</div>
-        </div>`;
-      })() : '') +
-      `<div class="sub-section"><div class="sub-header"><span class="badge equip">BiS Boons (${totalPts} pts)</span></div>${renderChips(bisBoonsList, 'chip-add')}</div>` +
-      `<div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Empowered (${unlockedEmpCount})</span></div>${renderChips(bisEmpList, 'chip-add')}</div>` +
-      boonDeltaHtml;
+    boonBisArr = boonStatus === 'OPTIMAL' ? ['None'] : [...bisBoonsList, ...bisEmpList.map(x => `Empower: ${x}`)];
+    boonEquipHtml = boonStatus === 'OPTIMAL'
+      ? null
+      : (needsRespec ? `<div style="margin-bottom:8px;"><span class="badge drop">RESPEC NEEDED</span></div>` : '') +
+        `<div class="sub-section"><div class="sub-header"><span class="badge equip">BiS Boons (${totalPts} pts)</span></div>${renderChips(bisBoonsList, 'chip-add')}</div>` +
+        `<div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Empowered (${unlockedEmpCount})</span></div>${renderChips(bisEmpList, 'chip-add')}</div>` +
+        boonDeltaHtml;
   }
 
   rows.push({
@@ -712,6 +702,7 @@ function computeMultiConditionRows(conds) {
   });
 
   rows.statSummary = { overallStatCounts, netStatDelta, bucketCounts, bucketDelta };
+  rows.upgradeSummary = { upgradePriorities, upgradePriorityStrings, perRelicRolls, totalRollFrags, ownedFrags, possibleTier, possibleFloor, hiCleared };
   return rows;
 }
 
@@ -855,7 +846,7 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
 
   const bestIdx = candidates.findIndex(r => r.fl === best.fl);
   const breakpoints = [];
-  for (let step = -2; step <= 2; step++) {
+  for (let step = -1; step <= 1; step++) {
     const idx = bestIdx + step;
     if (idx < 0 || idx >= candidates.length) continue;
     const r = candidates[idx];

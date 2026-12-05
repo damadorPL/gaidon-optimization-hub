@@ -7,6 +7,8 @@ document.getElementById('tabs').addEventListener('click', e => {
   localStorage.setItem('gaiadon_active_tab', tab);
   if (tab === 'sheet') renderSheet();
   else if (tab === 'character') renderCharacter();
+  else if (tab === 'farmfloor') renderFarmFloor();
+  else if (tab === 'upgrades') renderUpgrades();
   else if (tab === 'calc') renderCalc();
   else if (tab === 'craft') renderCraft();
   else renderSetup();
@@ -17,6 +19,8 @@ function refreshActiveTab() {
   initHeader();
   if (active === 'sheet') renderSheet();
   else if (active === 'character') renderCharacter();
+  else if (active === 'farmfloor') renderFarmFloor();
+  else if (active === 'upgrades') renderUpgrades();
   else if (active === 'calc') renderCalc();
   else if (active === 'craft') renderCraft();
   else renderSetup();
