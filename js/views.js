@@ -1082,7 +1082,7 @@ function renderUpgrades() {
 
   document.getElementById('app-content').innerHTML = `
     ${renderPresetBoxHtml(
-      `<div class="meta">Owned Relic Fragments: <strong style="color:var(--accent);">${ownedFrags.toLocaleString()}</strong> • Floor Gate: <strong>Best F${(upg.hiCleared || 0).toLocaleString()}</strong> → Reachable <strong>T${upg.possibleTier || 14} / F${(upg.possibleFloor || 2400).toLocaleString()}</strong> (Max <strong>T14 / F2,400</strong>)</div>`
+      `<div class="meta">Owned Relic Fragments: <strong style="color:var(--accent);">${ownedFrags.toLocaleString()}</strong> • Floor Gate: <strong>Best F${(upg.hiCleared || 0).toLocaleString()}</strong> → ${(upg.possibleTier || 14) >= 14 && (upg.possibleFloor || 2400) >= 2400 ? 'Max <strong>T14 / F2,400</strong>' : `Reachable <strong>T${upg.possibleTier || 14} / F${(upg.possibleFloor || 2400).toLocaleString()}</strong> (Max <strong>T14 / F2,400</strong>)`}</div>`
     )}
     <div class="card" style="margin-bottom:16px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">

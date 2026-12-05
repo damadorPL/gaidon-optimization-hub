@@ -347,7 +347,7 @@ function computeMultiConditionRows(conds) {
   const hiCleared = S.progression?.celestium_tower?.highest_cleared_floor || 0;
   const hiTier = getTierFromFloor(hiCleared);
   const possibleTier = Math.min(14, hiTier + 1);
-  const possibleFloor = hiTier >= 14 ? 2400 : (RELIC_TIER_DROP_FLOOR[hiTier + 1] || 2400);
+  const possibleFloor = possibleTier >= 14 ? 2400 : (RELIC_TIER_DROP_FLOOR[possibleTier + 1] || 2400);
 
   const bestInPool = (poolNames, statMap, tier = 14) => {
     let best = null;
