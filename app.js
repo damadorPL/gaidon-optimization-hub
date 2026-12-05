@@ -467,8 +467,9 @@ function computeMultiConditionRows(conds) {
   const fmtList = arr => arr.length ? arr.join(', ') : 'None';
   const keyTag = [...conds].sort().join('+') + ':' + buildStance;
 
-  const totalStatCounts = {};
-  const countStat = tag => { const k = formatStat(tag); totalStatCounts[k] = (totalStatCounts[k] || 0) + 1; };
+  const baseStatName = tag => formatStat(String(tag).replace(/\([^)]*\)$/, ''));
+  const overallStatCounts = {};
+  const countStat = tag => { const k = baseStatName(tag); overallStatCounts[k] = (overallStatCounts[k] || 0) + 1; };
   for (const e of S.current_loadout.essences_empowered) {
     (S.owned_inventory.essences.find(x => x.id === e.essence_id)?.stats || []).forEach(countStat);
   }
@@ -484,22 +485,33 @@ function computeMultiConditionRows(conds) {
   for (const r of S.current_loadout.relics_equipped) {
     [...(r.base_stats || []), ...(r.affix_stats || []), ...(r.suffix_stats || [])].forEach(countStat);
   }
+  const boonStatKeys = { '01':['DIVINITY_ATTACK'], '02':['DIVINITY_HP'], '03':['DIVINITY_CRIT'], '04':['DIVINITY_CRIT_DMG'], '05':['DIVINITY_DMG_REDUCTION'], '06':['FAVOUR_XP_BONUS'], '07':['FAVOUR_XP_BONUS'], '08':['FAVOUR_XP_BONUS'], '09':['FAVOUR_XP_BONUS'], '10':['FAVOUR_XP_BONUS'], '11':['TRIAL_MARKS_BONUS'] };
+  for (const [bId, info] of Object.entries(S.trials_boons?.boons || {})) {
+    if ((info?.level || 0) > 0 && boonStatKeys[bId]) boonStatKeys[bId].forEach(countStat);
+  }
+  for (const [dId, disc] of Object.entries(S.apotheosis?.disciplines || {})) {
+    const tDisc = T.apotheosis?.[dId];
+    for (const [sId, sk] of Object.entries(disc.skills || {})) {
+      const stId = tDisc?.skills?.[sId]?.stat;
+      if ((sk?.level || 0) > 0 && stId !== undefined) countStat(T.stat_names?.[stId] || String(stId));
+    }
+  }
 
-  const buildStatDeltaHtml = (gainedTags, lostTags) => {
+  const buildStatDeltaHtml = (gainedTags, lostTags, label = 'Stat Changes (% to Overall)') => {
     const delta = {};
-    for (const t of gainedTags) { const k = formatStat(t); delta[k] = (delta[k] || 0) + 1; }
-    for (const t of lostTags) { const k = formatStat(t); delta[k] = (delta[k] || 0) - 1; }
+    for (const t of gainedTags) { const k = baseStatName(t); delta[k] = (delta[k] || 0) + 1; }
+    for (const t of lostTags) { const k = baseStatName(t); delta[k] = (delta[k] || 0) - 1; }
     const entries = Object.entries(delta)
       .filter(([, v]) => v !== 0)
       .sort((a, b) => (b[1] > 0) - (a[1] > 0) || Math.abs(b[1]) - Math.abs(a[1]));
     if (!entries.length) return '';
     const chips = entries.map(([name, net]) => {
-      const cur = totalStatCounts[name] || 0;
+      const cur = overallStatCounts[name] || 0;
       const next = Math.max(0, cur + net);
-      const pctStr = cur === 0 ? 'NEW' : `${net > 0 ? '+' : ''}${((net / cur) * 100).toFixed(0)}% total`;
+      const pctStr = cur === 0 ? 'NEW' : `${net > 0 ? '+' : ''}${((net / cur) * 100).toFixed(0)}% overall`;
       return `<span class="chip ${net > 0 ? 'chip-add' : 'chip-drop'}">${name}: ${net > 0 ? '+' : ''}${net} (${cur}→${next}, ${pctStr})</span>`;
     }).join('');
-    return `<div style="margin-top:6px;"><span class="badge bucket">Stat Changes (% to Total)</span><div class="chip-list" style="margin-top:4px;">${chips}</div></div>`;
+    return `<div style="margin-top:6px;"><span class="badge bucket">${label}</span><div class="chip-list" style="margin-top:4px;">${chips}</div></div>`;
   };
 
   // Step 1: Score all owned Essences -> top 9
@@ -644,6 +656,7 @@ function computeMultiConditionRows(conds) {
     return best;
   };
   const perRelicRolls = [];
+  const rollGained = [], rollLost = [];
   for (const r of top12Relics) {
     const pool = T.relic_pools?.[r.relic_id];
     if (!pool) continue;
@@ -655,9 +668,13 @@ function computeMultiConditionRows(conds) {
     const changes = [];
     if (bestAf && bestAf.sc > curAfSc && bestAf.raw !== r.affix) {
       changes.push(`Affix: ${r.affix === 'NONE' ? 'None' : r.affix[0] + r.affix.slice(1).toLowerCase()} → ${bestAf.name}`);
+      rollGained.push(...bestAf.stats);
+      rollLost.push(...(r.affix_stats || []));
     }
     if (bestSf && bestSf.sc > curSfSc && bestSf.raw !== r.suffix) {
       changes.push(`Suffix: ${r.suffix === 'NONE' ? 'None' : r.suffix[0] + r.suffix.slice(1).toLowerCase()} → ${bestSf.name}`);
+      rollGained.push(...bestSf.stats);
+      rollLost.push(...(r.suffix_stats || []));
     }
     if (changes.length) {
       perRelicRolls.push(`${baseName} (T${r.tier}): ${changes.join(', ')}`);
@@ -688,7 +705,7 @@ function computeMultiConditionRows(conds) {
     `<div style="margin-top:8px;font-size:0.78rem;">
       <div style="margin-bottom:4px;"><span class="badge bucket">BiS Affixes</span> ${topAffixes.map(a => `<span class="chip chip-add" style="margin-left:4px;"><strong>${a.name}</strong> <span class="meta">${a.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div>
       <div style="margin-bottom:6px;"><span class="badge bucket">BiS Suffixes</span> ${topSuffixes.map(s => `<span class="chip chip-add" style="margin-left:4px;"><strong>${s.name}</strong> <span class="meta">${s.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div>
-      ${perRelicRolls.length ? `<div style="margin-bottom:6px;"><span class="badge equip">Proposed Relic Rolls</span><div class="chip-list" style="margin-top:4px;">${perRelicRolls.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div></div>` : ''}
+      ${perRelicRolls.length ? `<div style="margin-bottom:6px;"><span class="badge equip">Proposed Relic Rolls</span><div class="chip-list" style="margin-top:4px;">${perRelicRolls.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div>${buildStatDeltaHtml(rollGained, rollLost, 'Stat Changes After Affix/Suffix Rolls (% to Overall)')}</div>` : ''}
       ${upgradePriorities.length ? `<div><span class="badge keep">Upgrade Priority (Spend Relic Points)</span><div class="chip-list" style="margin-top:4px;">${upgradePriorities.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div></div>` : ''}
     </div>`;
 
