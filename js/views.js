@@ -146,7 +146,7 @@ function renderReadinessPanel(conds) {
   const trialsTargeting = conds.has('divinity_dps') || conds.has('floor_2400') || conds.has('favour_xp');
   const fmtMult = m => m >= 100 ? `${Math.round(m).toLocaleString()}×` : `${m.toFixed(1)}×`;
 
-  const stanceLabel = buildStance === 'glass_cannon' ? 'Glass Cannon' : 'Survivability';
+  const stanceLabel = buildStance === 'glass_cannon' ? 'Glass Cannon' : (buildStance === 'balanced' ? 'Balanced' : 'Survivability');
   const trialsReady = buildStance === 'glass_cannon' ? divBoonsReady : divSurvReady;
   let trialsCardStatus = trialsReady
     ? `YES — Push Ready (${stanceLabel})`
@@ -235,8 +235,9 @@ function renderPresetBoxHtml(rightHtml = '', footerHtml = '') {
         <div class="step-num" style="margin:0;">Quick Presets • Or Mix Any Conditions Below</div>
         <div class="stance-toggle">
           <span class="meta" style="padding:0 6px;font-size:0.75rem;">Mode:</span>
-          <button class="stance-btn ${buildStance === 'glass_cannon' ? 'active' : ''}" data-stance="glass_cannon">Glass Cannon</button>
           <button class="stance-btn ${buildStance === 'survivability' ? 'active' : ''}" data-stance="survivability">Survivability</button>
+          <button class="stance-btn ${buildStance === 'balanced' ? 'active' : ''}" data-stance="balanced">Balanced</button>
+          <button class="stance-btn ${buildStance === 'glass_cannon' ? 'active' : ''}" data-stance="glass_cannon">Glass Cannon</button>
         </div>
         ${rightHtml}
       </div>
@@ -286,7 +287,7 @@ function bindPresetBoxEvents(onUpdate) {
       const valid = Array.isArray(cp?.conds) ? cp.conds.filter(k => CONDITIONS[k]) : [];
       if (cp && valid.length) {
         selectedConditions = new Set(valid);
-        if (cp.stance === 'glass_cannon' || cp.stance === 'survivability') {
+        if (['survivability', 'balanced', 'glass_cannon'].includes(cp.stance)) {
           buildStance = cp.stance;
           localStorage.setItem('gaiadon_stance', buildStance);
         }

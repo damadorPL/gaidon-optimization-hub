@@ -311,7 +311,8 @@ const HERO_POOL = [
 ];
 
 let selectedConditions = new Set(['hero_dps', 'doomed_spire', 'boss_dmg']);
-let buildStance = localStorage.getItem('gaiadon_stance') || 'survivability';
+const savedStance = localStorage.getItem('gaiadon_stance');
+let buildStance = ['survivability', 'balanced', 'glass_cannon'].includes(savedStance) ? savedStance : 'survivability';
 
 function renderChips(items, cls = 'chip-muted') {
   const arr = Array.isArray(items) ? items : String(items).split(', ').filter(Boolean);

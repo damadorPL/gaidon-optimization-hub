@@ -1,15 +1,15 @@
 function scoreStatTag(statStr, conds, stance = buildStance) {
   let s = 0;
-  const isGC = stance === 'glass_cannon';
+  const w = (surv, bal, gc) => stance === 'glass_cannon' ? gc : (stance === 'balanced' ? bal : surv);
   const heroOn = conds.has('hero_dps') || conds.has('doomed_spire') || conds.has('boss_dmg');
   if (heroOn) {
-    if (/^ATTACK(\(|$)/.test(statStr)) s += isGC ? 12 : 10;
-    if (/^ATTACK\((t[123]|MULTIPLIER|SOULCRAFT)\)/.test(statStr)) s += isGC ? 7 : 6;
-    if (/ATTACK_PER_LEVEL/.test(statStr)) s += isGC ? 9 : 8;
-    if (/ALL_ELEMENT_DAMAGE|ALL_ELE_DMG/.test(statStr)) s += isGC ? 12 : 11;
-    if (/^CRIT_RATE(\(|$)/.test(statStr)) s += isGC ? 10 : 9;
-    if (/^CRIT_DAMAGE(\(|$)/.test(statStr)) s += isGC ? 10 : 9;
-    if (/ATTACK_SPEED/.test(statStr)) s += isGC ? 6 : 5;
+    if (/^ATTACK(\(|$)/.test(statStr)) s += w(10, 11, 12);
+    if (/^ATTACK\((t[123]|MULTIPLIER|SOULCRAFT)\)/.test(statStr)) s += w(6, 7, 7);
+    if (/ATTACK_PER_LEVEL/.test(statStr)) s += w(8, 9, 9);
+    if (/ALL_ELEMENT_DAMAGE|ALL_ELE_DMG/.test(statStr)) s += w(11, 12, 12);
+    if (/^CRIT_RATE(\(|$)/.test(statStr)) s += w(9, 10, 10);
+    if (/^CRIT_DAMAGE(\(|$)/.test(statStr)) s += w(9, 10, 10);
+    if (/ATTACK_SPEED/.test(statStr)) s += w(5, 6, 6);
     if (/ELEMENT_FIRE_DAMAGE|ELEMENT_SHADOW_DAMAGE/.test(statStr)) s += conds.has('doomed_spire') ? 6 : 4;
     if (/ELEMENT_WATER_DAMAGE/.test(statStr)) s += conds.has('doomed_spire') ? 1 : 4;
     if (/ELEMENT_NATURE_DAMAGE/.test(statStr)) s += 4;
@@ -17,24 +17,28 @@ function scoreStatTag(statStr, conds, stance = buildStance) {
     if (/ENEMY_HP_REDUCTION/.test(statStr)) s += 8;
     if (/KILL_COUNT_BONUS/.test(statStr)) s += 4;
     if (/^(HP|HP_PER_LEVEL|DAMAGE_REDUCTION|LIFE_LEECH_CHANCE|HEAL_ON_LEVEL|ALL_ELEMENT_RESISTANCE)(\(|$)/.test(statStr)) {
-      s += isGC ? -6 : (conds.has('doomed_spire') ? 10 : 7);
+      s += w(conds.has('doomed_spire') ? 10 : 7, conds.has('doomed_spire') ? 4 : 2, -6);
     }
   }
-  if (conds.has('boss_dmg') && /BOSS_DAMAGE/.test(statStr)) s += isGC ? 16 : 14;
-  if (conds.has('divinity_dps') || conds.has('floor_2400')) {
-    if (/DIVINITY_ATTACK/.test(statStr)) s += isGC ? 16 : 14;
-    if (/DIVINITY_HP|DIVINITY_DMG_REDUCTION|DIVINITY_LIFESTEAL/.test(statStr)) s += isGC ? 2 : 13;
-    if (/DIVINITY_CRIT_DMG/.test(statStr)) s += isGC ? 14 : 12;
-    if (/^DIVINITY_CRIT(\(|$)/.test(statStr)) s += isGC ? 13 : 11;
-    if (/DIVINITY_ATK_SPD/.test(statStr)) s += isGC ? 12 : 10;
+  if (conds.has('boss_dmg') && /BOSS_DAMAGE/.test(statStr)) s += w(14, 15, 16);
+  const divOn = conds.has('divinity_dps') || conds.has('floor_2400');
+  if (divOn) {
+    if (/DIVINITY_ATTACK/.test(statStr)) s += w(14, 15, 16);
+    if (/DIVINITY_HP|DIVINITY_DMG_REDUCTION|DIVINITY_LIFESTEAL/.test(statStr)) s += w(13, 8, 2);
+    if (/DIVINITY_CRIT_DMG/.test(statStr)) s += w(12, 13, 14);
+    if (/^DIVINITY_CRIT(\(|$)/.test(statStr)) s += w(11, 12, 13);
+    if (/DIVINITY_ATK_SPD/.test(statStr)) s += w(10, 11, 12);
     if (/EMPOWERED_BOON_STRENGTH/.test(statStr)) s += 13;
   }
   if (conds.has('favour_xp')) {
-    if (/FAVOUR_XP_BONUS/.test(statStr)) s += 16;
-    if (/DIVINITY_HP/.test(statStr)) s += isGC ? 3 : 13;
-    if (/DIVINITY_DMG_REDUCTION|DIVINITY_LIFESTEAL/.test(statStr)) s += isGC ? 2 : 12;
-    if (/EMPOWERED_BOON_XP|EMPOWERED_BOON_STRENGTH/.test(statStr)) s += 10;
-    if (/DIVINITY_ATTACK/.test(statStr)) s += isGC ? 12 : 8;
+    if (/FAVOUR_XP_BONUS/.test(statStr)) s += 20;
+    if (/EMPOWERED_BOON_XP/.test(statStr)) s += 10;
+    if (!divOn) {
+      if (/DIVINITY_HP/.test(statStr)) s += w(13, 8, 3);
+      if (/DIVINITY_DMG_REDUCTION|DIVINITY_LIFESTEAL/.test(statStr)) s += w(12, 7, 2);
+      if (/EMPOWERED_BOON_STRENGTH/.test(statStr)) s += 10;
+      if (/DIVINITY_ATTACK/.test(statStr)) s += w(8, 10, 12);
+    }
   }
   if (conds.has('medallion_xp') && /MEDALLION_XP_BONUS/.test(statStr)) s += 18;
   if (conds.has('craft_xp') && /CRAFTING_XP_BONUS|CRAFTING_CRIT_CHANCE/.test(statStr)) s += 18;
@@ -586,32 +590,43 @@ function getTargetBoonsConfig(conds, stance = buildStance) {
   let tgtMap = null;
   let empPriority = [];
   let boonImpact = 'Only affects Celestium Trials';
-  const isGC = stance === 'glass_cannon';
   if ((conds.has('divinity_dps') || conds.has('floor_2400')) && conds.has('favour_xp')) {
-    if (isGC) {
+    if (stance === 'glass_cannon') {
       tgtMap = { '01':20, '04':20, '03':15, '06':15, '07':10, '08':10 };
       empPriority = ['01', '06', '04', '03'];
       boonImpact = 'Glass Cannon: Max Divinity DPS + Favour XP';
+    } else if (stance === 'balanced') {
+      tgtMap = { '01':18, '04':17, '03':15, '02':15, '06':15, '07':10 };
+      empPriority = ['01', '06', '02', '04'];
+      boonImpact = 'Balanced: Divinity DPS + Divine Vitality + Favour XP';
     } else {
       tgtMap = { '01':15, '04':15, '02':20, '05':15, '06':15, '07':10 };
       empPriority = ['02', '06', '01', '05'];
       boonImpact = 'Survivability: Empowered Divine Vitality + Celestial Armor + Favour XP';
     }
   } else if (conds.has('favour_xp')) {
-    if (isGC) {
+    if (stance === 'glass_cannon') {
       tgtMap = { '06':15, '07':15, '08':15, '09':15, '10':15, '01':15 };
       empPriority = ['06', '01', '07', '04'];
       boonImpact = 'Glass Cannon Favour XP (+405% Favour XP + Divine Power 01)';
+    } else if (stance === 'balanced') {
+      tgtMap = { '06':15, '07':15, '08':15, '09':15, '10':15, '01':7, '02':8 };
+      empPriority = ['06', '02', '01', '07'];
+      boonImpact = 'Balanced Favour XP (+405% Favour XP + split Divine Power 01 & Divine Vitality 02)';
     } else {
       tgtMap = { '06':15, '07':15, '08':15, '09':15, '10':15, '02':15 };
       empPriority = ['06', '02', '07', '05'];
       boonImpact = 'Survivability Favour XP (+405% Favour XP + Divine Vitality HP to tank Curses 09/10)';
     }
   } else if (conds.has('divinity_dps') || conds.has('floor_2400')) {
-    if (isGC) {
+    if (stance === 'glass_cannon') {
       tgtMap = { '01':20, '03':15, '04':20, '02':20, '11':15 };
       empPriority = ['01', '04', '03', '02'];
       boonImpact = 'Glass Cannon Floor Push: Pure Divinity Atk/Crit/CritDmg Empowered (01/04/03)';
+    } else if (stance === 'balanced') {
+      tgtMap = { '01':20, '03':15, '04':20, '02':20, '05':15 };
+      empPriority = ['01', '04', '02', '05'];
+      boonImpact = 'Balanced Floor Push: Empowered 01/04/02 + Celestial Armor';
     } else {
       tgtMap = { '01':20, '03':15, '04':20, '02':20, '05':15 };
       empPriority = ['01', '02', '04', '05'];
@@ -636,7 +651,7 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
   const HP_SCALE = 1.008; // Calibrated to F1950 (~155-161 KPM) vs F2050 (151 KPM screenshot)
   const ATK_SPD_CAP = 11.0;
   const SPAWN_DELAY = 0.2818; // Trials single-target spawn/respawn cap (~161 KPM / 2.68 KPS max; no full-board 1-shot)
-  const PUSH_EHP_BASE = 4.2;
+  const ANCHOR_SURV_MARGIN = 1.05;
 
   const unlockedEmpCount = Object.values(tb.empowered_slots || {}).filter(v => v && v.unlocked).length;
   const { tgtMap, empPriority } = getTargetBoonsConfig(conds, stance);
@@ -674,14 +689,19 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
     : Math.max(1.0, (60 / anchorKpm - SPAWN_DELAY) * ATK_SPD_CAP);
   const relDps = targetStats.dps / anchorStats.dps;
   const relCurseEhp = targetStats.curseEhp / anchorStats.curseEhp;
-  const relSurv = targetStats.playerEhp / PUSH_EHP_BASE;
+  const survAnchorFloor = (anchorStats.playerEhp >= 4.0 && hi >= 2100)
+    ? Math.max(2100, anchorFloor)
+    : anchorFloor;
+  const anchorSurv = anchorStats.playerEhp / anchorStats.curseDmg;
+  const targetSurv = targetStats.playerEhp / targetStats.curseDmg;
+  const relSurv = (targetSurv / anchorSurv) * ANCHOR_SURV_MARGIN;
   const favourMult = 1 + targetStats.favourBonusPct / 100;
 
   const candidates = [];
   let best = null;
   for (let fl = 50; fl <= 2400; fl += 50) {
     const baseXp = 1 + Math.floor(fl / 50);
-    const survRatio = relSurv / (Math.pow(FLOOR_SCALE, fl - hi) * targetStats.curseDmg);
+    const survRatio = relSurv / Math.pow(FLOOR_SCALE, fl - survAnchorFloor);
     const survives = survRatio >= 1.0;
     const survLabel = !survives
       ? `Dies ${survRatio.toFixed(2)}×`

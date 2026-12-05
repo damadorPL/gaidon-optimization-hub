@@ -242,9 +242,10 @@ input[type="text"], input[type="number"], select {
   background: linear-gradient(135deg, rgba(16,185,129,0.12), rgba(56,189,248,0.08));
   border: 1px solid rgba(16,185,129,0.4);
   border-radius: 12px; padding: 14px 18px; margin-bottom: 16px;
-  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+  display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 16px;
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
 }
+.dps-banner > div:first-child { flex: 1 1 auto; min-width: 0; }
 .dps-banner.pending {
   background: linear-gradient(135deg, rgba(245,158,11,0.12), rgba(168,85,247,0.08));
   border-color: rgba(245,158,11,0.45);
@@ -281,4 +282,5 @@ details.char-panel-details[open] .char-panel-summary { margin-bottom: 10px; }
   h1 { font-size: 1.35rem; }
   .tab-btn { padding: 8px 11px; font-size: 0.82rem; }
   #craft-table { min-width: 760px; }
+  .dps-banner { flex-wrap: wrap; }
 }
