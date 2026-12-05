@@ -133,6 +133,7 @@ function buildSummary(d, tables, prevSummary) {
       map_id: d.location.last_map_id,
       world_tier: d.location.world_tier,
       fame_level: d.fame.level,
+      relic_fragments: d.inventory?.['260'] ? Math.round(toBig(d.inventory['260'].amt)) : 0,
       divinity_01: d.celestium.divinities['01'],
       celestium_tower: {
         current_floor: d.celestium.towers?.['01']?.current_floor || 0,

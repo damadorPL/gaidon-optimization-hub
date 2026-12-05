@@ -657,6 +657,7 @@ function computeMultiConditionRows(conds) {
   };
   const perRelicRolls = [];
   const rollGained = [], rollLost = [];
+  let totalRollFrags = 0;
   for (const r of top12Relics) {
     const pool = T.relic_pools?.[r.relic_id];
     if (!pool) continue;
@@ -667,12 +668,14 @@ function computeMultiConditionRows(conds) {
     const bestSf = bestInPool(pool.suffixes, T.relic_suffixes);
     const changes = [];
     if (bestAf && bestAf.sc > curAfSc && bestAf.raw !== r.affix) {
-      changes.push(`Affix: ${r.affix === 'NONE' ? 'None' : r.affix[0] + r.affix.slice(1).toLowerCase()} → ${bestAf.name}`);
+      changes.push(`Affix: ${r.affix === 'NONE' ? 'None' : r.affix[0] + r.affix.slice(1).toLowerCase()} → ${bestAf.name} (20k)`);
+      totalRollFrags += 20000;
       rollGained.push(...bestAf.stats);
       rollLost.push(...(r.affix_stats || []));
     }
     if (bestSf && bestSf.sc > curSfSc && bestSf.raw !== r.suffix) {
-      changes.push(`Suffix: ${r.suffix === 'NONE' ? 'None' : r.suffix[0] + r.suffix.slice(1).toLowerCase()} → ${bestSf.name}`);
+      changes.push(`Suffix: ${r.suffix === 'NONE' ? 'None' : r.suffix[0] + r.suffix.slice(1).toLowerCase()} → ${bestSf.name} (25k)`);
+      totalRollFrags += 25000;
       rollGained.push(...bestSf.stats);
       rollLost.push(...(r.suffix_stats || []));
     }
@@ -681,13 +684,35 @@ function computeMultiConditionRows(conds) {
     }
   }
 
+  const tierCostRange = (curT, maxT = 14) => {
+    let sum = 0;
+    for (let t = curT + 1; t <= maxT; t++) sum += 30 * t * t;
+    return sum;
+  };
+  const floorCostRange = (curF, maxF = 2400) => {
+    let sum = 0;
+    for (let f = curF + 1; f <= maxF; f++) sum += Math.floor(f * 0.5);
+    return sum;
+  };
+  const ownedFrags = S.progression?.relic_fragments || 0;
+
   const upgradePriorities = top12Relics
     .filter(r => r.rarity < 6 || r.tier < 14 || r.floor < 2400)
     .map(r => {
       const needs = [];
-      if (r.rarity < 6) needs.push(`Rarity R${r.rarity}→R6`);
-      if (r.tier < 14) needs.push(`Tier T${r.tier}→T14`);
-      if (r.floor < 2400) needs.push(`Floor ${r.floor}→2400`);
+      let fragCost = 0;
+      if (r.rarity < 6) needs.push(`Rarity R${r.rarity}→R6 (Kills)`);
+      if (r.tier < 14) {
+        const tc = tierCostRange(r.tier, 14);
+        fragCost += tc;
+        needs.push(`Tier T${r.tier}→T14 (${tc.toLocaleString()} frags)`);
+      }
+      if (r.floor < 2400) {
+        const fc = floorCostRange(r.floor, 2400);
+        fragCost += fc;
+        needs.push(`Floor ${r.floor}→2400 (${fc.toLocaleString()} frags)`);
+      }
+      if (fragCost > 0) needs.push(`Total: ${fragCost.toLocaleString()} frags`);
       const roiScore = r.sc + (6 - r.rarity) * 4 + (14 - r.tier) * 3;
       return { r, needs, roiScore };
     })
@@ -705,8 +730,8 @@ function computeMultiConditionRows(conds) {
     `<div style="margin-top:8px;font-size:0.78rem;">
       <div style="margin-bottom:4px;"><span class="badge bucket">BiS Affixes</span> ${topAffixes.map(a => `<span class="chip chip-add" style="margin-left:4px;"><strong>${a.name}</strong> <span class="meta">${a.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div>
       <div style="margin-bottom:6px;"><span class="badge bucket">BiS Suffixes</span> ${topSuffixes.map(s => `<span class="chip chip-add" style="margin-left:4px;"><strong>${s.name}</strong> <span class="meta">${s.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div>
-      ${perRelicRolls.length ? `<div style="margin-bottom:6px;"><span class="badge equip">Proposed Relic Rolls</span><div class="chip-list" style="margin-top:4px;">${perRelicRolls.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div>${buildStatDeltaHtml(rollGained, rollLost, 'Stat Changes After Affix/Suffix Rolls (% to Overall)')}</div>` : ''}
-      ${upgradePriorities.length ? `<div><span class="badge keep">Upgrade Priority (Spend Relic Points)</span><div class="chip-list" style="margin-top:4px;">${upgradePriorities.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div></div>` : ''}
+      ${perRelicRolls.length ? `<div style="margin-bottom:6px;"><span class="badge equip">Proposed Relic Rolls (${totalRollFrags.toLocaleString()} frags • Owned: ${ownedFrags.toLocaleString()})</span><div class="chip-list" style="margin-top:4px;">${perRelicRolls.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div>${buildStatDeltaHtml(rollGained, rollLost, 'Stat Changes After Affix/Suffix Rolls (% to Overall)')}</div>` : ''}
+      ${upgradePriorities.length ? `<div><span class="badge keep">Upgrade Priority (Owned: ${ownedFrags.toLocaleString()} frags)</span><div class="chip-list" style="margin-top:4px;">${upgradePriorities.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div></div>` : ''}
     </div>`;
 
   rows.push({
