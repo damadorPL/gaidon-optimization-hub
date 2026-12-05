@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gaiadon: Eternal Quest — DPS Setup & Optimization Hub</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Gaiadon: <span>Eternal Quest</span> — DPS Optimizer</h1>
+        <div class="subtitle" id="save-meta">Loading save snapshot...</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="btn" id="btn-reload-live" title="Pull latest savedata.bin (requires start_hub.bat)">Reload Live Save</button>
+          <label class="btn" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);cursor:pointer;">
+            Load JSON Save <input type="file" id="file-load-json" accept=".json" style="display:none;" />
+          </label>
+        </div>
+        <div class="pill-row" id="header-pills"></div>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs">
+      <button class="tab-btn active" data-tab="bosses">Doomed Spire &amp; Bosses DPS</button>
+      <button class="tab-btn" data-tab="trials">Celestium Trials (Zarethion)</button>
+      <button class="tab-btn" data-tab="campaign">Campaign / Wave Farming</button>
+      <button class="tab-btn" data-tab="craft">Craftable Gems Tracker</button>
+      <button class="tab-btn" data-tab="sheet">Optimization Sheet</button>
+      <button class="tab-btn" data-tab="calc">Bucket Lab &amp; Inventory</button>
+    </nav>
+
+    <main id="app-content"></main>
+  </div>
+
+  <script src="data/bundle.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

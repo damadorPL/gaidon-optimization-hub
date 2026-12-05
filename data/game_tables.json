@@ -1,0 +1,4749 @@
+{
+  "stat_names": {
+    "0": "HP",
+    "1": "ATTACK",
+    "2": "ATTACK_SPEED",
+    "3": "CRIT_RATE",
+    "4": "CRIT_DAMAGE",
+    "5": "GOLD_BONUS",
+    "6": "KILL_COUNT_BONUS",
+    "7": "XP_BONUS",
+    "8": "GOLD_CRIT_RATE",
+    "9": "ELITE_SPAWN_RATE",
+    "10": "CHAMPION_SPAWN_RATE",
+    "11": "ENEMY_HP_REDUCTION",
+    "13": "PET_CARD_BONUS_LEVELS",
+    "14": "PET_CARD_DROP_COUNT_BONUS",
+    "15": "PET_CARD_DROP_CHANCE_BONUS",
+    "17": "RESOURCE_DROP_BONUS",
+    "19": "BOSS_DAMAGE",
+    "20": "SKILL_POINTS_PER_CYCLE",
+    "21": "SKILL_TRAINER_TIME_REDUCTION",
+    "23": "SKILL_COOLDOWN",
+    "24": "SLAY_CHANCE",
+    "25": "SPLASH_DAMAGE",
+    "26": "LIFE_LEECH_CHANCE",
+    "28": "CORRUPTED_ESSENCE_BONUS",
+    "29": "CORRUPTED_PET_STAT_BONUS",
+    "30": "CORRUPTED_HERO_STAT_BONUS",
+    "31": "MAX_WORLD_TIER",
+    "32": "CRAFTING_XP_BONUS",
+    "34": "CHARACTER_MAX_LEVEL_BONUS",
+    "36": "KEEP_LEVELS_ON_ASCENSION",
+    "37": "KEEP_ASCENSION_ON_TRANSCEND",
+    "40": "MEDALLION_XP_BONUS",
+    "43": "CORRUPTED_DOMAIN_COST_REDUCTION",
+    "44": "CORRUPTION_XP_BONUS",
+    "45": "ENEMY_DENSITY_BONUS",
+    "47": "LOOM_OUTPUT_BONUS",
+    "48": "ELEMENT_FIRE_DAMAGE",
+    "49": "ELEMENT_WATER_DAMAGE",
+    "50": "ELEMENT_NATURE_DAMAGE",
+    "51": "ELEMENT_SHADOW_DAMAGE",
+    "56": "ELEMENT_FIRE_PENETRATION",
+    "57": "ELEMENT_WATER_PENETRATION",
+    "58": "ELEMENT_NATURE_PENETRATION",
+    "59": "ELEMENT_SHADOW_PENETRATION",
+    "61": "ALL_ELEMENT_DAMAGE",
+    "63": "ALL_ELEMENT_PENETRATION",
+    "64": "INCURSION_POINT_BONUS",
+    "65": "RAGE_XP_BONUS",
+    "66": "ATTACK_PER_LEVEL",
+    "67": "HP_PER_LEVEL",
+    "73": "EMPOWERED_ESSENCE_BONUS",
+    "75": "INCURSION_TITAN_STREAK_REDUCE",
+    "76": "NERF",
+    "78": "BERSERKER_XP",
+    "79": "ELEMENTALIST_XP",
+    "80": "PIONEER_XP",
+    "81": "DRUID_XP",
+    "82": "DOUBLE_EVENT_TOKEN_CHANCE",
+    "83": "DOUBLE_PET_LEVELUP_CHANCE",
+    "84": "DOUBLE_XP_CHANCE",
+    "88": "EQUIPMENT_COST_REDUCTION",
+    "91": "ENEMY_LEVEL_GOLD_BONUS",
+    "92": "GEM_DUST_BONUS_CHANCE",
+    "93": "REDUCE_SKILL_ISSUE",
+    "96": "ALL_DISCIPLINE_XP",
+    "97": "DIVINITY_ATTACK",
+    "98": "DIVINITY_HP",
+    "99": "DIVINITY_CRIT",
+    "100": "DIVINITY_CRIT_DMG",
+    "101": "DIVINITY_ATK_SPD",
+    "102": "FAVOUR_XP_BONUS",
+    "103": "TRIAL_MARKS_BONUS",
+    "105": "DIVINITY_LIFESTEAL",
+    "106": "CELESTIUM_ITEM_DROPPED_FLOOR_BONUS",
+    "107": "DIVINITY_DMG_REDUCTION",
+    "108": "EMPOWERED_BOON_STRENGTH",
+    "109": "ACHIEVEMENT_MASTERY",
+    "110": "EMPOWERED_BOON_XP"
+  },
+  "hero_names": {
+    "10": "Eva Frostbinder",
+    "11": "Zephyr",
+    "12": "Merlin (Passive)",
+    "13": "Eydis Veilkeeper (Passive)",
+    "14": "Drakulya",
+    "15": "Vera Dawnwarden (Passive)",
+    "16": "The Nerf Bringer",
+    "17": "Overclocked Titan",
+    "18": "Athena (Passive)",
+    "19": "Venus (Passive)",
+    "20": "Fallen Reclaimed (Passive)",
+    "01": "Stoneguard",
+    "02": "Mystia",
+    "03": "Seraphine",
+    "04": "Valor",
+    "05": "Shadowstrike",
+    "06": "Whisperblade",
+    "07": "Raven",
+    "08": "Ser Galahad",
+    "09": "Thron Stoneforge"
+  },
+  "boon_info": {
+    "10": {
+      "name": "Trial of Unholy Swiftness",
+      "stat": "Curse: Enemy Atk Spd, Favour XP +3%/lvl",
+      "max": 15,
+      "type": "Curse"
+    },
+    "11": {
+      "name": "Divine Discovery",
+      "stat": "CELESTIUM_ITEM_FLOOR_BONUS",
+      "max": 15,
+      "type": "Boon"
+    },
+    "01": {
+      "name": "Divine Power",
+      "stat": "DIVINITY_ATTACK (+10%/lvl)",
+      "max": 20,
+      "type": "Boon"
+    },
+    "02": {
+      "name": "Divine Vitality",
+      "stat": "DIVINITY_HP (+10%/lvl)",
+      "max": 20,
+      "type": "Boon"
+    },
+    "03": {
+      "name": "Heavenly Precision",
+      "stat": "DIVINITY_CRIT (+2%/lvl)",
+      "max": 15,
+      "type": "Boon"
+    },
+    "04": {
+      "name": "Heavenly Wrath",
+      "stat": "DIVINITY_CRIT_DMG (+10%/lvl)",
+      "max": 20,
+      "type": "Boon"
+    },
+    "05": {
+      "name": "Celestial Armor",
+      "stat": "DIVINITY_DMG_REDUCTION (+3%/lvl)",
+      "max": 15,
+      "type": "Boon"
+    },
+    "06": {
+      "name": "Sacred Devotion",
+      "stat": "FAVOUR_XP_BONUS (+15%/lvl)",
+      "max": 15,
+      "type": "Boon"
+    },
+    "07": {
+      "name": "Trial of Enduring Foes",
+      "stat": "Curse: Enemy HP +10%/lvl, Favour XP +3%/lvl",
+      "max": 15,
+      "type": "Curse"
+    },
+    "08": {
+      "name": "Trial of Unyielding Iron",
+      "stat": "Curse: Enemy Shield +10%/lvl, Favour XP +3%/lvl",
+      "max": 15,
+      "type": "Curse"
+    },
+    "09": {
+      "name": "Trial of Enraging Ferocity",
+      "stat": "Curse: Enemy Attack +5%/lvl, Favour XP +3%/lvl",
+      "max": 15,
+      "type": "Curse"
+    }
+  },
+  "gem_sets": {
+    "01": {
+      "idx": "01",
+      "name": "Shard of the Fallen Beasts",
+      "gems": [
+        "21",
+        "22",
+        "23",
+        "24",
+        "25"
+      ],
+      "stats": [
+        {
+          "stat": 3,
+          "stat_type": 5,
+          "value": [
+            5,
+            1
+          ],
+          "effect_type": 0,
+          "pieces": 2
+        },
+        {
+          "stat": 37,
+          "stat_type": 0,
+          "value": [
+            1.5,
+            2
+          ],
+          "effect_type": 0,
+          "pieces": 3
+        },
+        {
+          "stat": 13,
+          "stat_type": 0,
+          "value": [
+            2.5,
+            1
+          ],
+          "effect_type": 0,
+          "pieces": 4
+        },
+        {
+          "stat": 29,
+          "stat_type": 0,
+          "value": [
+            1,
+            0
+          ],
+          "effect_type": 0,
+          "pieces": 5
+        }
+      ]
+    },
+    "02": {
+      "idx": "02",
+      "name": "Warlord’s Legacy",
+      "gems": [
+        "26",
+        "27",
+        "28",
+        "30"
+      ],
+      "stats": [
+        {
+          "stat": 0,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            2
+          ],
+          "effect_type": 0,
+          "pieces": 2
+        },
+        {
+          "stat": 67,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            2
+          ],
+          "effect_type": 0,
+          "pieces": 3
+        },
+        {
+          "stat": 66,
+          "stat_type": 5,
+          "value": [
+            5,
+            2
+          ],
+          "effect_type": 0,
+          "pieces": 4
+        }
+      ]
+    },
+    "03": {
+      "idx": "02",
+      "name": "Trials of Dominion",
+      "gems": [
+        "29",
+        "34",
+        "35",
+        "36"
+      ],
+      "stats": [
+        {
+          "stat": 75,
+          "stat_type": 0,
+          "value": [
+            1,
+            3
+          ],
+          "effect_type": 0,
+          "pieces": 2
+        },
+        {
+          "stat": 91,
+          "stat_type": 0,
+          "value": [
+            3,
+            0
+          ],
+          "effect_type": 0,
+          "pieces": 3
+        },
+        {
+          "stat": 6,
+          "stat_type": 5,
+          "value": [
+            2.5,
+            2
+          ],
+          "effect_type": 0,
+          "pieces": 4
+        }
+      ]
+    },
+    "04": {
+      "idx": "04",
+      "name": "Primal Convergence",
+      "gems": [
+        "37",
+        "38",
+        "39",
+        "40"
+      ],
+      "stats": [
+        {
+          "stat": 61,
+          "stat_type": 5,
+          "value": [
+            1,
+            2
+          ],
+          "effect_type": 0,
+          "pieces": 2
+        },
+        {
+          "stat": 65,
+          "stat_type": 5,
+          "value": [
+            2,
+            2
+          ],
+          "effect_type": 0,
+          "pieces": 3
+        },
+        {
+          "stat": 28,
+          "stat_type": 5,
+          "value": [
+            2.5,
+            2
+          ],
+          "effect_type": 0,
+          "pieces": 4
+        }
+      ]
+    },
+    "05": {
+      "idx": "05",
+      "name": "Legacy of the eternal",
+      "gems": [
+        "42",
+        "43"
+      ],
+      "stats": [
+        {
+          "stat": 109,
+          "stat_type": 0,
+          "value": [
+            1,
+            1
+          ],
+          "effect_type": 0,
+          "pieces": 2
+        },
+        {
+          "stat": 96,
+          "stat_type": 0,
+          "value": [
+            6,
+            0
+          ],
+          "effect_type": 0,
+          "pieces": 2
+        }
+      ]
+    },
+    "06": {
+      "idx": "06",
+      "name": "Archon's Covenant",
+      "gems": [
+        "44",
+        "45"
+      ],
+      "stats": [
+        {
+          "stat": 108,
+          "stat_type": 0,
+          "value": [
+            1,
+            0
+          ],
+          "effect_type": 0,
+          "pieces": 2
+        },
+        {
+          "stat": 102,
+          "stat_type": 1,
+          "value": [
+            5,
+            2
+          ],
+          "effect_type": 0,
+          "pieces": 2
+        }
+      ]
+    }
+  },
+  "gems": {
+    "10": {
+      "idx": "10",
+      "name": "Gem of Endurance",
+      "tex": "res://Assets/gems/10.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "44",
+      "stats": [
+        {
+          "stat": 67,
+          "stat_type": 5,
+          "value": [
+            5,
+            0
+          ],
+          "incre": [
+            5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "11": {
+      "idx": "11",
+      "name": "Gem of Precision",
+      "tex": "res://Assets/gems/11.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "45",
+      "stats": [
+        {
+          "stat": 3,
+          "stat_type": 5,
+          "value": [
+            3,
+            0
+          ],
+          "incre": [
+            3,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "12": {
+      "idx": "12",
+      "name": "Gem of Destruction",
+      "tex": "res://Assets/gems/12.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "46",
+      "stats": [
+        {
+          "stat": 4,
+          "stat_type": 5,
+          "value": [
+            5,
+            0
+          ],
+          "incre": [
+            5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "13": {
+      "idx": "13",
+      "name": "Gem of Fortune",
+      "tex": "res://Assets/gems/13.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "47",
+      "stats": [
+        {
+          "stat": 8,
+          "stat_type": 5,
+          "value": [
+            1,
+            0
+          ],
+          "incre": [
+            1,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "14": {
+      "idx": "14",
+      "name": "Gem of Fire",
+      "tex": "res://Assets/gems/14.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "48",
+      "stats": [
+        {
+          "stat": 48,
+          "stat_type": 5,
+          "value": [
+            5,
+            0
+          ],
+          "incre": [
+            5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "15": {
+      "idx": "15",
+      "name": "Gem of Shadow",
+      "tex": "res://Assets/gems/15.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "49",
+      "stats": [
+        {
+          "stat": 51,
+          "stat_type": 5,
+          "value": [
+            5,
+            0
+          ],
+          "incre": [
+            5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "16": {
+      "idx": "16",
+      "name": "Gem of Water",
+      "tex": "res://Assets/gems/16.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "50",
+      "stats": [
+        {
+          "stat": 49,
+          "stat_type": 5,
+          "value": [
+            5,
+            0
+          ],
+          "incre": [
+            5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "17": {
+      "idx": "17",
+      "name": "Gem of Nature",
+      "tex": "res://Assets/gems/17.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "51",
+      "stats": [
+        {
+          "stat": 50,
+          "stat_type": 5,
+          "value": [
+            5,
+            0
+          ],
+          "incre": [
+            5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "18": {
+      "idx": "18",
+      "name": "Gem of Bounty",
+      "tex": "res://Assets/gems/18.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "52",
+      "stats": [
+        {
+          "stat": 42,
+          "stat_type": 5,
+          "value": [
+            2,
+            0
+          ],
+          "incre": [
+            2,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "19": {
+      "idx": "19",
+      "name": "Gem of Rage",
+      "tex": "res://Assets/gems/19.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "53",
+      "stats": [
+        {
+          "stat": 65,
+          "stat_type": 5,
+          "value": [
+            5,
+            0
+          ],
+          "incre": [
+            5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "20": {
+      "idx": "20",
+      "name": "Gem of the Mountain",
+      "tex": "res://Assets/gems/20.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "54",
+      "stats": [
+        {
+          "stat": 36,
+          "stat_type": 0,
+          "value": [
+            1,
+            5
+          ],
+          "incre": [
+            1,
+            5
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "21": {
+      "idx": "21",
+      "name": "Wansifu, The Parasite",
+      "tex": "res://Assets/gems/21.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "58",
+      "set_id": "01",
+      "stats": [
+        {
+          "stat": 44,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 44,
+          "stat_type": 0,
+          "value": [
+            5,
+            1
+          ],
+          "incre": [
+            0,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 7,
+          "frozen": true
+        },
+        {
+          "stat": 44,
+          "stat_type": 0,
+          "value": [
+            1,
+            1
+          ],
+          "incre": [
+            1,
+            1
+          ],
+          "incre_gap": 1,
+          "effect_type": 1,
+          "frozen": true
+        }
+      ]
+    },
+    "22": {
+      "idx": "22",
+      "name": "Shikao’s Hunger",
+      "tex": "res://Assets/gems/22.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "59",
+      "set_id": "01",
+      "stats": [
+        {
+          "stat": 44,
+          "stat_type": 0,
+          "value": [
+            5,
+            1
+          ],
+          "incre": [
+            0,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 2,
+          "frozen": true
+        },
+        {
+          "stat": 66,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 20,
+          "stat_type": 5,
+          "value": [
+            1,
+            0
+          ],
+          "incre": [
+            0,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0,
+          "frozen": true
+        }
+      ]
+    },
+    "23": {
+      "idx": "23",
+      "name": "Clytaemestra’s Whisper",
+      "tex": "res://Assets/gems/23.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "60",
+      "set_id": "01",
+      "stats": [
+        {
+          "stat": 44,
+          "stat_type": 0,
+          "value": [
+            5,
+            1
+          ],
+          "incre": [
+            0,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 3,
+          "frozen": true
+        },
+        {
+          "stat": 6,
+          "stat_type": 5,
+          "value": [
+            5,
+            0
+          ],
+          "incre": [
+            5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 13,
+          "stat_type": 0,
+          "value": [
+            2,
+            0
+          ],
+          "incre": [
+            0,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0,
+          "frozen": true
+        }
+      ]
+    },
+    "24": {
+      "idx": "24",
+      "name": "Denori’s Fury",
+      "tex": "res://Assets/gems/24.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "61",
+      "set_id": "01",
+      "stats": [
+        {
+          "stat": 44,
+          "stat_type": 0,
+          "value": [
+            5,
+            1
+          ],
+          "incre": [
+            0,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 4,
+          "frozen": true
+        },
+        {
+          "stat": 65,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 76,
+          "stat_type": 5,
+          "value": [
+            2,
+            0
+          ],
+          "incre": [
+            2,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "25": {
+      "idx": "25",
+      "name": "Fen’s Pact",
+      "tex": "res://Assets/gems/25.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "62",
+      "set_id": "01",
+      "stats": [
+        {
+          "stat": 44,
+          "stat_type": 0,
+          "value": [
+            5,
+            1
+          ],
+          "incre": [
+            0,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 5,
+          "frozen": true
+        },
+        {
+          "stat": 67,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 93,
+          "stat_type": 0,
+          "value": [
+            3,
+            1
+          ],
+          "incre": [
+            0,
+            0
+          ],
+          "incre_gap": 0,
+          "effect_type": 0,
+          "frozen": true
+        }
+      ]
+    },
+    "26": {
+      "idx": "26",
+      "name": "Bloodforce",
+      "tex": "res://Assets/gems/26.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "63",
+      "set_id": "02",
+      "stats": [
+        {
+          "stat": 1,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 66,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "27": {
+      "idx": "27",
+      "name": "Ironwill",
+      "tex": "res://Assets/gems/27.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "64",
+      "set_id": "02",
+      "stats": [
+        {
+          "stat": 0,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 67,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "28": {
+      "idx": "28",
+      "name": "Deadeye",
+      "tex": "res://Assets/gems/28.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "65",
+      "set_id": "02",
+      "stats": [
+        {
+          "stat": 3,
+          "stat_type": 5,
+          "value": [
+            5,
+            0
+          ],
+          "incre": [
+            5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 4,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "29": {
+      "idx": "29",
+      "name": "Gildbane",
+      "tex": "res://Assets/gems/29.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "66",
+      "set_id": "03",
+      "stats": [
+        {
+          "stat": 91,
+          "stat_type": 0,
+          "value": [
+            0.05,
+            0
+          ],
+          "incre": [
+            0.05,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 8,
+          "stat_type": 5,
+          "value": [
+            4,
+            0
+          ],
+          "incre": [
+            4,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "30": {
+      "idx": "30",
+      "name": "Bossbane",
+      "tex": "res://Assets/gems/30.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "67",
+      "set_id": "02",
+      "stats": [
+        {
+          "stat": 19,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 42,
+          "stat_type": 5,
+          "value": [
+            4,
+            0
+          ],
+          "incre": [
+            4,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "31": {
+      "idx": "31",
+      "name": "Gem of the Hunt",
+      "tex": "res://Assets/gems/31.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "55",
+      "stats": [
+        {
+          "stat": 19,
+          "stat_type": 5,
+          "value": [
+            3,
+            0
+          ],
+          "incre": [
+            3,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "32": {
+      "idx": "32",
+      "name": "Gem of Superiority",
+      "tex": "res://Assets/gems/32.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "56",
+      "stats": [
+        {
+          "stat": 9,
+          "stat_type": 5,
+          "value": [
+            1,
+            0
+          ],
+          "incre": [
+            1,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "33": {
+      "idx": "33",
+      "name": "Gem of Challenge",
+      "tex": "res://Assets/gems/33.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "57",
+      "stats": [
+        {
+          "stat": 10,
+          "stat_type": 5,
+          "value": [
+            1,
+            0
+          ],
+          "incre": [
+            1,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "34": {
+      "idx": "34",
+      "name": "Challenger’s Edge",
+      "tex": "res://Assets/gems/34.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "68",
+      "set_id": "03",
+      "stats": [
+        {
+          "stat": 9,
+          "stat_type": 5,
+          "value": [
+            2,
+            0
+          ],
+          "incre": [
+            2,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 10,
+          "stat_type": 5,
+          "value": [
+            2,
+            0
+          ],
+          "incre": [
+            2,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "35": {
+      "idx": "35",
+      "name": "Pathforged",
+      "tex": "res://Assets/gems/35.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "69",
+      "set_id": "03",
+      "stats": [
+        {
+          "stat": 36,
+          "stat_type": 0,
+          "value": [
+            1.5,
+            5
+          ],
+          "incre": [
+            1.5,
+            5
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 34,
+          "stat_type": 0,
+          "value": [
+            1.5,
+            5
+          ],
+          "incre": [
+            1.5,
+            5
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "36": {
+      "idx": "36",
+      "name": "Ironheart",
+      "tex": "res://Assets/gems/36.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "70",
+      "set_id": "03",
+      "stats": [
+        {
+          "stat": 66,
+          "stat_type": 5,
+          "value": [
+            1,
+            1
+          ],
+          "incre": [
+            1,
+            1
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 67,
+          "stat_type": 5,
+          "value": [
+            1,
+            1
+          ],
+          "incre": [
+            1,
+            1
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "37": {
+      "idx": "37",
+      "name": "Infernal Edge",
+      "tex": "res://Assets/gems/37.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "71",
+      "set_id": "04",
+      "stats": [
+        {
+          "stat": 48,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 1,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "38": {
+      "idx": "38",
+      "name": "Wildrise",
+      "tex": "res://Assets/gems/38.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "72",
+      "set_id": "04",
+      "stats": [
+        {
+          "stat": 50,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 66,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "39": {
+      "idx": "39",
+      "name": "Oceansoul",
+      "tex": "res://Assets/gems/39.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "73",
+      "set_id": "04",
+      "stats": [
+        {
+          "stat": 49,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 47,
+          "stat_type": 5,
+          "value": [
+            3,
+            0
+          ],
+          "incre": [
+            3,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "40": {
+      "idx": "40",
+      "name": "Blackpulse",
+      "tex": "res://Assets/gems/40.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "74",
+      "set_id": "04",
+      "stats": [
+        {
+          "stat": 51,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 67,
+          "stat_type": 5,
+          "value": [
+            7.5,
+            0
+          ],
+          "incre": [
+            7.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "41": {
+      "idx": "41",
+      "name": "Arivu",
+      "tex": "res://Assets/gems/41.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "75",
+      "set_id": "",
+      "stats": [
+        {
+          "stat": 84,
+          "stat_type": 0,
+          "value": [
+            1,
+            1
+          ],
+          "incre": [
+            0,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0,
+          "frozen": true
+        },
+        {
+          "stat": 7,
+          "stat_type": 5,
+          "value": [
+            4.5,
+            0
+          ],
+          "incre": [
+            4.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "42": {
+      "idx": "42",
+      "name": "Eternal Chronicle",
+      "tex": "res://Assets/gems/42.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "84",
+      "set_id": "05",
+      "stats": [
+        {
+          "stat": 109,
+          "stat_type": 0,
+          "value": [
+            1,
+            0
+          ],
+          "incre": [
+            0.015,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 78,
+          "stat_type": 0,
+          "value": [
+            1,
+            0
+          ],
+          "incre": [
+            0.018,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "43": {
+      "idx": "43",
+      "name": "Echoes of Glory",
+      "tex": "res://Assets/gems/43.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "85",
+      "set_id": "05",
+      "stats": [
+        {
+          "stat": 79,
+          "stat_type": 0,
+          "value": [
+            1,
+            0
+          ],
+          "incre": [
+            0.018,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 80,
+          "stat_type": 0,
+          "value": [
+            1,
+            0
+          ],
+          "incre": [
+            0.018,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 81,
+          "stat_type": 0,
+          "value": [
+            1,
+            0
+          ],
+          "incre": [
+            0.018,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "44": {
+      "idx": "44",
+      "name": "Divinity's Embrace",
+      "tex": "res://Assets/gems/44.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "86",
+      "set_id": "06",
+      "stats": [
+        {
+          "stat": 97,
+          "stat_type": 1,
+          "value": [
+            1,
+            1
+          ],
+          "incre": [
+            0.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 102,
+          "stat_type": 1,
+          "value": [
+            1,
+            1
+          ],
+          "incre": [
+            1.1,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "45": {
+      "idx": "45",
+      "name": "Astral Heart",
+      "tex": "res://Assets/gems/45.png",
+      "set_gem": true,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": true,
+      "recipe_id": "87",
+      "set_id": "06",
+      "stats": [
+        {
+          "stat": 98,
+          "stat_type": 1,
+          "value": [
+            1,
+            1
+          ],
+          "incre": [
+            0.5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        },
+        {
+          "stat": 110,
+          "stat_type": 0,
+          "value": [
+            1,
+            0
+          ],
+          "incre": [
+            0.3,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "01": {
+      "idx": "01",
+      "name": "Gem of Wrath",
+      "tex": "res://Assets/gems/1.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "35",
+      "stats": [
+        {
+          "stat": 1,
+          "stat_type": 5,
+          "value": [
+            5,
+            0
+          ],
+          "incre": [
+            5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "02": {
+      "idx": "02",
+      "name": "Gem of Vitality",
+      "tex": "res://Assets/gems/2.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "36",
+      "stats": [
+        {
+          "stat": 0,
+          "stat_type": 5,
+          "value": [
+            5,
+            0
+          ],
+          "incre": [
+            5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "03": {
+      "idx": "03",
+      "name": "Gem of Wisdom",
+      "tex": "res://Assets/gems/3.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "37",
+      "stats": [
+        {
+          "stat": 7,
+          "stat_type": 5,
+          "value": [
+            3,
+            0
+          ],
+          "incre": [
+            3,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "04": {
+      "idx": "04",
+      "name": "Gem of Stain",
+      "tex": "res://Assets/gems/4.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "38",
+      "stats": [
+        {
+          "stat": 44,
+          "stat_type": 5,
+          "value": [
+            5,
+            0
+          ],
+          "incre": [
+            5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "05": {
+      "idx": "05",
+      "name": "Gem of Decay",
+      "tex": "res://Assets/gems/5.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "39",
+      "stats": [
+        {
+          "stat": 28,
+          "stat_type": 5,
+          "value": [
+            5,
+            0
+          ],
+          "incre": [
+            5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "06": {
+      "idx": "06",
+      "name": "Gem of Legacy",
+      "tex": "res://Assets/gems/6.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "40",
+      "stats": [
+        {
+          "stat": 40,
+          "stat_type": 5,
+          "value": [
+            5,
+            0
+          ],
+          "incre": [
+            5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "07": {
+      "idx": "07",
+      "name": "Gem of Greed",
+      "tex": "res://Assets/gems/7.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "41",
+      "stats": [
+        {
+          "stat": 5,
+          "stat_type": 5,
+          "value": [
+            5,
+            0
+          ],
+          "incre": [
+            5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "08": {
+      "idx": "08",
+      "name": "Gem of Slaughter",
+      "tex": "res://Assets/gems/8.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "42",
+      "stats": [
+        {
+          "stat": 6,
+          "stat_type": 5,
+          "value": [
+            3,
+            0
+          ],
+          "incre": [
+            3,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    },
+    "09": {
+      "idx": "09",
+      "name": "Gem of Growth",
+      "tex": "res://Assets/gems/9.png",
+      "set_gem": false,
+      "rarity": 0,
+      "max_level": 50,
+      "is_unique": false,
+      "recipe_id": "43",
+      "stats": [
+        {
+          "stat": 66,
+          "stat_type": 5,
+          "value": [
+            5,
+            0
+          ],
+          "incre": [
+            5,
+            0
+          ],
+          "incre_gap": 1,
+          "effect_type": 0
+        }
+      ]
+    }
+  },
+  "essences": {
+    "10": {
+      "idx": "10",
+      "name": "Atherion Artistry",
+      "tex": "10",
+      "base_rarity": 0,
+      "stats": [
+        {
+          "stat": 32,
+          "stat_type": 0,
+          "value": [
+            0.1,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "11": {
+      "idx": "11",
+      "name": "Kyrren Abundance",
+      "tex": "11",
+      "base_rarity": 1,
+      "stats": [
+        {
+          "stat": 14,
+          "stat_type": 0,
+          "value": [
+            0.6,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "12": {
+      "idx": "12",
+      "name": "Zenyvar Wisdom",
+      "tex": "12",
+      "base_rarity": 1,
+      "stats": [
+        {
+          "stat": 20,
+          "stat_type": 1,
+          "value": [
+            1,
+            1
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "13": {
+      "idx": "13",
+      "name": "Nytheris Decay",
+      "tex": "13",
+      "base_rarity": 1,
+      "stats": [
+        {
+          "stat": 44,
+          "stat_type": 0,
+          "value": [
+            0.3,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "14": {
+      "idx": "14",
+      "name": "Elaris Legacy",
+      "tex": "14",
+      "base_rarity": 1,
+      "stats": [
+        {
+          "stat": 40,
+          "stat_type": 0,
+          "value": [
+            0.3,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "15": {
+      "idx": "15",
+      "name": "Sylvyn Yield",
+      "tex": "15",
+      "base_rarity": 2,
+      "stats": [
+        {
+          "stat": 47,
+          "stat_type": 0,
+          "value": [
+            0.1,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "16": {
+      "idx": "16",
+      "name": "Xarneth Ascendancy",
+      "tex": "16",
+      "base_rarity": 2,
+      "stats": [
+        {
+          "stat": 64,
+          "stat_type": 0,
+          "value": [
+            0.1,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "17": {
+      "idx": "17",
+      "name": "Fyralis Flame",
+      "tex": "17",
+      "base_rarity": 2,
+      "stats": [
+        {
+          "stat": 48,
+          "stat_type": 0,
+          "value": [
+            1,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "18": {
+      "idx": "18",
+      "name": "Aqualion Tides",
+      "tex": "18",
+      "base_rarity": 2,
+      "stats": [
+        {
+          "stat": 49,
+          "stat_type": 0,
+          "value": [
+            1,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "19": {
+      "idx": "19",
+      "name": "Lorwyn Thorns",
+      "tex": "19",
+      "base_rarity": 2,
+      "stats": [
+        {
+          "stat": 50,
+          "stat_type": 0,
+          "value": [
+            1,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "20": {
+      "idx": "20",
+      "name": "Umbralyn Shadows",
+      "tex": "20",
+      "base_rarity": 2,
+      "stats": [
+        {
+          "stat": 51,
+          "stat_type": 0,
+          "value": [
+            1,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "21": {
+      "idx": "21",
+      "name": "Vaeralyn Unity",
+      "tex": "21",
+      "base_rarity": 2,
+      "stats": [
+        {
+          "stat": 61,
+          "stat_type": 0,
+          "value": [
+            1,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "23": {
+      "idx": "23",
+      "name": "Torvath Strength",
+      "tex": "23",
+      "base_rarity": 3,
+      "stats": [
+        {
+          "stat": 66,
+          "stat_type": 0,
+          "value": [
+            0.5,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "24": {
+      "idx": "24",
+      "name": "Kynareth's Grace",
+      "tex": "24",
+      "base_rarity": 3,
+      "stats": [
+        {
+          "stat": 67,
+          "stat_type": 0,
+          "value": [
+            0.5,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "25": {
+      "idx": "25",
+      "name": "Myrralin Power",
+      "tex": "25",
+      "base_rarity": 3,
+      "stats": [
+        {
+          "stat": 1,
+          "stat_type": 3,
+          "value": [
+            0.05,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "26": {
+      "idx": "26",
+      "name": "Vylkyr's Vitality",
+      "tex": "26",
+      "base_rarity": 3,
+      "stats": [
+        {
+          "stat": 0,
+          "stat_type": 3,
+          "value": [
+            0.05,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "27": {
+      "idx": "27",
+      "name": "Might of Valhalla",
+      "tex": "27",
+      "base_rarity": 2,
+      "stats": [
+        {
+          "stat": 97,
+          "stat_type": 1,
+          "value": [
+            0.0005,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "28": {
+      "idx": "28",
+      "name": "Blood of Valhalla",
+      "tex": "28",
+      "base_rarity": 2,
+      "stats": [
+        {
+          "stat": 98,
+          "stat_type": 1,
+          "value": [
+            0.0005,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "29": {
+      "idx": "29",
+      "name": "Eldryn's Protection",
+      "tex": "29",
+      "base_rarity": 2,
+      "stats": [
+        {
+          "stat": 107,
+          "stat_type": 0,
+          "value": [
+            0.0002,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "30": {
+      "idx": "30",
+      "name": "Archon's Boon",
+      "tex": "30",
+      "base_rarity": 2,
+      "stats": [
+        {
+          "stat": 102,
+          "stat_type": 0,
+          "value": [
+            0.1,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "01": {
+      "idx": "01",
+      "name": "Eluvian Resilience",
+      "tex": "1",
+      "base_rarity": 0,
+      "stats": [
+        {
+          "stat": 0,
+          "stat_type": 1,
+          "value": [
+            1,
+            2
+          ],
+          "stat_incre_type": 0
+        }
+      ]
+    },
+    "02": {
+      "idx": "02",
+      "name": "Aegaryn Might",
+      "tex": "2",
+      "base_rarity": 0,
+      "stats": [
+        {
+          "stat": 1,
+          "stat_type": 1,
+          "value": [
+            1,
+            2
+          ],
+          "stat_incre_type": 0
+        }
+      ]
+    },
+    "03": {
+      "idx": "03",
+      "name": "Sharuun Precision",
+      "tex": "3",
+      "base_rarity": 0,
+      "stats": [
+        {
+          "stat": 3,
+          "stat_type": 0,
+          "value": [
+            0.25,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "04": {
+      "idx": "04",
+      "name": "Zyrrak's Wrath",
+      "tex": "4",
+      "base_rarity": 0,
+      "stats": [
+        {
+          "stat": 4,
+          "stat_type": 0,
+          "value": [
+            3,
+            0
+          ],
+          "stat_incre_type": 0
+        }
+      ]
+    },
+    "05": {
+      "idx": "05",
+      "name": "Drahkyn Corruption",
+      "tex": "5",
+      "base_rarity": 0,
+      "stats": [
+        {
+          "stat": 28,
+          "stat_type": 2,
+          "value": [
+            0.1,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "06": {
+      "idx": "06",
+      "name": "Lytharion Renewal",
+      "tex": "6",
+      "base_rarity": 0,
+      "stats": [
+        {
+          "stat": 0,
+          "stat_type": 2,
+          "value": [
+            0.1,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "07": {
+      "idx": "07",
+      "name": "Khael'dar Fury",
+      "tex": "7",
+      "base_rarity": 0,
+      "stats": [
+        {
+          "stat": 1,
+          "stat_type": 2,
+          "value": [
+            0.1,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "08": {
+      "idx": "08",
+      "name": "Malikar Reaping",
+      "tex": "8",
+      "base_rarity": 0,
+      "stats": [
+        {
+          "stat": 6,
+          "stat_type": 0,
+          "value": [
+            5,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    },
+    "09": {
+      "idx": "09",
+      "name": "Vyrmor Dominance",
+      "tex": "9",
+      "base_rarity": 0,
+      "stats": [
+        {
+          "stat": 19,
+          "stat_type": 0,
+          "value": [
+            0.1,
+            0
+          ],
+          "stat_incre_type": 1
+        }
+      ]
+    }
+  },
+  "relic_base": {
+    "10": [
+      "DIVINITY_ATTACK(BASE)",
+      "FAVOUR_XP_BONUS(BASE)",
+      "ELEMENT_WATER_DAMAGE(SOULCRAFT)"
+    ],
+    "11": [
+      "ALL_DISCIPLINE_XP(BASE)",
+      "DIVINITY_HP(BASE)",
+      "DIVINITY_CRIT_DMG(BASE)"
+    ],
+    "12": [
+      "EMPOWERED_ESSENCE_BONUS(BASE)",
+      "DIVINITY_DMG_REDUCTION(BASE)",
+      "PIONEER_XP(BASE)"
+    ],
+    "13": [
+      "DIVINITY_CRIT_DMG(BASE)",
+      "DRUID_XP(BASE)",
+      "CORRUPTION_XP_BONUS(SOULCRAFT)"
+    ],
+    "14": [
+      "KILL_COUNT_BONUS(SOULCRAFT)",
+      "DIVINITY_CRIT(BASE)",
+      "ATTACK_PER_LEVEL(SOULCRAFT)"
+    ],
+    "15": [
+      "GEM_DUST_BONUS_AMOUNT(BASE)",
+      "DIVINITY_LIFESTEAL(BASE)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "16": [
+      "DIVINITY_HP(BASE)",
+      "CRIT_DAMAGE(SOULCRAFT)",
+      "GOLD_CRIT_RATE(SOULCRAFT)",
+      "DIVINITY_ATTACK(BASE)"
+    ],
+    "17": [
+      "DIVINITY_CRIT(BASE)",
+      "DIVINITY_CRIT_DMG(BASE)",
+      "HP(SOULCRAFT)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "18": [
+      "ATTACK_SPEED(SOULCRAFT)",
+      "KILL_COUNT_BONUS(SOULCRAFT)",
+      "DIVINITY_CRIT(BASE)",
+      "DIVINITY_CRIT_DMG(BASE)"
+    ],
+    "19": [
+      "DIVINITY_ATK_SPD(BASE)",
+      "HP_PER_LEVEL(SOULCRAFT)",
+      "DIVINITY_ATTACK(BASE)",
+      "DIVINITY_LIFESTEAL(BASE)"
+    ],
+    "20": [
+      "DIVINITY_DMG_REDUCTION(BASE)",
+      "ALL_DISCIPLINE_XP(BASE)",
+      "RAGE_XP_BONUS(SOULCRAFT)",
+      "DIVINITY_ATTACK(BASE)"
+    ],
+    "21": [
+      "DIVINITY_ATTACK(BASE)",
+      "DIVINITY_HP(BASE)",
+      "EMPOWERED_ESSENCE_BONUS(BASE)",
+      "DIVINITY_CRIT(BASE)"
+    ],
+    "22": [
+      "DIVINITY_ATTACK(MODIFIER)",
+      "DIVINITY_HP(MODIFIER)",
+      "DIVINITY_CRIT(BASE)",
+      "FAVOUR_XP_BONUS(MODIFIER)"
+    ],
+    "01": [
+      "DIVINITY_ATTACK(BASE)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "02": [
+      "DIVINITY_ATTACK(BASE)",
+      "DIVINITY_CRIT_DMG(BASE)"
+    ],
+    "03": [
+      "DIVINITY_HP(BASE)",
+      "DIVINITY_LIFESTEAL(BASE)"
+    ],
+    "04": [
+      "DIVINITY_ATK_SPD(BASE)",
+      "DIVINITY_ATTACK(BASE)"
+    ],
+    "05": [
+      "DIVINITY_CRIT(BASE)",
+      "KILL_COUNT_BONUS(SOULCRAFT)"
+    ],
+    "06": [
+      "TRIAL_MARKS_BONUS(BASE)",
+      "FAVOUR_XP_BONUS(BASE)",
+      "DIVINITY_DMG_REDUCTION(BASE)"
+    ],
+    "07": [
+      "DIVINITY_HP(BASE)",
+      "LOOM_OUTPUT_BONUS(SOULCRAFT)",
+      "HP(SOULCRAFT)"
+    ],
+    "08": [
+      "DIVINITY_LIFESTEAL(BASE)",
+      "BERSERKER_XP(BASE)",
+      "DIVINITY_CRIT(BASE)"
+    ],
+    "09": [
+      "TRIAL_MARKS_BONUS(BASE)",
+      "MEDALLION_XP_BONUS(SOULCRAFT)",
+      "DIVINITY_HP(BASE)"
+    ]
+  },
+  "relic_affixes": {
+    "10": [
+      "DIVINITY_ATTACK(BASE)",
+      "FAVOUR_XP_BONUS(BASE)",
+      "ELEMENT_WATER_DAMAGE(SOULCRAFT)"
+    ],
+    "11": [
+      "ALL_DISCIPLINE_XP(BASE)",
+      "DIVINITY_HP(BASE)",
+      "DIVINITY_CRIT_DMG(BASE)"
+    ],
+    "12": [
+      "EMPOWERED_ESSENCE_BONUS(BASE)",
+      "DIVINITY_DMG_REDUCTION(BASE)",
+      "PIONEER_XP(BASE)"
+    ],
+    "13": [
+      "DIVINITY_CRIT_DMG(BASE)",
+      "DRUID_XP(BASE)",
+      "CORRUPTION_XP_BONUS(SOULCRAFT)"
+    ],
+    "14": [
+      "KILL_COUNT_BONUS(SOULCRAFT)",
+      "DIVINITY_CRIT(BASE)",
+      "ATTACK_PER_LEVEL(SOULCRAFT)"
+    ],
+    "15": [
+      "GEM_DUST_BONUS_AMOUNT(BASE)",
+      "DIVINITY_LIFESTEAL(BASE)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "16": [
+      "DIVINITY_HP(BASE)",
+      "CRIT_DAMAGE(SOULCRAFT)",
+      "GOLD_CRIT_RATE(SOULCRAFT)",
+      "DIVINITY_ATTACK(BASE)"
+    ],
+    "17": [
+      "DIVINITY_CRIT(BASE)",
+      "DIVINITY_CRIT_DMG(BASE)",
+      "HP(SOULCRAFT)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "18": [
+      "ATTACK_SPEED(SOULCRAFT)",
+      "KILL_COUNT_BONUS(SOULCRAFT)",
+      "DIVINITY_CRIT(BASE)",
+      "DIVINITY_CRIT_DMG(BASE)"
+    ],
+    "19": [
+      "DIVINITY_ATK_SPD(BASE)",
+      "HP_PER_LEVEL(SOULCRAFT)",
+      "DIVINITY_ATTACK(BASE)",
+      "DIVINITY_LIFESTEAL(BASE)"
+    ],
+    "20": [
+      "DIVINITY_DMG_REDUCTION(BASE)",
+      "ALL_DISCIPLINE_XP(BASE)",
+      "RAGE_XP_BONUS(SOULCRAFT)",
+      "DIVINITY_ATTACK(BASE)"
+    ],
+    "21": [
+      "DIVINITY_ATTACK(BASE)",
+      "DIVINITY_HP(BASE)",
+      "EMPOWERED_ESSENCE_BONUS(BASE)",
+      "DIVINITY_CRIT(BASE)"
+    ],
+    "22": [
+      "DIVINITY_ATTACK(MODIFIER)",
+      "DIVINITY_HP(MODIFIER)",
+      "DIVINITY_CRIT(BASE)",
+      "FAVOUR_XP_BONUS(MODIFIER)"
+    ],
+    "02": [
+      "DIVINITY_ATTACK(BASE)",
+      "DIVINITY_CRIT_DMG(BASE)"
+    ],
+    "03": [
+      "DIVINITY_HP(BASE)",
+      "DIVINITY_LIFESTEAL(BASE)"
+    ],
+    "04": [
+      "DIVINITY_ATK_SPD(BASE)",
+      "DIVINITY_ATTACK(BASE)"
+    ],
+    "05": [
+      "DIVINITY_CRIT(BASE)",
+      "KILL_COUNT_BONUS(SOULCRAFT)"
+    ],
+    "06": [
+      "TRIAL_MARKS_BONUS(BASE)",
+      "FAVOUR_XP_BONUS(BASE)",
+      "DIVINITY_DMG_REDUCTION(BASE)"
+    ],
+    "07": [
+      "DIVINITY_HP(BASE)",
+      "LOOM_OUTPUT_BONUS(SOULCRAFT)",
+      "HP(SOULCRAFT)"
+    ],
+    "08": [
+      "DIVINITY_LIFESTEAL(BASE)",
+      "BERSERKER_XP(BASE)",
+      "DIVINITY_CRIT(BASE)"
+    ],
+    "09": [
+      "TRIAL_MARKS_BONUS(BASE)",
+      "MEDALLION_XP_BONUS(SOULCRAFT)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "BLAZING": [
+      "ELEMENT_FIRE_DAMAGE(SOULCRAFT)",
+      "ATTACK(SOULCRAFT)"
+    ],
+    "TIDAL": [
+      "ELEMENT_WATER_DAMAGE(SOULCRAFT)",
+      "HP(SOULCRAFT)"
+    ],
+    "VERDANT": [
+      "ELEMENT_NATURE_DAMAGE(SOULCRAFT)",
+      "HP_PER_LEVEL(SOULCRAFT)"
+    ],
+    "UMBRAL": [
+      "ELEMENT_SHADOW_DAMAGE(SOULCRAFT)",
+      "CRIT_DAMAGE(SOULCRAFT)"
+    ],
+    "SAVAGE": [
+      "ATTACK_SPEED(SOULCRAFT)",
+      "BOSS_DAMAGE(SOULCRAFT)"
+    ],
+    "ANCIENT": [
+      "MEDALLION_XP_BONUS(SOULCRAFT)",
+      "FAVOUR_XP_BONUS(BASE)"
+    ],
+    "CORRUPTED": [
+      "CORRUPTED_ESSENCE_BONUS(SOULCRAFT)",
+      "CORRUPTION_XP_BONUS(SOULCRAFT)"
+    ],
+    "EMPOWERED": [
+      "EMPOWERED_ESSENCE_BONUS(BASE)",
+      "DIVINITY_ATTACK(BASE)"
+    ],
+    "ARCANE": [
+      "CRAFTING_XP_BONUS(SOULCRAFT)",
+      "ALL_ELEMENT_DAMAGE(SOULCRAFT)"
+    ],
+    "INFERNAL": [
+      "BOSS_DAMAGE(SOULCRAFT)",
+      "DIVINITY_CRIT(BASE)"
+    ],
+    "CELESTIAL": [
+      "TRIAL_MARKS_BONUS(BASE)",
+      "FAVOUR_XP_BONUS(BASE)"
+    ],
+    "VICIOUS": [
+      "CRIT_RATE(SOULCRAFT)",
+      "ATTACK_PER_LEVEL(SOULCRAFT)"
+    ],
+    "WRATHFUL": [
+      "RAGE_XP_BONUS(SOULCRAFT)",
+      "DIVINITY_CRIT_DMG(BASE)"
+    ],
+    "FORSAKEN": [
+      "ENEMY_HP_REDUCTION(SOULCRAFT)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "TRAILBLAZER": [
+      "PIONEER_XP(BASE)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "RAGING": [
+      "BERSERKER_XP(BASE)",
+      "RAGE_XP_BONUS(SOULCRAFT)"
+    ],
+    "FERAL": [
+      "DRUID_XP(BASE)",
+      "ELEMENT_NATURE_DAMAGE(SOULCRAFT)"
+    ],
+    "PRISMATIC": [
+      "ELEMENTALIST_XP(BASE)",
+      "ALL_ELEMENT_DAMAGE(SOULCRAFT)"
+    ],
+    "DISCIPLINED": [
+      "ALL_DISCIPLINE_XP(BASE)",
+      "MEDALLION_XP_BONUS(SOULCRAFT)"
+    ],
+    "RUNIC": [
+      "LOOM_OUTPUT_BONUS(SOULCRAFT)",
+      "CRAFTING_XP_BONUS(SOULCRAFT)"
+    ],
+    "RELENTLESS": [
+      "KILL_COUNT_BONUS(SOULCRAFT)",
+      "ATTACK_SPEED(SOULCRAFT)"
+    ],
+    "GILDED": [
+      "GOLD_CRIT_RATE(SOULCRAFT)",
+      "LOOM_OUTPUT_BONUS(SOULCRAFT)"
+    ],
+    "SOULBOUND": [
+      "DIVINITY_DMG_REDUCTION(BASE)",
+      "CORRUPTED_ESSENCE_BONUS(SOULCRAFT)"
+    ],
+    "TOWERING": [
+      "DIVINITY_LIFESTEAL(BASE)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "SWIFT": [
+      "ATTACK_PER_LEVEL(SOULCRAFT)",
+      "DIVINITY_ATK_SPD(BASE)"
+    ],
+    "RUTHLESS": [
+      "CRIT_DAMAGE(SOULCRAFT)",
+      "CRIT_RATE(SOULCRAFT)"
+    ],
+    "RADIANT": [
+      "DIVINITY_CRIT(BASE)",
+      "DIVINITY_CRIT_DMG(BASE)"
+    ]
+  },
+  "relic_suffixes": {
+    "10": [
+      "DIVINITY_ATTACK(BASE)",
+      "FAVOUR_XP_BONUS(BASE)",
+      "ELEMENT_WATER_DAMAGE(SOULCRAFT)"
+    ],
+    "11": [
+      "ALL_DISCIPLINE_XP(BASE)",
+      "DIVINITY_HP(BASE)",
+      "DIVINITY_CRIT_DMG(BASE)"
+    ],
+    "12": [
+      "EMPOWERED_ESSENCE_BONUS(BASE)",
+      "DIVINITY_DMG_REDUCTION(BASE)",
+      "PIONEER_XP(BASE)"
+    ],
+    "13": [
+      "DIVINITY_CRIT_DMG(BASE)",
+      "DRUID_XP(BASE)",
+      "CORRUPTION_XP_BONUS(SOULCRAFT)"
+    ],
+    "14": [
+      "KILL_COUNT_BONUS(SOULCRAFT)",
+      "DIVINITY_CRIT(BASE)",
+      "ATTACK_PER_LEVEL(SOULCRAFT)"
+    ],
+    "15": [
+      "GEM_DUST_BONUS_AMOUNT(BASE)",
+      "DIVINITY_LIFESTEAL(BASE)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "16": [
+      "DIVINITY_HP(BASE)",
+      "CRIT_DAMAGE(SOULCRAFT)",
+      "GOLD_CRIT_RATE(SOULCRAFT)",
+      "DIVINITY_ATTACK(BASE)"
+    ],
+    "17": [
+      "DIVINITY_CRIT(BASE)",
+      "DIVINITY_CRIT_DMG(BASE)",
+      "HP(SOULCRAFT)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "18": [
+      "ATTACK_SPEED(SOULCRAFT)",
+      "KILL_COUNT_BONUS(SOULCRAFT)",
+      "DIVINITY_CRIT(BASE)",
+      "DIVINITY_CRIT_DMG(BASE)"
+    ],
+    "19": [
+      "DIVINITY_ATK_SPD(BASE)",
+      "HP_PER_LEVEL(SOULCRAFT)",
+      "DIVINITY_ATTACK(BASE)",
+      "DIVINITY_LIFESTEAL(BASE)"
+    ],
+    "20": [
+      "DIVINITY_DMG_REDUCTION(BASE)",
+      "ALL_DISCIPLINE_XP(BASE)",
+      "RAGE_XP_BONUS(SOULCRAFT)",
+      "DIVINITY_ATTACK(BASE)"
+    ],
+    "21": [
+      "DIVINITY_ATTACK(BASE)",
+      "DIVINITY_HP(BASE)",
+      "EMPOWERED_ESSENCE_BONUS(BASE)",
+      "DIVINITY_CRIT(BASE)"
+    ],
+    "22": [
+      "DIVINITY_ATTACK(MODIFIER)",
+      "DIVINITY_HP(MODIFIER)",
+      "DIVINITY_CRIT(BASE)",
+      "FAVOUR_XP_BONUS(MODIFIER)"
+    ],
+    "02": [
+      "DIVINITY_ATTACK(BASE)",
+      "DIVINITY_CRIT_DMG(BASE)"
+    ],
+    "03": [
+      "DIVINITY_HP(BASE)",
+      "DIVINITY_LIFESTEAL(BASE)"
+    ],
+    "04": [
+      "DIVINITY_ATK_SPD(BASE)",
+      "DIVINITY_ATTACK(BASE)"
+    ],
+    "05": [
+      "DIVINITY_CRIT(BASE)",
+      "KILL_COUNT_BONUS(SOULCRAFT)"
+    ],
+    "06": [
+      "TRIAL_MARKS_BONUS(BASE)",
+      "FAVOUR_XP_BONUS(BASE)",
+      "DIVINITY_DMG_REDUCTION(BASE)"
+    ],
+    "07": [
+      "DIVINITY_HP(BASE)",
+      "LOOM_OUTPUT_BONUS(SOULCRAFT)",
+      "HP(SOULCRAFT)"
+    ],
+    "08": [
+      "DIVINITY_LIFESTEAL(BASE)",
+      "BERSERKER_XP(BASE)",
+      "DIVINITY_CRIT(BASE)"
+    ],
+    "09": [
+      "TRIAL_MARKS_BONUS(BASE)",
+      "MEDALLION_XP_BONUS(SOULCRAFT)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "BLAZING": [
+      "ELEMENT_FIRE_DAMAGE(SOULCRAFT)",
+      "ATTACK(SOULCRAFT)"
+    ],
+    "TIDAL": [
+      "ELEMENT_WATER_DAMAGE(SOULCRAFT)",
+      "HP(SOULCRAFT)"
+    ],
+    "VERDANT": [
+      "ELEMENT_NATURE_DAMAGE(SOULCRAFT)",
+      "HP_PER_LEVEL(SOULCRAFT)"
+    ],
+    "UMBRAL": [
+      "ELEMENT_SHADOW_DAMAGE(SOULCRAFT)",
+      "CRIT_DAMAGE(SOULCRAFT)"
+    ],
+    "SAVAGE": [
+      "ATTACK_SPEED(SOULCRAFT)",
+      "BOSS_DAMAGE(SOULCRAFT)"
+    ],
+    "ANCIENT": [
+      "MEDALLION_XP_BONUS(SOULCRAFT)",
+      "FAVOUR_XP_BONUS(BASE)"
+    ],
+    "CORRUPTED": [
+      "CORRUPTED_ESSENCE_BONUS(SOULCRAFT)",
+      "CORRUPTION_XP_BONUS(SOULCRAFT)"
+    ],
+    "EMPOWERED": [
+      "EMPOWERED_ESSENCE_BONUS(BASE)",
+      "DIVINITY_ATTACK(BASE)"
+    ],
+    "ARCANE": [
+      "CRAFTING_XP_BONUS(SOULCRAFT)",
+      "ALL_ELEMENT_DAMAGE(SOULCRAFT)"
+    ],
+    "INFERNAL": [
+      "BOSS_DAMAGE(SOULCRAFT)",
+      "DIVINITY_CRIT(BASE)"
+    ],
+    "CELESTIAL": [
+      "TRIAL_MARKS_BONUS(BASE)",
+      "FAVOUR_XP_BONUS(BASE)"
+    ],
+    "VICIOUS": [
+      "CRIT_RATE(SOULCRAFT)",
+      "ATTACK_PER_LEVEL(SOULCRAFT)"
+    ],
+    "WRATHFUL": [
+      "RAGE_XP_BONUS(SOULCRAFT)",
+      "DIVINITY_CRIT_DMG(BASE)"
+    ],
+    "FORSAKEN": [
+      "ENEMY_HP_REDUCTION(SOULCRAFT)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "TRAILBLAZER": [
+      "PIONEER_XP(BASE)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "RAGING": [
+      "BERSERKER_XP(BASE)",
+      "RAGE_XP_BONUS(SOULCRAFT)"
+    ],
+    "FERAL": [
+      "DRUID_XP(BASE)",
+      "ELEMENT_NATURE_DAMAGE(SOULCRAFT)"
+    ],
+    "PRISMATIC": [
+      "ELEMENTALIST_XP(BASE)",
+      "ALL_ELEMENT_DAMAGE(SOULCRAFT)"
+    ],
+    "DISCIPLINED": [
+      "ALL_DISCIPLINE_XP(BASE)",
+      "MEDALLION_XP_BONUS(SOULCRAFT)"
+    ],
+    "RUNIC": [
+      "LOOM_OUTPUT_BONUS(SOULCRAFT)",
+      "CRAFTING_XP_BONUS(SOULCRAFT)"
+    ],
+    "RELENTLESS": [
+      "KILL_COUNT_BONUS(SOULCRAFT)",
+      "ATTACK_SPEED(SOULCRAFT)"
+    ],
+    "GILDED": [
+      "GOLD_CRIT_RATE(SOULCRAFT)",
+      "LOOM_OUTPUT_BONUS(SOULCRAFT)"
+    ],
+    "SOULBOUND": [
+      "DIVINITY_DMG_REDUCTION(BASE)",
+      "CORRUPTED_ESSENCE_BONUS(SOULCRAFT)"
+    ],
+    "TOWERING": [
+      "DIVINITY_LIFESTEAL(BASE)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "SWIFT": [
+      "ATTACK_PER_LEVEL(SOULCRAFT)",
+      "DIVINITY_ATK_SPD(BASE)"
+    ],
+    "RUTHLESS": [
+      "CRIT_DAMAGE(SOULCRAFT)",
+      "CRIT_RATE(SOULCRAFT)"
+    ],
+    "RADIANT": [
+      "DIVINITY_CRIT(BASE)",
+      "DIVINITY_CRIT_DMG(BASE)"
+    ],
+    "SLAUGHTER": [
+      "ATTACK(SOULCRAFT)",
+      "KILL_COUNT_BONUS(SOULCRAFT)"
+    ],
+    "DRUID": [
+      "DRUID_XP(BASE)",
+      "ELEMENT_NATURE_DAMAGE(SOULCRAFT)"
+    ],
+    "STORMS": [
+      "ALL_ELEMENT_DAMAGE(SOULCRAFT)",
+      "ATTACK_SPEED(SOULCRAFT)"
+    ],
+    "HUNT": [
+      "KILL_COUNT_BONUS(SOULCRAFT)",
+      "DIVINITY_DMG_REDUCTION(BASE)"
+    ],
+    "ETERNITY": [
+      "HP(SOULCRAFT)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "VOID": [
+      "ELEMENT_SHADOW_DAMAGE(SOULCRAFT)",
+      "DIVINITY_ATK_SPD(BASE)"
+    ],
+    "FORTUNE": [
+      "DIVINITY_LIFESTEAL(BASE)",
+      "TRIAL_MARKS_BONUS(BASE)"
+    ],
+    "DOMINION": [
+      "DIVINITY_ATTACK(BASE)",
+      "DIVINITY_CRIT_DMG(BASE)"
+    ],
+    "ELEMENTALIST": [
+      "ELEMENTALIST_XP(BASE)",
+      "ELEMENT_FIRE_DAMAGE(SOULCRAFT)"
+    ],
+    "PRECISION": [
+      "CRIT_RATE(SOULCRAFT)",
+      "CRIT_DAMAGE(SOULCRAFT)"
+    ],
+    "BERSERKER": [
+      "BERSERKER_XP(BASE)",
+      "RAGE_XP_BONUS(SOULCRAFT)"
+    ],
+    "CONQUEST": [
+      "INCURSION_POINT_BONUS(SOULCRAFT)",
+      "ATTACK_PER_LEVEL(SOULCRAFT)"
+    ],
+    "WEAVER": [
+      "CRAFTING_XP_BONUS(SOULCRAFT)",
+      "LOOM_OUTPUT_BONUS(SOULCRAFT)"
+    ],
+    "TAINTED": [
+      "CORRUPTED_ESSENCE_BONUS(SOULCRAFT)",
+      "CORRUPTION_XP_BONUS(SOULCRAFT)"
+    ],
+    "ASCENSION": [
+      "MEDALLION_XP_BONUS(SOULCRAFT)",
+      "ALL_DISCIPLINE_XP(BASE)"
+    ],
+    "PIONEER": [
+      "PIONEER_XP(BASE)",
+      "INCURSION_POINT_BONUS(SOULCRAFT)"
+    ],
+    "FLAMES": [
+      "ELEMENT_FIRE_DAMAGE(SOULCRAFT)",
+      "BOSS_DAMAGE(SOULCRAFT)"
+    ],
+    "TIDE": [
+      "ELEMENT_WATER_DAMAGE(SOULCRAFT)",
+      "HP_PER_LEVEL(SOULCRAFT)"
+    ],
+    "SHADOWS": [
+      "ELEMENT_SHADOW_DAMAGE(SOULCRAFT)",
+      "CRIT_DAMAGE(SOULCRAFT)"
+    ],
+    "DIVINITY": [
+      "DIVINITY_ATTACK(BASE)",
+      "DIVINITY_CRIT(BASE)"
+    ],
+    "ELDERS": [
+      "MEDALLION_XP_BONUS(SOULCRAFT)",
+      "FAVOUR_XP_BONUS(BASE)"
+    ],
+    "FURY": [
+      "RAGE_XP_BONUS(SOULCRAFT)",
+      "ATTACK_SPEED(SOULCRAFT)"
+    ],
+    "DISCIPLE": [
+      "ALL_DISCIPLINE_XP(BASE)",
+      "CRAFTING_XP_BONUS(SOULCRAFT)"
+    ],
+    "EMPOWERMENT": [
+      "EMPOWERED_ESSENCE_BONUS(BASE)",
+      "DIVINITY_HP(BASE)"
+    ],
+    "MIGHT": [
+      "HP_PER_LEVEL(SOULCRAFT)",
+      "ENEMY_HP_REDUCTION(SOULCRAFT)"
+    ],
+    "FORGE": [
+      "LOOM_OUTPUT_BONUS(SOULCRAFT)",
+      "CRAFTING_XP_BONUS(SOULCRAFT)"
+    ],
+    "ETERNAL": [
+      "DIVINITY_CRIT(BASE)",
+      "DIVINITY_CRIT_DMG(BASE)"
+    ]
+  },
+  "apotheosis": {
+    "0": {
+      "name": "Berserker",
+      "desc": "",
+      "bg": "beserker.png",
+      "xp_stat": 78,
+      "active_buff_id": 13,
+      "active_buffs": [
+        {
+          "stat": 1,
+          "stat_type": 4,
+          "value": [
+            0.3,
+            0
+          ],
+          "points_multi": true,
+          "level_multi": true,
+          "start_apo": 1
+        },
+        {
+          "stat": 3,
+          "stat_type": 4,
+          "value": [
+            0.01,
+            0
+          ],
+          "points_multi": true,
+          "level_multi": true,
+          "start_apo": 2
+        },
+        {
+          "stat": 4,
+          "stat_type": 4,
+          "value": [
+            0.05,
+            0
+          ],
+          "points_multi": true,
+          "level_multi": true,
+          "start_apo": 6
+        },
+        {
+          "stat": 65,
+          "stat_type": 4,
+          "value": [
+            0.01,
+            0
+          ],
+          "points_multi": true,
+          "level_multi": true,
+          "start_apo": 9
+        }
+      ],
+      "skills": {
+        "0": {
+          "name": "Berserker's Wrath",
+          "desc": "%s (Multiplied by Berserker level).",
+          "icon": "berserker/1.png",
+          "min_points": 0,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 0,
+          "stat": 66,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            5,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "1": {
+          "name": "Berserker's Vitality",
+          "desc": "%s (Multiplied by Berserker level).",
+          "icon": "berserker/2.png",
+          "min_points": 2,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 1,
+          "stat": 67,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            5,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "2": {
+          "name": "Berserker's Destruction",
+          "desc": "%s (Multiplied by Berserker level).",
+          "icon": "berserker/3.png",
+          "min_points": 2,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 1,
+          "stat": 1,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            1,
+            1
+          ],
+          "is_level_multi": true
+        },
+        "3": {
+          "name": "Berserker's Precision",
+          "desc": "%s (Multiplied by Berserker level).",
+          "icon": "berserker/4.png",
+          "min_points": 5,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 2,
+          "stat": 3,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "4": {
+          "name": "Berserker's Fury",
+          "desc": "%s (Multiplied by Berserker level).",
+          "icon": "berserker/5.png",
+          "min_points": 5,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 2,
+          "stat": 4,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            5,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "5": {
+          "name": "Berserker's Rage",
+          "desc": "%s (Multiplied by Berserker level).",
+          "icon": "berserker/6.png",
+          "min_points": 5,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 2,
+          "stat": 65,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            2,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "6": {
+          "name": "Berserker's Spoils",
+          "desc": "%s (Multiplied by Berserker level).",
+          "icon": "berserker/7.png",
+          "min_points": 10,
+          "min_all_tree_points": 5,
+          "skill_type": 0,
+          "tier": 3,
+          "stat": 64,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "7": {
+          "name": "Berserker's Awakening",
+          "desc": "%s (Multiplied by Berserker level).",
+          "icon": "berserker/8.png",
+          "min_points": 10,
+          "min_all_tree_points": 5,
+          "skill_type": 0,
+          "tier": 3,
+          "stat": 73,
+          "stat_type": 0,
+          "max_level": 20,
+          "value": [
+            0.001,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "8": {
+          "name": "Berserker's Slaughter",
+          "desc": "%s (Multiplied by Berserker level).",
+          "icon": "berserker/9.png",
+          "min_points": 10,
+          "min_all_tree_points": 5,
+          "skill_type": 0,
+          "tier": 3,
+          "stat": 6,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "9": {
+          "name": "Berserker's Ascent",
+          "desc": "%s for [i]every 1 million[/i] highest character levels reached (Multiplied by Berserker level).",
+          "icon": "berserker/10.png",
+          "min_points": 15,
+          "min_all_tree_points": 10,
+          "skill_type": 1,
+          "tier": 4,
+          "stat": 1,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            0.05,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "10": {
+          "name": "Berserker's Conquest",
+          "desc": "%s for [i]every 10,000 demons and titans[/i] killed (Multiplied by Berserker level).",
+          "icon": "berserker/11.png",
+          "min_points": 15,
+          "min_all_tree_points": 10,
+          "skill_type": 2,
+          "tier": 4,
+          "stat": 1,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            0.5,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "11": {
+          "name": "Berserker's Resilience",
+          "desc": "%s for [i]every e1[/i] in your total HP (Multiplied by Berserker level).",
+          "icon": "berserker/12.png",
+          "min_points": 15,
+          "min_all_tree_points": 10,
+          "skill_type": 3,
+          "tier": 4,
+          "stat": 1,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            2,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "12": {
+          "name": "Berserker's Legacy",
+          "desc": "Berserker Discipline is always active.",
+          "icon": "berserker/13.png",
+          "min_points": 25,
+          "min_all_tree_points": 20,
+          "skill_type": 4,
+          "tier": 5,
+          "stat": 1,
+          "stat_type": 4,
+          "max_level": 1,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": false,
+          "is_max_level_frozen": true
+        }
+      }
+    },
+    "1": {
+      "name": "Elementalist",
+      "desc": "",
+      "bg": "",
+      "xp_stat": 79,
+      "active_buff_id": 14,
+      "active_buffs": [
+        {
+          "stat": 61,
+          "stat_type": 4,
+          "value": [
+            0.2,
+            0
+          ],
+          "points_multi": true,
+          "level_multi": true,
+          "start_apo": 1
+        },
+        {
+          "stat": 50,
+          "stat_type": 4,
+          "value": [
+            0.1,
+            0
+          ],
+          "points_multi": true,
+          "level_multi": true,
+          "start_apo": 3
+        },
+        {
+          "stat": 51,
+          "stat_type": 4,
+          "value": [
+            0.1,
+            0
+          ],
+          "points_multi": true,
+          "level_multi": true,
+          "start_apo": 3
+        },
+        {
+          "stat": 49,
+          "stat_type": 4,
+          "value": [
+            0.11,
+            0
+          ],
+          "points_multi": true,
+          "level_multi": true,
+          "start_apo": 4
+        },
+        {
+          "stat": 48,
+          "stat_type": 4,
+          "value": [
+            0.11,
+            0
+          ],
+          "points_multi": true,
+          "level_multi": true,
+          "start_apo": 4
+        }
+      ],
+      "skills": {
+        "0": {
+          "name": "Elementalist's Mastery",
+          "desc": "%s (Multiplied by Elementalist level).",
+          "icon": "elementalist/0.png",
+          "min_points": 0,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 0,
+          "stat": 61,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            1,
+            1
+          ],
+          "is_level_multi": true
+        },
+        "1": {
+          "name": "Elementalist's Shroud",
+          "desc": "%s (Multiplied by Elementalist level).",
+          "icon": "elementalist/1.png",
+          "min_points": 2,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 1,
+          "stat": 51,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            5,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "2": {
+          "name": "Elementalist's Bloom",
+          "desc": "%s (Multiplied by Elementalist level).",
+          "icon": "elementalist/2.png",
+          "min_points": 2,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 1,
+          "stat": 50,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            5,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "3": {
+          "name": "Elementalist's Inferno",
+          "desc": "%s (Multiplied by Elementalist level).",
+          "icon": "elementalist/3.png",
+          "min_points": 2,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 1,
+          "stat": 48,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            5,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "4": {
+          "name": "Elementalist's Torrent",
+          "desc": "%s (Multiplied by Elementalist level).",
+          "icon": "elementalist/4.png",
+          "min_points": 2,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 1,
+          "stat": 49,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            5,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "5": {
+          "name": "Elementalist's Sacrifice",
+          "desc": "%s for every Ascension Sacrifice (Multiplied by Elementalist level).",
+          "icon": "elementalist/5.png",
+          "min_points": 5,
+          "min_all_tree_points": 0,
+          "skill_type": 5,
+          "tier": 2,
+          "stat": 61,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            0.1,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "6": {
+          "name": "Elementalist's Echo",
+          "desc": "%s for every Ascension level based on your highest ascension reached (Multiplied by Elementalist level).",
+          "icon": "elementalist/6.png",
+          "min_points": 5,
+          "min_all_tree_points": 0,
+          "skill_type": 6,
+          "tier": 2,
+          "stat": 50,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            0.02,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "7": {
+          "name": "Elementalist's Slaughter",
+          "desc": "%s (Multiplied by Elementalist level).",
+          "icon": "elementalist/7.png",
+          "min_points": 10,
+          "min_all_tree_points": 5,
+          "skill_type": 0,
+          "tier": 3,
+          "stat": 6,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "8": {
+          "name": "Elementalist's Threshold",
+          "desc": "%s for [i]every 1 million[/i] highest character levels reached (Multiplied by Elementalist level).",
+          "icon": "elementalist/8.png",
+          "min_points": 10,
+          "min_all_tree_points": 5,
+          "skill_type": 1,
+          "tier": 3,
+          "stat": 49,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            0.1,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "9": {
+          "name": "Elementalist's Reckoning",
+          "desc": "%s for [i]every 10,000 demons and titans[/i] killed (Multiplied by Elementalist level).",
+          "icon": "elementalist/9.png",
+          "min_points": 15,
+          "min_all_tree_points": 10,
+          "skill_type": 2,
+          "tier": 4,
+          "stat": 51,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            1.5,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "10": {
+          "name": "Elementalist's Vigor",
+          "desc": "%s for [i]every e1[/i] in your total HP (Multiplied by Elementalist level).",
+          "icon": "elementalist/10.png",
+          "min_points": 15,
+          "min_all_tree_points": 10,
+          "skill_type": 3,
+          "tier": 4,
+          "stat": 48,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            0.5,
+            1
+          ],
+          "is_level_multi": true
+        },
+        "11": {
+          "name": "Elementalist's Legacy",
+          "desc": "Elementalist Discipline is always active.",
+          "icon": "elementalist/11.png",
+          "min_points": 25,
+          "min_all_tree_points": 20,
+          "skill_type": 4,
+          "tier": 5,
+          "stat": 0,
+          "stat_type": 4,
+          "max_level": 1,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": true,
+          "is_max_level_frozen": true
+        }
+      }
+    },
+    "2": {
+      "name": "Pioneer",
+      "desc": "",
+      "bg": "",
+      "xp_stat": 80,
+      "active_buff_id": 15,
+      "active_buffs": [
+        {
+          "stat": 37,
+          "stat_type": 0,
+          "value": [
+            3,
+            1
+          ],
+          "points_multi": false,
+          "level_multi": false,
+          "start_apo": 1
+        },
+        {
+          "stat": 7,
+          "stat_type": 4,
+          "value": [
+            4,
+            0
+          ],
+          "points_multi": false,
+          "level_multi": true,
+          "start_apo": 1
+        },
+        {
+          "stat": 64,
+          "stat_type": 4,
+          "value": [
+            2,
+            0
+          ],
+          "points_multi": false,
+          "level_multi": true,
+          "start_apo": 4
+        },
+        {
+          "stat": 6,
+          "stat_type": 4,
+          "value": [
+            0.05,
+            0
+          ],
+          "points_multi": true,
+          "level_multi": true,
+          "start_apo": 7
+        }
+      ],
+      "skills": {
+        "0": {
+          "name": "Pioneer's Genesis",
+          "desc": "%s (Multiplied by Pioneer level).",
+          "icon": "pioneer/0.png",
+          "min_points": 0,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 0,
+          "stat": 37,
+          "stat_type": 0,
+          "max_level": 10,
+          "value": [
+            2,
+            0
+          ],
+          "is_level_multi": true,
+          "paragon_skill_bonus": 2,
+          "is_permanent": false
+        },
+        "1": {
+          "name": "Pioneer's Insight",
+          "desc": "%s (Multiplied by Pioneer level).",
+          "icon": "pioneer/1.png",
+          "min_points": 2,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 1,
+          "stat": 7,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            2,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "2": {
+          "name": "Pioneer's Corruption",
+          "desc": "%s (Multiplied by Pioneer level).",
+          "icon": "pioneer/2.png",
+          "min_points": 2,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 1,
+          "stat": 28,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            5,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "3": {
+          "name": "Pioneer's Horizon",
+          "desc": "%s (Multiplied by Pioneer level).",
+          "icon": "pioneer/3.png",
+          "min_points": 5,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 2,
+          "stat": 34,
+          "stat_type": 0,
+          "max_level": 20,
+          "value": [
+            1,
+            5
+          ],
+          "is_level_multi": true
+        },
+        "4": {
+          "name": "Pioneer's Tribute",
+          "desc": "%s (Multiplied by Pioneer level).",
+          "icon": "pioneer/4.png",
+          "min_points": 5,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 2,
+          "stat": 42,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            0.5,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "5": {
+          "name": "Pioneer's Slaughter",
+          "desc": "%s (Multiplied by Pioneer level).",
+          "icon": "pioneer/5.png",
+          "min_points": 10,
+          "min_all_tree_points": 5,
+          "skill_type": 0,
+          "tier": 3,
+          "stat": 6,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "6": {
+          "name": "Pioneer's Overflow",
+          "desc": "%s for [i]every e1[/i] in your total HP (Multiplied by Pioneer level).",
+          "icon": "pioneer/6.png",
+          "min_points": 10,
+          "min_all_tree_points": 5,
+          "skill_type": 3,
+          "tier": 3,
+          "stat": 7,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            0.1,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "7": {
+          "name": "Pioneer's Growth",
+          "desc": "%s.",
+          "icon": "pioneer/7.png",
+          "min_points": 15,
+          "min_all_tree_points": 10,
+          "skill_type": 0,
+          "tier": 4,
+          "stat": 78,
+          "stat_type": 0,
+          "max_level": 1,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": false,
+          "is_max_level_frozen": true
+        },
+        "8": {
+          "name": "Pioneer's Fury",
+          "desc": "%s.",
+          "icon": "pioneer/8.png",
+          "min_points": 15,
+          "min_all_tree_points": 10,
+          "skill_type": 0,
+          "tier": 4,
+          "stat": 79,
+          "stat_type": 0,
+          "max_level": 1,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": false,
+          "is_max_level_frozen": true
+        },
+        "9": {
+          "name": "Pioneer's Attunement",
+          "desc": "%s.",
+          "icon": "pioneer/9.png",
+          "min_points": 15,
+          "min_all_tree_points": 10,
+          "skill_type": 0,
+          "tier": 4,
+          "stat": 80,
+          "stat_type": 0,
+          "max_level": 1,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": false,
+          "is_max_level_frozen": true
+        },
+        "10": {
+          "name": "Pioneer's Pact",
+          "desc": "%s.",
+          "icon": "pioneer/10.png",
+          "min_points": 15,
+          "min_all_tree_points": 10,
+          "skill_type": 0,
+          "tier": 4,
+          "stat": 81,
+          "stat_type": 0,
+          "max_level": 1,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": false,
+          "is_max_level_frozen": true
+        },
+        "11": {
+          "name": "Pioneer's Legacy",
+          "desc": "Pioneer Discipline is always active.",
+          "icon": "pioneer/11.png",
+          "min_points": 25,
+          "min_all_tree_points": 20,
+          "skill_type": 4,
+          "tier": 5,
+          "stat": 0,
+          "stat_type": 0,
+          "max_level": 1,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": false,
+          "is_max_level_frozen": true
+        },
+        "12": {
+          "name": "Pioneer's Blessing",
+          "desc": "%s.",
+          "icon": "pioneer/12.png",
+          "min_points": 75,
+          "min_all_tree_points": 50,
+          "skill_type": 0,
+          "tier": 5,
+          "stat": 88,
+          "stat_type": 0,
+          "max_level": 10,
+          "value": [
+            3,
+            0
+          ],
+          "is_level_multi": false,
+          "paragon_skill_bonus": 1
+        }
+      }
+    },
+    "3": {
+      "name": "Druid",
+      "desc": "",
+      "bg": "",
+      "xp_stat": 81,
+      "active_buff_id": 16,
+      "active_buffs": [
+        {
+          "stat": 44,
+          "stat_type": 4,
+          "value": [
+            2,
+            0
+          ],
+          "points_multi": false,
+          "level_multi": true,
+          "start_apo": 1
+        },
+        {
+          "stat": 28,
+          "stat_type": 4,
+          "value": [
+            2,
+            0
+          ],
+          "points_multi": false,
+          "level_multi": true,
+          "start_apo": 5
+        },
+        {
+          "stat": 14,
+          "stat_type": 4,
+          "value": [
+            1,
+            0
+          ],
+          "points_multi": false,
+          "level_multi": true,
+          "start_apo": 8
+        },
+        {
+          "stat": 36,
+          "stat_type": 0,
+          "value": [
+            5,
+            2
+          ],
+          "points_multi": true,
+          "level_multi": true,
+          "start_apo": 10
+        }
+      ],
+      "skills": {
+        "0": {
+          "name": "Druid's Knowledge",
+          "desc": "%s (Multiplied by Druid level).",
+          "icon": "druid/0.png",
+          "min_points": 0,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 0,
+          "stat": 44,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            2,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "1": {
+          "name": "Druid's Weave",
+          "desc": "%s (Multiplied by Druid level).",
+          "icon": "druid/1.png",
+          "min_points": 2,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 1,
+          "stat": 47,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            2,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "2": {
+          "name": "Druid's Fortune",
+          "desc": "%s (Multiplied by Druid level).",
+          "icon": "druid/2.png",
+          "min_points": 5,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 2,
+          "stat": 14,
+          "stat_type": 4,
+          "max_level": 20,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": true
+        },
+        "3": {
+          "name": "Druid's Bond",
+          "desc": "%s (Multiplied by Druid level).",
+          "icon": "druid/3.png",
+          "min_points": 5,
+          "min_all_tree_points": 0,
+          "skill_type": 0,
+          "tier": 2,
+          "stat": 13,
+          "stat_type": 0,
+          "max_level": 5,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": true,
+          "paragon_skill_bonus": 1
+        },
+        "4": {
+          "name": "Druid's Calling",
+          "desc": "%s.",
+          "icon": "druid/4.png",
+          "min_points": 10,
+          "min_all_tree_points": 5,
+          "skill_type": 0,
+          "tier": 3,
+          "stat": 15,
+          "stat_type": 0,
+          "max_level": 10,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": false,
+          "paragon_skill_bonus": 1
+        },
+        "5": {
+          "name": "Timmy's Favor",
+          "desc": "%s.",
+          "icon": "druid/5.png",
+          "min_points": 10,
+          "min_all_tree_points": 5,
+          "skill_type": 0,
+          "tier": 3,
+          "stat": 29,
+          "stat_type": 0,
+          "max_level": 5,
+          "value": [
+            0.1,
+            0
+          ],
+          "is_level_multi": false,
+          "paragon_skill_bonus": 1
+        },
+        "6": {
+          "name": "Druid’s Bounty",
+          "desc": "%s from slain enemies.",
+          "icon": "druid/6.png",
+          "min_points": 10,
+          "min_all_tree_points": 5,
+          "skill_type": 0,
+          "tier": 3,
+          "stat": 82,
+          "stat_type": 0,
+          "max_level": 10,
+          "value": [
+            2,
+            0
+          ],
+          "is_level_multi": false,
+          "paragon_skill_bonus": 2
+        },
+        "7": {
+          "name": "Druid’s Nurture",
+          "desc": "%s while leveling up pets.",
+          "icon": "druid/7.png",
+          "min_points": 15,
+          "min_all_tree_points": 10,
+          "skill_type": 0,
+          "tier": 4,
+          "stat": 83,
+          "stat_type": 0,
+          "max_level": 10,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": false,
+          "paragon_skill_bonus": 1
+        },
+        "8": {
+          "name": "Druid's Growth",
+          "desc": "%s (Multiplied by Druid level).",
+          "icon": "druid/8.png",
+          "min_points": 15,
+          "min_all_tree_points": 10,
+          "skill_type": 0,
+          "tier": 4,
+          "stat": 36,
+          "stat_type": 0,
+          "max_level": 15,
+          "value": [
+            5,
+            4
+          ],
+          "is_level_multi": true,
+          "paragon_skill_bonus": 2
+        },
+        "9": {
+          "name": "Druid's Legacy",
+          "desc": "Druid Discipline is always active.",
+          "icon": "druid/9.png",
+          "min_points": 25,
+          "min_all_tree_points": 20,
+          "skill_type": 4,
+          "tier": 5,
+          "stat": 0,
+          "stat_type": 0,
+          "max_level": 1,
+          "value": [
+            1,
+            0
+          ],
+          "is_level_multi": false,
+          "is_max_level_frozen": true
+        }
+      }
+    }
+  },
+  "pet_names": {
+    "10": "Thornback Crawler",
+    "11": "Umbrahand",
+    "12": "Corpseweaver",
+    "13": "Gravepod",
+    "14": "Fetidflayer",
+    "15": "Terrorshroom",
+    "16": "Plaguecaller",
+    "17": "Timbercorn",
+    "18": "Tiny Shank",
+    "19": "Mighty Shank",
+    "20": "Boomstalker",
+    "21": "Skyweaver",
+    "22": "Curseclaw",
+    "23": "Ragetalon",
+    "24": "Swineflail",
+    "25": "Pintling Stabber",
+    "26": "Thughelm",
+    "27": "Gloombeak",
+    "28": "Blossom Archer",
+    "29": "Fangraptor",
+    "30": "Gnashfly Trapper",
+    "31": "Grimshade Bonecaster",
+    "32": "Mimic",
+    "33": "Umbral",
+    "34": "Vorshadoom",
+    "35": "Phantom Scourge",
+    "36": "Erebus",
+    "37": "Verdigris",
+    "38": "Leviathan",
+    "39": "Lizardon",
+    "40": "Fanglurker",
+    "41": "Snarlchew",
+    "42": "Khazra Rampager",
+    "43": "Skyborne Fury",
+    "44": "Ridge Roamer",
+    "45": "Deepmaw",
+    "46": "Duneclaw Stinger",
+    "47": "Ghastly Brute",
+    "48": "Dunescar",
+    "49": "Fearless Fallen",
+    "50": "Ruffian Brawler",
+    "51": "Fleshbane Scarab",
+    "52": "Mirage Marauder",
+    "53": "Sandstorm Swine",
+    "54": "Dune Scuttler",
+    "55": "Dunespike",
+    "56": "Scorntide",
+    "57": "Venomfist",
+    "58": "Thornspire",
+    "59": "Viridrake",
+    "60": "Tricranix",
+    "61": "Aerithrax",
+    "62": "Frostbite Crabler",
+    "63": "Hammerhorn",
+    "64": "Goreblade",
+    "65": "Rock Warden",
+    "66": "Avian",
+    "67": "Triplecap",
+    "68": "Nimblebug",
+    "69": "Shadowed Mage",
+    "70": "Wingwalker",
+    "71": "Khazra Flailbearer",
+    "72": "Eldritch Horror",
+    "73": "Mossy Menace",
+    "74": "Savage Berserker",
+    "75": "Gravemonger Rat",
+    "76": "Ursine Warrior",
+    "77": "Frost Finster",
+    "78": "Reaper Sentinel",
+    "79": "Thorgrim",
+    "80": "Irdan",
+    "81": "Dreadscale",
+    "82": "Thunderhide",
+    "83": "Cinderscribe",
+    "84": "Jinn",
+    "85": "Necros",
+    "86": "Ragnarok",
+    "87": "Wraithhound",
+    "88": "Cryptfang",
+    "89": "Goremaul",
+    "90": "Infernal Berserker",
+    "91": "Grimblade",
+    "92": "Doomskull",
+    "93": "Headcrusher",
+    "94": "Necrohunter",
+    "95": "Hellmaw",
+    "96": "Vorrath",
+    "97": "Shadrix",
+    "98": "Nyxaris",
+    "99": "Baelrith",
+    "100": "Malphas",
+    "101": "Zarghoul",
+    "102": "Morgath",
+    "103": "Scamp",
+    "104": "Cinderclaw",
+    "105": "Ironclad",
+    "106": "Gorebrawler",
+    "107": "Tenebron",
+    "108": "Hellscream",
+    "109": "Ignarok",
+    "110": "Flarex",
+    "111": "Zul'gor",
+    "112": "Lankshadow",
+    "113": "Gorathos",
+    "114": "Emberstorm",
+    "115": "Scaldrax",
+    "116": "Volcanis",
+    "117": "Charog",
+    "118": "Tormentus",
+    "119": "Grovefiend",
+    "120": "Feralshade",
+    "121": "Rotwood",
+    "122": "Brambleterror",
+    "123": "Toadmaw",
+    "124": "Verdantbane",
+    "125": "Vinemancer",
+    "126": "Wickermaw",
+    "127": "Duskwither",
+    "128": "Gloomthorn",
+    "129": "Sylvanbane",
+    "130": "Nettlewrath",
+    "131": "Scorpulon",
+    "132": "Grimvine",
+    "133": "Saproth",
+    "134": "Medusa",
+    "135": "Murkfang",
+    "136": "Seaspine",
+    "137": "Tide Wyrm",
+    "138": "Toadknight Sentinel",
+    "139": "Barnacle",
+    "140": "Deepweb",
+    "141": "Squidstrike",
+    "142": "Trenchlurker",
+    "143": "Brinescale",
+    "144": "Maelstrom Serpent",
+    "145": "Inkstorm Ravager",
+    "146": "Hydromancer",
+    "147": "Inkstorm Enforcer",
+    "148": "Oceanus",
+    "149": "Riptide",
+    "150": "Tidewalker",
+    "151": "Clytaemestra, The Ancient",
+    "152": "I am ROOT!!!",
+    "153": "Shikao, The Sa(d)ge",
+    "154": "Hridvalnir",
+    "155": "Malakar",
+    "156": "Eldertide Sentinel",
+    "157": "Sir Denori of Doom",
+    "158": "Ashenfang",
+    "159": "Verdant Sentinal",
+    "160": "Fen the Devourer",
+    "161": "Elder Mimic",
+    "162": "Wansifu, Master of Madness",
+    "163": "Scorvalk",
+    "164": "Cindralis",
+    "165": "Abyros",
+    "166": "Vorgrath",
+    "167": "Thrynn",
+    "168": "Dragoonus, Lord of Poor Decisions",
+    "169": "The Bubbling Horror",
+    "170": "BoB, Hi Bob",
+    "171": "Vesprath the Defiler",
+    "172": "Ironfang the Raging",
+    "173": "Morvaine the Hollow",
+    "174": "Vulthor the Damned",
+    "175": "Frostguard Valdris",
+    "176": "Scalejaw the Plunderer",
+    "177": "Emberveil Seraphina",
+    "178": "Morthrax the Inevitable",
+    "179": "Skullbreaker Gorum",
+    "180": "The Wandering Wail",
+    "181": "Gorvak Earthshatter",
+    "182": "Infernax the Blazing",
+    "183": "The White Sovereign",
+    "184": "Ashgargoyle Vyrak",
+    "185": "Virethis the Envenomed",
+    "186": "The Creeping Madness",
+    "187": "Bogfather Urgok",
+    "188": "Morthorn the Bleakshaman",
+    "189": "Infernal Warlord Krux",
+    "190": "Carapax",
+    "191": "Frostlizard",
+    "192": "Cereblax",
+    "193": "Nightclaw",
+    "194": "Shriekler",
+    "195": "Inkgrapple",
+    "196": "Octoblob",
+    "197": "Spotacle",
+    "198": "Murkling",
+    "199": "Mushroot",
+    "200": "Embercap",
+    "201": "Orbwalker",
+    "202": "Dustmauler",
+    "203": "Grimwrap",
+    "204": "Bulk",
+    "205": "Darkgnash",
+    "206": "Bogchomp",
+    "207": "Warlash",
+    "208": "Ribbitfang",
+    "209": "Clinkclaw",
+    "210": "Rotwalker",
+    "211": "Grimsprite",
+    "212": "Deadedge",
+    "213": "Spikeling",
+    "214": "Blightfoot",
+    "215": "Crestcrawler",
+    "216": "Ironsnap",
+    "217": "Sandsting",
+    "218": "Deadblock",
+    "219": "Icebarb",
+    "220": "Werebat",
+    "221": "Bonerash",
+    "222": "Cinderling",
+    "223": "Thornwalker",
+    "224": "Grimrept",
+    "225": "Quillback",
+    "226": "Bloomeyes",
+    "227": "Megaslash",
+    "228": "Voidmaggot",
+    "229": "Grimtoad",
+    "230": "Flitterfang",
+    "231": "Khom",
+    "232": "Toxic Remnant",
+    "233": "Voidleer",
+    "234": "COTBO-10",
+    "235": "Toxryn",
+    "236": "Azael Orb",
+    "237": "Bonechant",
+    "238": "Magmasmith",
+    "239": "Earflap",
+    "240": "Boulderbrute",
+    "241": "Azurechunk",
+    "242": "Scarletgrip",
+    "243": "Woodleer",
+    "244": "Driftshade",
+    "245": "Duskdrake",
+    "246": "Voidgaze",
+    "247": "Terrorsprite",
+    "248": "Shamansprite",
+    "249": "Flamesprite",
+    "01": "Bog Hornet",
+    "02": "Germeyes",
+    "03": "Felinimp",
+    "04": "Veilroot Stalker",
+    "05": "The Corrupt Howler",
+    "06": "Razorclaw",
+    "07": "FrostBug",
+    "08": "Venomspire",
+    "09": "Verdania Sprite"
+  },
+  "relic_pools": {
+    "10": {
+      "affixes": [
+        "ANCIENT",
+        "SOULBOUND",
+        "DISCIPLINED"
+      ],
+      "suffixes": [
+        "CONQUEST",
+        "SLAUGHTER",
+        "BERSERKER"
+      ]
+    },
+    "11": {
+      "affixes": [
+        "TRAILBLAZER",
+        "VICIOUS",
+        "CORRUPTED"
+      ],
+      "suffixes": [
+        "EMPOWERMENT",
+        "SLAUGHTER",
+        "FLAMES"
+      ]
+    },
+    "12": {
+      "affixes": [
+        "ANCIENT",
+        "EMPOWERED",
+        "WRATHFUL"
+      ],
+      "suffixes": [
+        "ELEMENTALIST",
+        "ETERNAL",
+        "TAINTED"
+      ]
+    },
+    "13": {
+      "affixes": [
+        "ARCANE",
+        "BLAZING",
+        "RUTHLESS"
+      ],
+      "suffixes": [
+        "VOID",
+        "WEAVER",
+        "ASCENSION"
+      ]
+    },
+    "14": {
+      "affixes": [
+        "WRATHFUL",
+        "GILDED",
+        "FORSAKEN"
+      ],
+      "suffixes": [
+        "MIGHT",
+        "FLAMES",
+        "DISCIPLE"
+      ]
+    },
+    "15": {
+      "affixes": [
+        "FERAL",
+        "RUNIC",
+        "ANCIENT"
+      ],
+      "suffixes": [
+        "TIDE",
+        "CONQUEST",
+        "DRUID"
+      ]
+    },
+    "16": {
+      "affixes": [
+        "RELENTLESS",
+        "EMPOWERED",
+        "VERDANT"
+      ],
+      "suffixes": [
+        "ETERNITY",
+        "SHADOWS",
+        "WEAVER"
+      ]
+    },
+    "17": {
+      "affixes": [
+        "VICIOUS",
+        "RADIANT",
+        "GILDED"
+      ],
+      "suffixes": [
+        "FORTUNE",
+        "TIDE",
+        "ETERNITY"
+      ]
+    },
+    "18": {
+      "affixes": [
+        "INFERNAL",
+        "RADIANT",
+        "UMBRAL"
+      ],
+      "suffixes": [
+        "HUNT",
+        "FORGE",
+        "DIVINITY"
+      ]
+    },
+    "19": {
+      "affixes": [
+        "RAGING",
+        "SWIFT",
+        "SAVAGE"
+      ],
+      "suffixes": [
+        "ELDERS",
+        "DRUID",
+        "DOMINION"
+      ]
+    },
+    "20": {
+      "affixes": [
+        "WRATHFUL",
+        "RADIANT",
+        "INFERNAL"
+      ],
+      "suffixes": [
+        "DISCIPLE",
+        "HUNT",
+        "FURY"
+      ]
+    },
+    "21": {
+      "affixes": [
+        "BLAZING",
+        "RELENTLESS",
+        "VERDANT"
+      ],
+      "suffixes": [
+        "CONQUEST",
+        "ELDERS",
+        "MIGHT"
+      ]
+    },
+    "22": {
+      "affixes": [
+        "EMPOWERED",
+        "CELESTIAL",
+        "TOWERING"
+      ],
+      "suffixes": [
+        "EMPOWERMENT",
+        "ELDERS",
+        "DISCIPLE"
+      ]
+    },
+    "01": {
+      "affixes": [
+        "TOWERING",
+        "TRAILBLAZER",
+        "CORRUPTED"
+      ],
+      "suffixes": [
+        "DISCIPLE",
+        "TAINTED",
+        "PIONEER"
+      ]
+    },
+    "02": {
+      "affixes": [
+        "FORSAKEN",
+        "SAVAGE",
+        "RUTHLESS"
+      ],
+      "suffixes": [
+        "ELEMENTALIST",
+        "TAINTED",
+        "STORMS"
+      ]
+    },
+    "03": {
+      "affixes": [
+        "SWIFT",
+        "ARCANE",
+        "RUNIC"
+      ],
+      "suffixes": [
+        "DIVINITY",
+        "DRUID",
+        "FORGE"
+      ]
+    },
+    "04": {
+      "affixes": [
+        "FERAL",
+        "SOULBOUND",
+        "DISCIPLINED"
+      ],
+      "suffixes": [
+        "PRECISION",
+        "PIONEER",
+        "TIDE"
+      ]
+    },
+    "05": {
+      "affixes": [
+        "TOWERING",
+        "CELESTIAL",
+        "FERAL",
+        "CORRUPTED",
+        "RAGING"
+      ],
+      "suffixes": [
+        "ASCENSION",
+        "EMPOWERMENT",
+        "FORTUNE",
+        "FLAMES",
+        "ETERNAL"
+      ]
+    },
+    "06": {
+      "affixes": [
+        "CORRUPTED",
+        "RAGING",
+        "CELESTIAL"
+      ],
+      "suffixes": [
+        "PIONEER",
+        "FLAMES",
+        "ETERNAL"
+      ]
+    },
+    "07": {
+      "affixes": [
+        "PRISMATIC",
+        "TIDAL",
+        "RUNIC"
+      ],
+      "suffixes": [
+        "BERSERKER",
+        "PRECISION",
+        "EMPOWERMENT"
+      ]
+    },
+    "08": {
+      "affixes": [
+        "RAGING",
+        "CELESTIAL",
+        "PRISMATIC"
+      ],
+      "suffixes": [
+        "SLAUGHTER",
+        "DOMINION",
+        "SHADOWS"
+      ]
+    },
+    "09": {
+      "affixes": [
+        "INFERNAL",
+        "TIDAL",
+        "UMBRAL"
+      ],
+      "suffixes": [
+        "VOID",
+        "STORMS",
+        "FURY"
+      ]
+    }
+  }
+}

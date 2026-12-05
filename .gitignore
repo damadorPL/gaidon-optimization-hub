@@ -1,0 +1,5 @@
+node_modules/
+data/savedata.json
+data/savedata_summary.json
+data/bundle.js
+*.log
