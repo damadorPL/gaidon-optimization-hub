@@ -358,7 +358,7 @@ function bindPresetBoxEvents(onUpdate) {
       onUpdate();
     });
   });
-  document.querySelectorAll('.stance-btn').forEach(btn => {
+  document.querySelectorAll('.stance-btn[data-stance]').forEach(btn => {
     btn.addEventListener('click', () => {
       buildStance = btn.dataset.stance;
       localStorage.setItem('gaiadon_stance', buildStance);
@@ -1218,7 +1218,7 @@ function renderFarmFloor() {
     </div>
   `;
 
-  document.querySelectorAll('.stance-btn').forEach(btn => {
+  document.querySelectorAll('.stance-btn[data-stance]').forEach(btn => {
     btn.addEventListener('click', () => {
       buildStance = btn.dataset.stance;
       localStorage.setItem('gaiadon_stance', buildStance);
