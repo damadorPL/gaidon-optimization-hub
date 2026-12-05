@@ -45,6 +45,11 @@ function scoreStatTag(statStr, conds, stance = buildStance) {
   if (conds.has('gold_loom') && /GOLD_BONUS|GOLD_CRIT_RATE|ENEMY_LEVEL_GOLD_BONUS|LOOM_OUTPUT_BONUS/.test(statStr)) s += 16;
   if (conds.has('corruption') && /CORRUPTION_XP_BONUS|CORRUPTED_ESSENCE_BONUS|CORRUPTED_PET_STAT_BONUS|CORRUPTED_HERO_STAT_BONUS/.test(statStr)) s += 16;
   if (conds.has('xp_farm') && /^(XP_BONUS|DOUBLE_XP_CHANCE|ALL_DISCIPLINE_XP|BERSERKER_XP|ELEMENTALIST_XP|PIONEER_XP|DRUID_XP|RAGE_XP_BONUS|CHARACTER_MAX_LEVEL_BONUS)(\(|$)/.test(statStr)) s += 15;
+  if (conds.has('apotheosis_lvl')) {
+    if (/ALL_DISCIPLINE_XP/.test(statStr)) s += 22;
+    if (/BERSERKER_XP|ELEMENTALIST_XP|PIONEER_XP|DRUID_XP/.test(statStr)) s += 20;
+    if (/KILL_COUNT_BONUS|WAVE_INSTANT_KILL|ENEMY_DENSITY_BONUS|^ATTACK_SPEED(\(|$)/.test(statStr)) s += 10;
+  }
   if (conds.has('festival_tokens')) {
     if (/FESTIVAL_TOKEN/.test(statStr)) s += 20;
     if (/DOUBLE_EVENT_TOKEN_CHANCE/.test(statStr)) s += 18;
@@ -303,10 +308,11 @@ function computeMultiConditionRows(conds) {
   const topSuffixes = scoreModPool(T.relic_suffixes);
   const bisAffixStr = topAffixes.map(a => `${a.name} (${a.stats.map(formatStat).join(', ')})`).join(' | ');
   const bisSuffixStr = topSuffixes.map(s => `${s.name} (${s.stats.map(formatStat).join(', ')})`).join(' | ');
-  const bestInPool = (poolNames, statMap) => {
+  const bestInPool = (poolNames, statMap, tier = 14) => {
     let best = null;
     for (const n of (poolNames || [])) {
-      const stats = statMap?.[n] || [];
+      const all = statMap?.[n] || [];
+      const stats = tier >= 5 ? all : all.slice(0, 1);
       const sc = stats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
       if (!best || sc > best.sc) best = { raw: n, name: n[0] + n.slice(1).toLowerCase(), stats, sc };
     }
@@ -321,8 +327,8 @@ function computeMultiConditionRows(conds) {
     const baseName = RELIC_NAMES[r.relic_id] || `Relic ${r.relic_id}`;
     const curAfSc = (r.affix_stats || []).reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
     const curSfSc = (r.suffix_stats || []).reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
-    const bestAf = bestInPool(pool.affixes, T.relic_affixes);
-    const bestSf = bestInPool(pool.suffixes, T.relic_suffixes);
+    const bestAf = bestInPool(pool.affixes, T.relic_affixes, r.tier);
+    const bestSf = bestInPool(pool.suffixes, T.relic_suffixes, r.tier);
     const changes = [];
     if (bestAf && bestAf.sc > curAfSc && bestAf.raw !== r.affix) {
       changes.push(`Affix: ${r.affix === 'NONE' ? 'None' : r.affix[0] + r.affix.slice(1).toLowerCase()} → ${bestAf.name} (20k)`);
@@ -640,7 +646,7 @@ function getTargetBoonsConfig(conds, stance = buildStance) {
 
 /**
  * Models Celestium Trials survivability, KPS, and Favour XP/sec across 50-floor breakpoints.
- * Anchored to savedata KPM/floor and highest_cleared_floor; uses inferred 1.016/floor scaling.
+ * Uses exact .gd formulas: enemy_level_scale=1.2, HP=1.018^lvl, Atk=1.01^lvl, atk_spd_cap=8.0.
  */
 function computeOptimalFarmFloor(conds, stance = buildStance) {
   const ct = S.progression.celestium_tower || {};
@@ -649,11 +655,12 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
   const anchorFloor = ct.current_floor || hi;
   const anchorKpm = Math.max(1, ct.kpm || 144);
 
-  const FLOOR_SCALE = 1.016;
-  const HP_SCALE = 1.008; // Calibrated to F1950 (~155-161 KPM) vs F2050 (151 KPM screenshot)
-  const ATK_SPD_CAP = 11.0;
-  const SPAWN_DELAY = 0.2818; // Trials single-target spawn/respawn cap (~161 KPM / 2.68 KPS max; no full-board 1-shot)
+  const FLOOR_SCALE = Math.pow(1.01, 1.2);  // Celestium.gd:11,220 (ATTACK_LEVEL_GROWTH=1.01, enemy_level_scale=1.2 -> ~1.012012/floor)
+  const HP_SCALE = Math.pow(1.018, 1.2);    // Celestium.gd:10,220 (HP_LEVEL_GROWTH=1.018, enemy_level_scale=1.2 -> ~1.021639/floor)
+  const ATK_SPD_CAP = 8.0;                  // Divinities.gd:312 (atk_spd_cap = 8.0)
+  const SPAWN_DELAY = 0.2477;               // tower_wave_spawn_delay (0.8s / 7 enemies = 0.1143s) + projectile/frame overhead (~161 KPM max)
   const ANCHOR_SURV_MARGIN = 1.05;
+  const empMult = 1.5 + 0.5 * (tb.empower?.level || 0); // game_data.gd:554 (1.5 base) + Celestium.gd:26,84 (+0.5/empower_lvl)
 
   const unlockedEmpCount = Object.values(tb.empowered_slots || {}).filter(v => v && v.unlocked).length;
   const { tgtMap, empPriority } = getTargetBoonsConfig(conds, stance);
@@ -665,18 +672,25 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
   const evalBuildStats = (bMap, eSet) => {
     const b = id => bMap[id] || 0;
     const isE = id => eSet.has(id);
-    const divAtk = 1 + 0.10 * b('01') * (isE('01') ? 1.5 : 1);
-    const divCrit = 0.50 + 0.02 * b('03') * (isE('03') ? 1.5 : 1);
-    const divCritDmg = 2.0 + 0.10 * b('04') * (isE('04') ? 1.5 : 1);
+    const divAtk = 1 + 0.10 * b('01') * (isE('01') ? empMult : 1);
+    const divCrit = 0.50 + 0.02 * b('03') * (isE('03') ? empMult : 1);
+    const divCritDmg = 2.0 + 0.10 * b('04') * (isE('04') ? empMult : 1);
     const dps = divAtk * (1 + divCrit * (divCritDmg - 1));
-    const curseEhp = ((1 + 0.10 * b('07') * (isE('07') ? 1.5 : 1)) + (1 + 0.10 * b('08') * (isE('08') ? 1.5 : 1))) / 2;
+    const curseEhp = ((1 + 0.10 * b('07') * (isE('07') ? empMult : 1)) + (1 + 0.10 * b('08') * (isE('08') ? empMult : 1))) / 2;
 
-    const hpMult = 1 + 0.10 * b('02') * (isE('02') ? 1.5 : 1);
-    const dr = Math.min(0.85, 0.03 * b('05') * (isE('05') ? 1.5 : 1));
+    const hpMult = 1 + 0.10 * b('02') * (isE('02') ? empMult : 1);
+    const dr = Math.min(0.60, 0.03 * b('05') * (isE('05') ? empMult : 1)); // constants.gd:960 (60% cap)
     const regen = isE('02') ? 1.35 : 1.0;
     const playerEhp = (hpMult / (1 - dr)) * regen;
-    const curseDmg = (1 + 0.05 * b('09') * (isE('09') ? 1.5 : 1)) * (1 + 0.05 * b('10') * (isE('10') ? 1.5 : 1));
-    const favourBonusPct = 15 * b('06') + 3 * (b('07') + b('08') + b('09') + b('10'));
+    const curseDmg = (1 + 0.05 * b('09') * (isE('09') ? empMult : 1)) * (1 + 0.015 * b('10') * (isE('10') ? empMult : 1)); // celestium_data.gd:171,184
+    const favourBonusPct =
+      15 * b('06') * (isE('06') ? empMult : 1) +
+      3 * (
+        b('07') * (isE('07') ? empMult : 1) +
+        b('08') * (isE('08') ? empMult : 1) +
+        b('09') * (isE('09') ? empMult : 1) +
+        b('10') * (isE('10') ? empMult : 1)
+      );
     return { dps, curseEhp, playerEhp, curseDmg, favourBonusPct };
   };
 
@@ -685,9 +699,9 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
   const anchorStats = evalBuildStats(curBoons, curEmp);
   const targetStats = evalBuildStats(boonMap, empSet);
 
-  // Near the ~161 KPM 1-shot cap, KPM saturates and hides overkill; calibrate to F2050 @ 151 KPM (~1.27 hits)
+  // Near the ~161 KPM 1-shot cap, KPM saturates and hides overkill; calibrate to F2050 @ 151 KPM (~1.20 hits at 8.0 atk/s)
   const anchorHits = (anchorKpm >= 155 && anchorFloor <= 2050)
-    ? 1.27 * Math.pow(HP_SCALE, anchorFloor - 2050)
+    ? 1.20 * Math.pow(HP_SCALE, anchorFloor - 2050)
     : Math.max(1.0, (60 / anchorKpm - SPAWN_DELAY) * ATK_SPD_CAP);
   const relDps = targetStats.dps / anchorStats.dps;
   const relCurseEhp = targetStats.curseEhp / anchorStats.curseEhp;
@@ -698,6 +712,7 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
   const targetSurv = targetStats.playerEhp / targetStats.curseDmg;
   const relSurv = (targetSurv / anchorSurv) * ANCHOR_SURV_MARGIN;
   const favourMult = 1 + targetStats.favourBonusPct / 100;
+  const weeklyMult = weeklyEventActive ? 2 : 1;
 
   const candidates = [];
   let best = null;
@@ -711,7 +726,7 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
     const hitsToKill = anchorHits * Math.pow(HP_SCALE, fl - anchorFloor) * relCurseEhp / relDps;
     const effHits = Math.max(1.0, hitsToKill);
     const kps = survives ? (1 / (SPAWN_DELAY + effHits / ATK_SPD_CAP)) : 0;
-    const xpPerSec = baseXp * favourMult * kps;
+    const xpPerSec = baseXp * favourMult * kps * weeklyMult;
     const row = { fl, baseXp, survRatio, survives, survLabel, hitsToKill, kps, xpPerSec };
     candidates.push(row);
     if (!best || row.xpPerSec > best.xpPerSec) best = row;

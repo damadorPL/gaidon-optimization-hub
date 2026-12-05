@@ -314,6 +314,7 @@ const CONDITIONS = {
   gold_loom: { label: 'Max Gold & Corrupted Loom', desc: 'Gold Crit, Enemy Lvl Gold & Loom Output' },
   corruption: { label: 'Max Corruption & Essence', desc: 'Corruption XP, Corrupted Essence & Shard set' },
   xp_farm: { label: 'Max Character XP & Discipline XP', desc: 'XP Bonus, Double XP, XP Heroes & Discipline XP' },
+  apotheosis_lvl: { label: 'Max Apotheosis Levels (Discipline XP)', desc: 'All Discipline XP, Berserker/Elementalist/Pioneer/Druid XP & Kill Speed' },
   festival_tokens: { label: 'Max Festival Tokens (WT 69 Speed Farm)', desc: 'Maps 54–57 (14-spawn) + Atk Spd 11/s + 1-shot DPS + Mothership Buff 02 (2× Festive Tokens)' }
 };
 
@@ -328,6 +329,7 @@ const QUICK_PRESETS = [
   { id: 'gold', label: 'Max Gold & Loom', conds: ['gold_loom'] },
   { id: 'corrupt', label: 'Max Corruption XP', conds: ['corruption'] },
   { id: 'charxp', label: 'Max Char & Discipline XP', conds: ['xp_farm'] },
+  { id: 'apolvl', label: 'Max Apotheosis Levels', conds: ['apotheosis_lvl', 'hero_dps'] },
   { id: 'festival', label: 'Max Festival Tokens', conds: ['festival_tokens', 'hero_dps'] }
 ];
 
@@ -387,6 +389,11 @@ function saveSelectedConditions() {
 }
 const savedStance = localStorage.getItem('gaiadon_stance');
 let buildStance = ['survivability', 'balanced', 'glass_cannon'].includes(savedStance) ? savedStance : 'survivability';
+let weeklyEventActive = localStorage.getItem('gaiadon_weekly_event') === '1';
+function saveWeeklyEvent(val) {
+  weeklyEventActive = Boolean(val);
+  localStorage.setItem('gaiadon_weekly_event', weeklyEventActive ? '1' : '0');
+}
 
 function renderChips(items, cls = 'chip-muted') {
   const arr = Array.isArray(items) ? items : String(items).split(', ').filter(Boolean);
@@ -420,7 +427,7 @@ const CHARACTER_BASELINE_DEFAULT = {
   defense: [
     { key: 'hp', label: 'Max Health', def: '2.35e61', statKeys: ['Max Health'], isPct: false },
     { key: 'hp_lvl', label: 'Health/Level', def: '6.65e21', statKeys: ['Health/Level'], isPct: false },
-    { key: 'dr', label: 'Damage Reduction', def: '15%', statKeys: ['Damage Reduction'], isPct: true, cap: 85 },
+    { key: 'dr', label: 'Damage Reduction', def: '15%', statKeys: ['Damage Reduction'], isPct: true, cap: 50 },
     { key: 'fire_res', label: 'Fire Resistance', def: '1.16m%', statKeys: ['Fire Resistance', 'All Element Resistance'], isPct: true },
     { key: 'water_res', label: 'Water Resistance', def: '1.16m%', statKeys: ['Water Resistance', 'All Element Resistance'], isPct: true },
     { key: 'nature_res', label: 'Nature Resistance', def: '1.16m%', statKeys: ['Nature Resistance', 'All Element Resistance'], isPct: true },
@@ -477,11 +484,11 @@ const CHARACTER_BASELINE_DEFAULT = {
   ],
   celestium: [
     { key: 'div_atk', label: 'Divinity Attack', def: '—', statKeys: ['Divinity Attack'], isPct: true },
-    { key: 'div_atk_spd', label: 'Divinity Attack Speed', def: '—', statKeys: ['Divinity Attack Speed'], isPct: false },
+    { key: 'div_atk_spd', label: 'Divinity Attack Speed', def: '—', statKeys: ['Divinity Attack Speed'], isPct: false, cap: 8 },
     { key: 'div_crit', label: 'Divinity Crit Rate', def: '—', statKeys: ['Divinity Crit Rate'], isPct: true },
     { key: 'div_crit_dmg', label: 'Divinity Crit Damage', def: '—', statKeys: ['Divinity Crit Damage'], isPct: true },
     { key: 'div_hp', label: 'Divinity HP', def: '—', statKeys: ['Divinity HP'], isPct: true },
-    { key: 'div_dr', label: 'Divinity Dmg Reduction', def: '—', statKeys: ['Divinity Dmg Reduction'], isPct: true },
+    { key: 'div_dr', label: 'Divinity Dmg Reduction', def: '—', statKeys: ['Divinity Dmg Reduction'], isPct: true, cap: 60 },
     { key: 'div_lifesteal', label: 'Divinity Lifesteal', def: '—', statKeys: ['Divinity Lifesteal'], isPct: true },
     { key: 'favour_xp', label: 'Favour XP', def: '—', statKeys: ['Favour XP'], isPct: true },
     { key: 'trial_marks', label: 'Trial Marks', def: '—', statKeys: ['Trial Marks'], isPct: true },

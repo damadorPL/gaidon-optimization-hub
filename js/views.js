@@ -233,10 +233,8 @@ function renderReadinessPanel(conds) {
     ? (onFastMap && dpsGain.isOptimal ? `OPTIMAL — Map ${mapId} (${MAP_NAMES[mapId] || mapId}) WT ${S.progression.world_tier}/69` : `Missing ${!onFastMap ? 'Map 54–57 WT 69' : `~${fmtMult(dpsGain.mult)} DPS`}`)
     : (dpsGain.isOptimal ? `Preset Optimal (1.0×) • WT ${S.progression.world_tier}/69` : `Missing ~${fmtMult(dpsGain.mult)} for Preset`);
   const goalCardOk = festivalTargeting ? (onFastMap && dpsGain.isOptimal) : dpsGain.isOptimal;
-  const activePotion = S.progression?.festival_active_potion || S.festival?.active_potion || {};
-  const hasMothershipBuff = Boolean(activePotion && Object.keys(activePotion).length > 0);
   const goalCardDetail = festivalTargeting
-    ? `Now: Map ${mapId} (${MAP_NAMES[mapId] || mapId}) WT ${S.progression.world_tier}/69 (14 spawn, +14 WT69/drop). Passive Heroes (Merlin/Venus/Fallen Reclaimed R5) + Druid's Bounty (50% 2x cap) active${hasMothershipBuff ? ' • Mothership Buff 02 (2× Festive Tokens) active' : ''}.`
+    ? `Now: Map ${mapId} (${MAP_NAMES[mapId] || mapId}) WT ${S.progression.world_tier}/69 (14 spawn, +14 WT69/drop). Passive Heroes (Merlin/Venus/Fallen Reclaimed R5) + Druid's Bounty (50% 2x cap) active • ${weeklyEventActive ? 'Weekly Event (2× Festival Tokens) ON' : 'Weekly Event (2×) OFF'}.`
     : `Map ${mapId} • WT ${S.progression.world_tier}/69 • Loadout: ${S.current_loadout.essences_empowered.length}/9 Ess, ${S.current_loadout.gems_equipped.length}/12 Gems, ${S.current_loadout.pets_active.length}/14 Pets, ${S.current_loadout.relics_equipped.length}/12 Relics • Paragon ${S.apotheosis.paragon_level} • Craftable Gems: ${readyCraftCount} ready (${missingCraftCount} unowned)`;
 
   const onslaughtTiers = (S.progression.onslaught_tiers || []).map(o => o.tier).filter(Boolean);
@@ -304,6 +302,10 @@ function renderPresetBoxHtml(rightHtml = '', footerHtml = '') {
           <button class="stance-btn ${buildStance === 'balanced' ? 'active' : ''}" data-stance="balanced">Balanced</button>
           <button class="stance-btn ${buildStance === 'glass_cannon' ? 'active' : ''}" data-stance="glass_cannon">Glass Cannon</button>
         </div>
+        <label class="preset-pill ${weeklyEventActive ? 'active' : ''}" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;" title="Toggle 2× Weekly Event (Mothership Buffs: 2× Festival Tokens & 2× Favour XP)">
+          <input type="checkbox" id="chk-weekly-event" ${weeklyEventActive ? 'checked' : ''} />
+          <span>Weekly Event (2×)</span>
+        </label>
         ${rightHtml}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center;">
@@ -333,6 +335,10 @@ function renderPresetBoxHtml(rightHtml = '', footerHtml = '') {
 }
 
 function bindPresetBoxEvents(onUpdate) {
+  document.getElementById('chk-weekly-event').addEventListener('change', e => {
+    saveWeeklyEvent(e.target.checked);
+    onUpdate();
+  });
   document.querySelectorAll('.stance-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       buildStance = btn.dataset.stance;
@@ -729,6 +735,10 @@ function renderCharacter() {
     } else if (item.isPct && Number.isFinite(projVal) && projVal > 100 && /chance|slay|double/i.test(item.label)) {
       overflowText = `+${fmtInGameVal(projVal - 100, true)} >100%`;
       overflowCls = 'chip-muted';
+    }
+    if (weeklyEventActive && (item.key === 'favour_xp' || item.key === 'festival_token')) {
+      overflowText = overflowText === '—' ? 'Weekly Event: 2×' : `${overflowText} • Weekly 2×`;
+      overflowCls = 'chip-add';
     }
     const tiers = {};
     for (const tier of TIER_ORDER) {

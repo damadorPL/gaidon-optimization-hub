@@ -3,3 +3,4 @@ data/savedata.json
 data/savedata_summary.json
 data/bundle.js
 *.log
+game_src/
