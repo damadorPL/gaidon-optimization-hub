@@ -8,7 +8,7 @@ document.getElementById('tabs').addEventListener('click', e => {
   else if (tab === 'character') renderCharacter();
   else if (tab === 'calc') renderCalc();
   else if (tab === 'craft') renderCraft();
-  else renderSetup(tab);
+  else renderSetup();
 });
 
 function refreshActiveTab() {
@@ -18,7 +18,7 @@ function refreshActiveTab() {
   else if (active === 'character') renderCharacter();
   else if (active === 'calc') renderCalc();
   else if (active === 'craft') renderCraft();
-  else renderSetup(active);
+  else renderSetup();
 }
 
 document.getElementById('btn-reload-live').addEventListener('click', async () => {

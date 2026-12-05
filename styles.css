@@ -256,6 +256,25 @@ input[type="text"], input[type="number"], select {
 }
 .dps-banner.pending .dps-banner-mult { color: var(--accent); }
 
+.char-panel-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  user-select: none;
+}
+.char-panel-summary::-webkit-details-marker { display: none; }
+.char-panel-chevron {
+  display: inline-block;
+  margin-right: 8px;
+  color: var(--accent);
+  transition: transform 0.15s ease;
+  font-size: 0.85rem;
+}
+details.char-panel-details[open] .char-panel-chevron { transform: rotate(90deg); }
+details.char-panel-details[open] .char-panel-summary { margin-bottom: 10px; }
+
 @media (max-width: 768px) {
   .container { width: 100%; padding: 12px 14px; }
   .header-actions { align-items: flex-start; }

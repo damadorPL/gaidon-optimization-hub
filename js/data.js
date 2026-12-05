@@ -258,6 +258,7 @@ const QUICK_PRESETS = [
   { id: 'onslaught', label: 'Onslaught / Boss DPS', conds: ['hero_dps', 'boss_dmg'] },
   { id: 'floor2400', label: 'Trial Floor 2,400', conds: ['divinity_dps', 'floor_2400'] },
   { id: 'favour', label: 'Max Favour XP', conds: ['favour_xp', 'divinity_dps'] },
+  { id: 'favour_pure', label: 'Max Favour XP (Pure)', conds: ['favour_xp'] },
   { id: 'medallion', label: 'Max Medallion XP', conds: ['medallion_xp'] },
   { id: 'craft', label: 'Max Gemcutter / Craft XP', conds: ['craft_xp'] },
   { id: 'gold', label: 'Max Gold & Loom', conds: ['gold_loom'] },
@@ -339,11 +340,7 @@ const CHARACTER_BASELINE_DEFAULT = {
     { key: 'all_ele_pen', label: 'Elemental Penetration', def: '2.38m%', statKeys: ['All Element Penetration'], isPct: true },
     { key: 'slay_chance', label: 'Slay Chance (Instant Kill)', def: '—', statKeys: ['Slay Chance'], isPct: true },
     { key: 'splash_dmg', label: 'Splash Damage', def: '—', statKeys: ['Splash Damage'], isPct: true },
-    { key: 'skill_cd', label: 'Skill Cooldown', def: '—', statKeys: ['Skill Cooldown'], isPct: true },
-    { key: 'div_atk', label: 'Divinity Attack', def: '—', statKeys: ['Divinity Attack'], isPct: true },
-    { key: 'div_atk_spd', label: 'Divinity Attack Speed', def: '—', statKeys: ['Divinity Attack Speed'], isPct: false },
-    { key: 'div_crit', label: 'Divinity Crit Rate', def: '—', statKeys: ['Divinity Crit Rate'], isPct: true },
-    { key: 'div_crit_dmg', label: 'Divinity Crit Damage', def: '—', statKeys: ['Divinity Crit Damage'], isPct: true }
+    { key: 'skill_cd', label: 'Skill Cooldown', def: '—', statKeys: ['Skill Cooldown'], isPct: true }
   ],
   defense: [
     { key: 'hp', label: 'Max Health', def: '2.35e61', statKeys: ['Max Health'], isPct: false },
@@ -354,10 +351,7 @@ const CHARACTER_BASELINE_DEFAULT = {
     { key: 'nature_res', label: 'Nature Resistance', def: '1.16m%', statKeys: ['Nature Resistance', 'All Element Resistance'], isPct: true },
     { key: 'shadow_res', label: 'Shadow Resistance', def: '1.16m%', statKeys: ['Shadow Resistance', 'All Element Resistance'], isPct: true },
     { key: 'ele_res', label: 'Elemental Resistance', def: '8.15m%', statKeys: ['All Element Resistance'], isPct: true },
-    { key: 'life_leech', label: 'Life Steal Chance', def: '—', statKeys: ['Life Steal Chance'], isPct: true },
-    { key: 'div_hp', label: 'Divinity HP', def: '—', statKeys: ['Divinity HP'], isPct: true },
-    { key: 'div_dr', label: 'Divinity Dmg Reduction', def: '—', statKeys: ['Divinity Dmg Reduction'], isPct: true },
-    { key: 'div_lifesteal', label: 'Divinity Lifesteal', def: '—', statKeys: ['Divinity Lifesteal'], isPct: true }
+    { key: 'life_leech', label: 'Life Steal Chance', def: '—', statKeys: ['Life Steal Chance'], isPct: true }
   ],
   utility: [
     { key: 'xp_bonus', label: 'XP Bonus', def: '—', statKeys: ['XP Bonus'], isPct: true },
@@ -402,14 +396,23 @@ const CHARACTER_BASELINE_DEFAULT = {
     { key: 'book_skill_lvl', label: 'Skill Level', def: '—', statKeys: ['Skill Level'], isPct: false },
     { key: 'incursion_pts', label: 'Incursion Points', def: '—', statKeys: ['Incursion Points'], isPct: true },
     { key: 'incursion_streak', label: 'Incursion Titan Streak Reduc.', def: '—', statKeys: ['Incursion Titan Streak Reduc.'], isPct: false },
+    { key: 'achiev_mastery', label: 'Achievement Mastery', def: '—', statKeys: ['Achievement Mastery'], isPct: true },
+    { key: 'nerf', label: 'Nerf', def: '—', statKeys: ['Nerf'], isPct: true },
+    { key: 'nerf_bringer', label: 'Nerf Bringer Buff', def: '—', statKeys: ['Nerf Bringer Buff'], isPct: true }
+  ],
+  celestium: [
+    { key: 'div_atk', label: 'Divinity Attack', def: '—', statKeys: ['Divinity Attack'], isPct: true },
+    { key: 'div_atk_spd', label: 'Divinity Attack Speed', def: '—', statKeys: ['Divinity Attack Speed'], isPct: false },
+    { key: 'div_crit', label: 'Divinity Crit Rate', def: '—', statKeys: ['Divinity Crit Rate'], isPct: true },
+    { key: 'div_crit_dmg', label: 'Divinity Crit Damage', def: '—', statKeys: ['Divinity Crit Damage'], isPct: true },
+    { key: 'div_hp', label: 'Divinity HP', def: '—', statKeys: ['Divinity HP'], isPct: true },
+    { key: 'div_dr', label: 'Divinity Dmg Reduction', def: '—', statKeys: ['Divinity Dmg Reduction'], isPct: true },
+    { key: 'div_lifesteal', label: 'Divinity Lifesteal', def: '—', statKeys: ['Divinity Lifesteal'], isPct: true },
     { key: 'favour_xp', label: 'Favour XP', def: '—', statKeys: ['Favour XP'], isPct: true },
     { key: 'trial_marks', label: 'Trial Marks', def: '—', statKeys: ['Trial Marks'], isPct: true },
     { key: 'relic_drop_floor', label: 'Relic Dropped Floor', def: '—', statKeys: ['Relic Dropped Floor'], isPct: false },
     { key: 'emp_boon_str', label: 'Empowered Boon Strength', def: '—', statKeys: ['Empowered Boon Strength'], isPct: true },
-    { key: 'emp_boon_xp', label: 'Empowered Boon XP', def: '—', statKeys: ['Empowered Boon XP'], isPct: true },
-    { key: 'achiev_mastery', label: 'Achievement Mastery', def: '—', statKeys: ['Achievement Mastery'], isPct: true },
-    { key: 'nerf', label: 'Nerf', def: '—', statKeys: ['Nerf'], isPct: true },
-    { key: 'nerf_bringer', label: 'Nerf Bringer Buff', def: '—', statKeys: ['Nerf Bringer Buff'], isPct: true }
+    { key: 'emp_boon_xp', label: 'Empowered Boon XP', def: '—', statKeys: ['Empowered Boon XP'], isPct: true }
   ],
   pets: [
     { key: 'pet_bonus_lvl', label: 'Pet Bonus Level', def: '—', statKeys: ['Pet Bonus Level'], isPct: false },

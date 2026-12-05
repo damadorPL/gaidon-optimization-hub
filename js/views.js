@@ -21,9 +21,22 @@ function initHeader() {
     .join('');
 }
 
-function renderSetup(key) {
+let activeSetupKey = 'bosses';
+
+function renderSetup(key = activeSetupKey) {
+  if (!SETUPS[key]) key = 'bosses';
+  activeSetupKey = key;
   const cfg = SETUPS[key];
-  let html = `<div class="alert-banner">${cfg.banner}</div>`;
+  const setupTabs = [
+    { id: 'bosses', label: 'Doomed Spire & Bosses' },
+    { id: 'trials', label: 'Celestium Trials (Zarethion)' },
+    { id: 'campaign', label: 'Campaign / Wave Farming' }
+  ];
+  let html = `
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+      ${setupTabs.map(t => `<button class="preset-pill setup-sub-btn ${t.id === key ? 'active' : ''}" data-setup="${t.id}">${t.label}</button>`).join('')}
+    </div>
+    <div class="alert-banner">${cfg.banner}</div>`;
   html += `<div class="grid">`;
 
   if (cfg.boons) {
@@ -75,6 +88,9 @@ function renderSetup(key) {
 
   html += `</div>`;
   document.getElementById('app-content').innerHTML = html;
+  document.querySelectorAll('.setup-sub-btn').forEach(btn => {
+    btn.addEventListener('click', () => renderSetup(btn.dataset.setup));
+  });
 }
 
 function renderReadinessPanel(conds) {
@@ -436,14 +452,14 @@ function renderCalc() {
         <h2>8-Bucket Stat Multiplier Calculator <span class="count">attribute.gdc formula</span></h2>
         <p class="meta">Shows why adding % to an empty bucket (e.g., Gemcraft or Mastery) multiplies your total Attack far more than adding to an already-huge bucket.</p>
         <div class="calc-grid">
-          <div class="calc-field"><label>BASE</label><input type="number" id="b-base" value="1000" /></div>
-          <div class="calc-field"><label>MODIFIER (%)</label><input type="number" id="b-mod" value="5000" /></div>
-          <div class="calc-field"><label>MULTIPLIER (x)</label><input type="number" id="b-mult" value="10" /></div>
-          <div class="calc-field"><label>MASTERY (%)</label><input type="number" id="b-mast" value="200" /></div>
-          <div class="calc-field"><label>APOTHEOSIS (%)</label><input type="number" id="b-apo" value="500" /></div>
-          <div class="calc-field"><label>GEMCRAFT (%)</label><input type="number" id="b-gem" value="100" /></div>
-          <div class="calc-field"><label>TAVERNCRAFT (%)</label><input type="number" id="b-tav" value="100" /></div>
-          <div class="calc-field"><label>SOULCRAFT (%)</label><input type="number" id="b-soul" value="500" /></div>
+          <div class="calc-field"><label>Primary (Base)</label><input type="text" inputmode="decimal" id="b-base" value="1000" placeholder="e.g. 1000 or 1.05e80" /></div>
+          <div class="calc-field"><label>Bonus (Modifier %)</label><input type="text" inputmode="decimal" id="b-mod" value="5000" /></div>
+          <div class="calc-field"><label>Multiplier (+dec, 0 = ×1)</label><input type="text" inputmode="decimal" id="b-mult" value="10" /></div>
+          <div class="calc-field"><label>Mastery (%)</label><input type="text" inputmode="decimal" id="b-mast" value="200" /></div>
+          <div class="calc-field"><label>Apotheosis (%)</label><input type="text" inputmode="decimal" id="b-apo" value="500" /></div>
+          <div class="calc-field"><label>Gemcraft (%)</label><input type="text" inputmode="decimal" id="b-gem" value="100" /></div>
+          <div class="calc-field"><label>Taverncraft (%)</label><input type="text" inputmode="decimal" id="b-tav" value="100" /></div>
+          <div class="calc-field"><label>Soulcraft (%)</label><input type="text" inputmode="decimal" id="b-soul" value="500" /></div>
         </div>
         <div class="calc-result" id="calc-out"></div>
       </div>
@@ -466,7 +482,10 @@ function renderCalc() {
   document.getElementById('app-content').innerHTML = html;
 
   const updateCalc = () => {
-    const v = id => parseFloat(document.getElementById(id).value) || 0;
+    const v = id => {
+      const n = parseInGameVal(document.getElementById(id).value);
+      return Number.isFinite(n) ? n : 0;
+    };
     const total = v('b-base')
       * (1 + v('b-mod') / 100)
       * (1 + v('b-mult'))
@@ -475,7 +494,10 @@ function renderCalc() {
       * (1 + v('b-gem') / 100)
       * (1 + v('b-tav') / 100)
       * (1 + v('b-soul') / 100);
-    document.getElementById('calc-out').innerHTML = `Total Multiplier Output: <strong>${total.toExponential(3)}</strong>`;
+    const out = Number.isFinite(total)
+      ? `${fmtInGameVal(total, false)} <span class="meta">(${total.toExponential(3)})</span>`
+      : 'Overflow (Infinity)';
+    document.getElementById('calc-out').innerHTML = `Total Multiplier Output: <strong>${out}</strong>`;
   };
   for (const id of ['b-base','b-mod','b-mult','b-mast','b-apo','b-gem','b-tav','b-soul']) {
     document.getElementById(id).addEventListener('input', updateCalc);
@@ -565,9 +587,8 @@ function renderCharacter() {
   const rows = computeMultiConditionRows(selectedConditions);
   const { overallStatCounts = {}, netStatDelta = {}, bucketCounts = {}, bucketDelta = {} } = rows.statSummary || {};
   const TIER_ORDER = [
-    ['Primary', 'Pri'], ['Bonus', 'Bon'], ['Multiplier', 'Mul'],
-    ['Mastery', 'Mas'], ['Apotheosis', 'Apo'], ['Gemcraft', 'Gem'],
-    ['Soulcraft', 'Sou'], ['Taverncraft', 'Tav']
+    'Primary', 'Bonus', 'Multiplier', 'Mastery',
+    'Apotheosis', 'Gemcraft', 'Taverncraft', 'Soulcraft'
   ];
   const dpsGain = computeProjectedDpsGain(selectedConditions);
   const matchesConds = arr => Array.isArray(arr) && arr.length === selectedConditions.size && arr.every(k => selectedConditions.has(k));
@@ -642,7 +663,7 @@ function renderCharacter() {
       overflowCls = 'chip-muted';
     }
     const tiers = {};
-    for (const [tier] of TIER_ORDER) {
+    for (const tier of TIER_ORDER) {
       let c = 0, d = 0;
       for (const sk of item.statKeys) {
         c += bucketCounts[sk]?.[tier] || 0;
@@ -654,21 +675,25 @@ function renderCharacter() {
     return { ...item, baseStr, baseVal, curSrc, nextSrc, netSrc, tiers, effMult, projVal, rawProjVal, overflowText, overflowCls };
   };
 
-  const renderSection = (title, items, subtitle = 'In-Game Panel → Live Preset Projection') => {
+  const collapsedPanels = (() => {
+    try { return JSON.parse(localStorage.getItem('gaiadon_char_panels') || '{}'); } catch { return {}; }
+  })();
+  const renderSection = (panelId, title, items, subtitle = 'In-Game Panel → Live Preset Projection') => {
     const computed = items.map(calcStatRow);
+    const isOpen = collapsedPanels[panelId] !== false;
     return `
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <h2 style="margin:0;">${title}</h2>
+      <details class="card char-panel-details" data-panel="${panelId}" ${isOpen ? 'open' : ''}>
+        <summary class="char-panel-summary">
+          <h2 style="margin:0;display:flex;align-items:center;"><span class="char-panel-chevron">▶</span>${title} <span class="count" style="margin-left:8px;">${items.length}</span></h2>
           <span class="meta">${subtitle}</span>
-        </div>
+        </summary>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Stat</th>
                 <th>In-Game Baseline</th>
-                <th>8-Bucket Sources</th>
+                <th title="Active source counts per multiplicative bucket (Essences, Gems, Relics, Apotheosis, Pets, Heroes, Boons)">8-Bucket Sources (Active → Next)</th>
                 <th>Preset Sources (Cur → Next)</th>
                 <th>Projected Value</th>
                 <th>Overflow / Multi-Tier</th>
@@ -686,12 +711,13 @@ function renderCharacter() {
                   ? `${r.curSrc} (${multBadge})`
                   : `${r.curSrc}→${r.nextSrc} (${r.netSrc > 0 ? '+' : ''}${r.netSrc}, ${multBadge})`;
                 const tierBadges = TIER_ORDER
-                  .filter(([tier]) => r.tiers[tier])
-                  .map(([tier, short]) => {
+                  .filter(tier => r.tiers[tier])
+                  .map(tier => {
                     const t = r.tiers[tier];
                     const tCls = t.delta > 0 ? 'chip-add' : (t.delta < 0 ? 'chip-drop' : 'chip-muted');
-                    const dStr = t.delta !== 0 ? ` ${t.delta > 0 ? '+' : ''}${t.delta}` : '';
-                    return `<span class="chip ${tCls}" title="${tier}">${short}:${t.cur}${dStr}</span>`;
+                    const next = Math.max(0, t.cur + t.delta);
+                    const dStr = t.delta !== 0 ? `→${next} (${t.delta > 0 ? '+' : ''}${t.delta})` : '';
+                    return `<span class="chip ${tCls}" title="${tier} bucket: ${t.cur} active${t.delta ? `, ${t.delta > 0 ? '+' : ''}${t.delta} from preset` : ''}">${tier}: ${t.cur}${dStr}</span>`;
                   }).join(' ') || '<span class="meta">—</span>';
                 const capTag = r.cap !== undefined ? ` <span class="meta" style="font-size:0.72rem;">(Cap ${r.cap}${r.isPct ? '%' : ''})</span>` : '';
                 return `<tr>
@@ -706,17 +732,12 @@ function renderCharacter() {
             </tbody>
           </table>
         </div>
-      </div>`;
+      </details>`;
   };
 
   const activePetsCount = S.current_loadout?.pets_active?.length || 0;
   document.getElementById('app-content').innerHTML = `
     ${renderReadinessPanel(selectedConditions)}
-    <div class="alert-banner" style="margin-bottom:14px;">
-      <strong>8-Bucket Multiplicative Model (attribute.gdc):</strong>
-      <code>Total = Primary × Bonus × Multiplier × Mastery × Apotheosis × Gemcraft × Taverncraft × Soulcraft</code>
-      <span class="meta" style="margin-left:6px;">(Live bucket source counts &amp; swaps from Essences, Gems, Relics, Apotheosis, Pets, Heroes &amp; Boons; Medallions, Incursion &amp; Base Game reflected in In-Game Baseline.)</span>
-    </div>
     ${renderPresetBoxHtml(
       `<div style="display:flex;gap:8px;align-items:center;">
         <span class="meta">Projected DPS Gain: <strong style="color:var(--accent);">${dpsGain.isOptimal ? '1.0× (Optimal)' : `~${dpsGain.mult >= 100 ? Math.round(dpsGain.mult).toLocaleString() : dpsGain.mult.toFixed(1)}×`}</strong></span>
@@ -724,18 +745,28 @@ function renderCharacter() {
       </div>`
     )}
     <div class="grid">
-      ${renderSection('Offense', CHARACTER_BASELINE_DEFAULT.offense)}
-      ${renderSection('Defense', CHARACTER_BASELINE_DEFAULT.defense)}
+      ${renderSection('offense', 'Offense', CHARACTER_BASELINE_DEFAULT.offense)}
+      ${renderSection('defense', 'Defense', CHARACTER_BASELINE_DEFAULT.defense)}
     </div>
     <div style="margin-top:16px;">
-      ${renderSection('Utility & Progression', CHARACTER_BASELINE_DEFAULT.utility)}
+      ${renderSection('celestium', 'Celestium', CHARACTER_BASELINE_DEFAULT.celestium, `Floor ${(S.progression.celestium_tower?.current_floor || 0).toLocaleString()} • Best ${(S.progression.celestium_tower?.highest_cleared_floor || 0).toLocaleString()} • Favour ${S.progression.celestium_tower?.favour_level || 0}/40`)}
     </div>
     <div style="margin-top:16px;">
-      ${renderSection('Pets', CHARACTER_BASELINE_DEFAULT.pets, `${activePetsCount}/14 Active Pets • Pet Stats &amp; Drop Multipliers`)}
+      ${renderSection('utility', 'Utility & Progression', CHARACTER_BASELINE_DEFAULT.utility)}
+    </div>
+    <div style="margin-top:16px;">
+      ${renderSection('pets', 'Pets', CHARACTER_BASELINE_DEFAULT.pets, `${activePetsCount}/14 Active Pets • Pet Stats &amp; Drop Multipliers`)}
     </div>
   `;
 
   bindPresetBoxEvents(renderCharacter);
+  document.querySelectorAll('.char-panel-details').forEach(det => {
+    det.addEventListener('toggle', () => {
+      const next = (() => { try { return JSON.parse(localStorage.getItem('gaiadon_char_panels') || '{}'); } catch { return {}; } })();
+      next[det.dataset.panel] = det.open;
+      localStorage.setItem('gaiadon_char_panels', JSON.stringify(next));
+    });
+  });
   document.querySelectorAll('.char-base-input').forEach(inp => {
     inp.addEventListener('change', () => {
       const next = (() => { try { return JSON.parse(localStorage.getItem('gaiadon_char_stats') || '{}'); } catch { return {}; } })();
