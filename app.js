@@ -513,7 +513,7 @@ function computeMultiConditionRows(conds) {
       const pctStr = cur === 0 ? 'NEW' : `${net > 0 ? '+' : ''}${((net / cur) * 100).toFixed(0)}% overall`;
       return `<span class="chip ${net > 0 ? 'chip-add' : 'chip-drop'}">${name}: ${net > 0 ? '+' : ''}${net} (${cur}→${next}, ${pctStr})</span>`;
     }).join('');
-    return `<div style="margin-top:6px;"><span class="badge bucket">${label}</span><div class="chip-list" style="margin-top:4px;">${chips}</div></div>`;
+    return `<div class="sub-section"><div class="sub-header"><span class="badge bucket">${label}</span></div><div class="chip-list">${chips}</div></div>`;
   };
 
   // Step 1: Score all owned Essences -> top 9
@@ -740,11 +740,13 @@ function computeMultiConditionRows(conds) {
   for (const t of relicLost) { const k = baseStatName(t); postRelicCounts[k] = Math.max(0, (postRelicCounts[k] || 0) - 1); }
   const relicEquipHtml = renderChips(addRelic, 'chip-add') +
     (addRelic.length ? buildStatDeltaHtml(relicGained, relicLost) : '') +
-    `<div style="margin-top:8px;font-size:0.78rem;">
-      <div style="margin-bottom:4px;"><span class="badge bucket">BiS Affixes</span> ${topAffixes.map(a => `<span class="chip chip-add" style="margin-left:4px;"><strong>${a.name}</strong> <span class="meta">${a.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div>
-      <div style="margin-bottom:6px;"><span class="badge bucket">BiS Suffixes</span> ${topSuffixes.map(s => `<span class="chip chip-add" style="margin-left:4px;"><strong>${s.name}</strong> <span class="meta">${s.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div>
-      ${perRelicRolls.length ? `<div style="margin-bottom:6px;"><span class="badge equip">Proposed Relic Rolls (${totalRollFrags.toLocaleString()} frags • Owned: ${ownedFrags.toLocaleString()})</span><div class="chip-list" style="margin-top:4px;">${perRelicRolls.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div>${buildStatDeltaHtml(rollGained, rollLost, 'Stat Changes After Affix/Suffix Rolls (% to Overall)', postRelicCounts)}</div>` : ''}
-      ${upgradePriorities.length ? `<div><span class="badge keep">Upgrade Priority (Owned: ${ownedFrags.toLocaleString()} frags)</span><div class="chip-list" style="margin-top:4px;">${upgradePriorities.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div></div>` : ''}
+    `<div class="sub-section" style="font-size:0.78rem;">
+      <div class="sub-header"><span class="badge bucket">BiS Affixes</span></div>
+      <div class="chip-list" style="margin-bottom:10px;">${topAffixes.map(a => `<span class="chip chip-add"><strong>${a.name}</strong> <span class="meta">${a.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div>
+      <div class="sub-header"><span class="badge bucket">BiS Suffixes</span></div>
+      <div class="chip-list">${topSuffixes.map(s => `<span class="chip chip-add"><strong>${s.name}</strong> <span class="meta">${s.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div>
+      ${perRelicRolls.length ? `<div class="sub-section"><div class="sub-header"><span class="badge equip">Proposed Relic Rolls (${totalRollFrags.toLocaleString()} frags • Owned: ${ownedFrags.toLocaleString()})</span></div><div class="chip-list">${perRelicRolls.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div>${buildStatDeltaHtml(rollGained, rollLost, 'Stat Changes After Affix/Suffix Rolls (% to Overall)', postRelicCounts)}</div>` : ''}
+      ${upgradePriorities.length ? `<div class="sub-section"><div class="sub-header"><span class="badge keep">Upgrade Priority (Owned: ${ownedFrags.toLocaleString()} frags)</span></div><div class="chip-list">${upgradePriorities.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div></div>` : ''}
     </div>`;
 
   rows.push({
@@ -882,12 +884,12 @@ function computeMultiConditionRows(conds) {
       return `<span class="chip ${cls}">${st}: ${net > 0 ? '+' : ''}${net}% (${cur}%→${next}%, ${pctStr})</span>`;
     }).filter(Boolean).join('');
     const boonDeltaHtml = boonDeltaChips
-      ? `<div style="margin-top:6px;"><span class="badge bucket">Stat Changes (% to Total)</span><div class="chip-list" style="margin-top:4px;">${boonDeltaChips}</div></div>`
+      ? `<div class="sub-section"><div class="sub-header"><span class="badge bucket">Stat Changes (% to Total)</span></div><div class="chip-list">${boonDeltaChips}</div></div>`
       : '';
 
     boonBisArr = [...bisBoonsList, ...bisEmpList.map(x => `Empower: ${x}`)];
     boonEquipHtml =
-      (needsRespec ? `<div style="margin-bottom:6px;"><span class="badge drop">RESPEC NEEDED</span></div>` : '') +
+      (needsRespec ? `<div style="margin-bottom:8px;"><span class="badge drop">RESPEC NEEDED</span></div>` : '') +
       (conds.has('favour_xp') ? (() => {
         const hi = S.progression.celestium_tower?.highest_cleared_floor || 2118;
         const optFloor = Math.max(50, Math.floor(hi / 50) * 50);
@@ -902,13 +904,13 @@ function computeMultiConditionRows(conds) {
           const pctStr = step === 0 ? '0%' : `${step > 0 ? '+' : ''}${pct}%`;
           breakpoints.push(`<span class="chip ${step === 0 ? 'chip-add' : 'chip-muted'}" style="width:fit-content;"><strong>${lbl}</strong> F${fl.toLocaleString()} — ${b} XP (${pctStr})</span>`);
         }
-        return `<div style="margin-bottom:8px;">
-          <div><span class="badge keep">Optimal Farm Floor: ${optFloor.toLocaleString()}</span> <span class="meta">Base ${baseXp} XP/kill (+1 XP per 50 floors)</span></div>
-          <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px;">${breakpoints.join('')}</div>
+        return `<div style="margin-bottom:10px;">
+          <div class="sub-header"><span class="badge keep">Optimal Farm Floor: ${optFloor.toLocaleString()}</span> <span class="meta">Base ${baseXp} XP/kill (+1 XP per 50 floors)</span></div>
+          <div style="display:flex;flex-direction:column;gap:5px;">${breakpoints.join('')}</div>
         </div>`;
       })() : '') +
-      `<div style="margin-bottom:6px;"><span class="badge equip">BiS Boons (${totalPts} pts)</span>${renderChips(bisBoonsList, 'chip-add')}</div>` +
-      `<div><span class="badge bucket">BiS Empowered (${unlockedEmpCount})</span>${renderChips(bisEmpList, 'chip-add')}</div>` +
+      `<div class="sub-section"><div class="sub-header"><span class="badge equip">BiS Boons (${totalPts} pts)</span></div>${renderChips(bisBoonsList, 'chip-add')}</div>` +
+      `<div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Empowered (${unlockedEmpCount})</span></div>${renderChips(bisEmpList, 'chip-add')}</div>` +
       boonDeltaHtml;
   }
 
