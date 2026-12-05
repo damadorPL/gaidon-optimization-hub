@@ -793,41 +793,7 @@ function computeMultiConditionRows(conds) {
     curBoonsArr.push(`Emp Slot ${slotId}: ${boonNames[info.boon] || info.boon || 'Empty'}`);
   });
 
-  let tgtMap = null;
-  let empPriority = [];
-  let boonImpact = 'Only affects Celestium Trials';
-  const isGC = buildStance === 'glass_cannon';
-  if ((conds.has('divinity_dps') || conds.has('floor_2400')) && conds.has('favour_xp')) {
-    if (isGC) {
-      tgtMap = { '01':20, '04':20, '03':15, '06':15, '07':10, '08':10 };
-      empPriority = ['01', '06', '04', '03'];
-      boonImpact = 'Glass Cannon: Max Divinity DPS + Favour XP';
-    } else {
-      tgtMap = { '01':15, '04':15, '02':20, '05':15, '06':15, '07':10 };
-      empPriority = ['02', '06', '01', '05'];
-      boonImpact = 'Survivability: Empowered Divine Vitality + Celestial Armor + Favour XP';
-    }
-  } else if (conds.has('favour_xp')) {
-    if (isGC) {
-      tgtMap = { '06':15, '07':15, '08':15, '09':15, '10':15, '01':15 };
-      empPriority = ['06', '01', '07', '04'];
-      boonImpact = 'Glass Cannon Favour XP (+405% Favour XP + Divine Power 01)';
-    } else {
-      tgtMap = { '06':15, '07':15, '08':15, '09':15, '10':15, '02':15 };
-      empPriority = ['06', '02', '07', '05'];
-      boonImpact = 'Survivability Favour XP (+405% Favour XP + Divine Vitality HP to tank Curses 09/10)';
-    }
-  } else if (conds.has('divinity_dps') || conds.has('floor_2400')) {
-    if (isGC) {
-      tgtMap = { '01':20, '03':15, '04':20, '02':20, '11':15 };
-      empPriority = ['01', '04', '03', '02'];
-      boonImpact = 'Glass Cannon Floor Push: Pure Divinity Atk/Crit/CritDmg Empowered (01/04/03)';
-    } else {
-      tgtMap = { '01':20, '03':15, '04':20, '02':20, '05':15 };
-      empPriority = ['01', '02', '04', '05'];
-      boonImpact = 'Survivability Floor Push: Zero curses + Empowered Divine Vitality (25%/s regen) + Celestial Armor';
-    }
-  }
+  let { tgtMap, empPriority, boonImpact } = getTargetBoonsConfig(conds, buildStance);
 
   let boonRemoveArr = [];
   let boonBisArr = [];
@@ -907,22 +873,17 @@ function computeMultiConditionRows(conds) {
     boonEquipHtml =
       (needsRespec ? `<div style="margin-bottom:8px;"><span class="badge drop">RESPEC NEEDED</span></div>` : '') +
       (conds.has('favour_xp') ? (() => {
-        const hi = S.progression.celestium_tower?.highest_cleared_floor || 2118;
-        const optFloor = Math.max(50, Math.floor(hi / 50) * 50);
-        const baseXp = 1 + Math.floor(optFloor / 50);
-        const breakpoints = [];
-        for (let step = -3; step <= 3; step++) {
-          const fl = optFloor + step * 50;
-          if (fl < 1 || fl > 2400) continue;
-          const b = 1 + Math.floor(fl / 50);
-          const pct = (((b - baseXp) / baseXp) * 100).toFixed(1);
-          const lbl = step === 0 ? 'BEST' : (step > 0 ? `+${step}` : `${step}`);
-          const pctStr = step === 0 ? '0%' : `${step > 0 ? '+' : ''}${pct}%`;
-          breakpoints.push(`<span class="chip ${step === 0 ? 'chip-add' : 'chip-muted'}" style="width:fit-content;"><strong>${lbl}</strong> F${fl.toLocaleString()} — ${b} XP (${pctStr})</span>`);
-        }
+        const opt = computeOptimalFarmFloor(conds, buildStance);
+        const best = opt.best;
+        const bpChips = opt.breakpoints.map(bp => {
+          const lbl = bp.step === 0 ? 'BEST' : (bp.step > 0 ? `+${bp.step}` : `${bp.step}`);
+          const pctStr = bp.step === 0 ? '0%' : `${bp.pctVsBest >= 0 ? '+' : ''}${bp.pctVsBest.toFixed(1)}%`;
+          const cls = bp.step === 0 ? 'chip-add' : (!bp.survives ? 'chip-drop' : 'chip-muted');
+          return `<span class="chip ${cls}" style="width:fit-content;"><strong>${lbl}</strong> F${bp.fl.toLocaleString()} — ${bp.xpPerSec.toFixed(0)} XP/s (${bp.kps.toFixed(2)} KPS • ${bp.baseXp} base XP • ${bp.survLabel} • ${pctStr})</span>`;
+        });
         return `<div style="margin-bottom:10px;">
-          <div class="sub-header"><span class="badge keep">Optimal Farm Floor: ${optFloor.toLocaleString()}</span> <span class="meta">Base ${baseXp} XP/kill (+1 XP per 50 floors)</span></div>
-          <div style="display:flex;flex-direction:column;gap:5px;">${breakpoints.join('')}</div>
+          <div class="sub-header"><span class="badge keep">Optimal Farm Floor: ${best.fl.toLocaleString()}</span> <span class="meta">${best.xpPerSec.toFixed(0)} XP/s (${best.kps.toFixed(2)} KPS • ${best.baseXp} base XP/kill • +${opt.favourBonusPct}% Favour • ${best.survLabel})</span></div>
+          <div style="display:flex;flex-direction:column;gap:5px;">${bpChips.join('')}</div>
         </div>`;
       })() : '') +
       `<div class="sub-section"><div class="sub-header"><span class="badge equip">BiS Boons (${totalPts} pts)</span></div>${renderChips(bisBoonsList, 'chip-add')}</div>` +
@@ -991,6 +952,128 @@ function computeMultiConditionRows(conds) {
   });
 
   return rows;
+}
+
+function getTargetBoonsConfig(conds, stance = buildStance) {
+  let tgtMap = null;
+  let empPriority = [];
+  let boonImpact = 'Only affects Celestium Trials';
+  const isGC = stance === 'glass_cannon';
+  if ((conds.has('divinity_dps') || conds.has('floor_2400')) && conds.has('favour_xp')) {
+    if (isGC) {
+      tgtMap = { '01':20, '04':20, '03':15, '06':15, '07':10, '08':10 };
+      empPriority = ['01', '06', '04', '03'];
+      boonImpact = 'Glass Cannon: Max Divinity DPS + Favour XP';
+    } else {
+      tgtMap = { '01':15, '04':15, '02':20, '05':15, '06':15, '07':10 };
+      empPriority = ['02', '06', '01', '05'];
+      boonImpact = 'Survivability: Empowered Divine Vitality + Celestial Armor + Favour XP';
+    }
+  } else if (conds.has('favour_xp')) {
+    if (isGC) {
+      tgtMap = { '06':15, '07':15, '08':15, '09':15, '10':15, '01':15 };
+      empPriority = ['06', '01', '07', '04'];
+      boonImpact = 'Glass Cannon Favour XP (+405% Favour XP + Divine Power 01)';
+    } else {
+      tgtMap = { '06':15, '07':15, '08':15, '09':15, '10':15, '02':15 };
+      empPriority = ['06', '02', '07', '05'];
+      boonImpact = 'Survivability Favour XP (+405% Favour XP + Divine Vitality HP to tank Curses 09/10)';
+    }
+  } else if (conds.has('divinity_dps') || conds.has('floor_2400')) {
+    if (isGC) {
+      tgtMap = { '01':20, '03':15, '04':20, '02':20, '11':15 };
+      empPriority = ['01', '04', '03', '02'];
+      boonImpact = 'Glass Cannon Floor Push: Pure Divinity Atk/Crit/CritDmg Empowered (01/04/03)';
+    } else {
+      tgtMap = { '01':20, '03':15, '04':20, '02':20, '05':15 };
+      empPriority = ['01', '02', '04', '05'];
+      boonImpact = 'Survivability Floor Push: Zero curses + Empowered Divine Vitality (25%/s regen) + Celestial Armor';
+    }
+  }
+  return { tgtMap, empPriority, boonImpact };
+}
+
+/**
+ * Models Celestium Trials survivability, KPS, and Favour XP/sec across 50-floor breakpoints.
+ * Anchored to savedata KPM/floor and highest_cleared_floor; uses inferred 1.016/floor scaling.
+ */
+function computeOptimalFarmFloor(conds, stance = buildStance) {
+  const ct = S.progression.celestium_tower || {};
+  const tb = S.trials_boons || {};
+  const hi = ct.highest_cleared_floor || ct.current_floor || 2118;
+  const anchorFloor = ct.current_floor || hi;
+  const anchorKpm = Math.max(1, ct.kpm || 144);
+
+  const FLOOR_SCALE = 1.016;
+  const ATK_SPD_CAP = 11.0;
+  const SPAWN_DELAY = 0.10;
+  const PUSH_EHP_BASE = 4.2;
+
+  const unlockedEmpCount = Object.values(tb.empowered_slots || {}).filter(v => v && v.unlocked).length;
+  const { tgtMap, empPriority } = getTargetBoonsConfig(conds, stance);
+  const boonMap = tgtMap || Object.fromEntries(Object.entries(tb.boons || {}).map(([k, v]) => [k, v?.level || 0]));
+  const empSet = tgtMap
+    ? new Set(empPriority.slice(0, unlockedEmpCount))
+    : new Set(tb.empowered || []);
+
+  const evalBuildStats = (bMap, eSet) => {
+    const b = id => bMap[id] || 0;
+    const isE = id => eSet.has(id);
+    const divAtk = 1 + 0.10 * b('01') * (isE('01') ? 1.5 : 1);
+    const divCrit = 0.50 + 0.02 * b('03') * (isE('03') ? 1.5 : 1);
+    const divCritDmg = 2.0 + 0.10 * b('04') * (isE('04') ? 1.5 : 1);
+    const dps = divAtk * (1 + divCrit * (divCritDmg - 1));
+    const curseEhp = ((1 + 0.10 * b('07') * (isE('07') ? 1.5 : 1)) + (1 + 0.10 * b('08') * (isE('08') ? 1.5 : 1))) / 2;
+
+    const hpMult = 1 + 0.10 * b('02') * (isE('02') ? 1.5 : 1);
+    const dr = Math.min(0.85, 0.03 * b('05') * (isE('05') ? 1.5 : 1));
+    const regen = isE('02') ? 1.35 : 1.0;
+    const playerEhp = (hpMult / (1 - dr)) * regen;
+    const curseDmg = (1 + 0.05 * b('09') * (isE('09') ? 1.5 : 1)) * (1 + 0.05 * b('10') * (isE('10') ? 1.5 : 1));
+    const favourBonusPct = 15 * b('06') + 3 * (b('07') + b('08') + b('09') + b('10'));
+    return { dps, curseEhp, playerEhp, curseDmg, favourBonusPct };
+  };
+
+  const curBoons = Object.fromEntries(Object.entries(tb.boons || {}).map(([k, v]) => [k, v?.level || 0]));
+  const curEmp = new Set(tb.empowered || []);
+  const anchorStats = evalBuildStats(curBoons, curEmp);
+  const targetStats = evalBuildStats(boonMap, empSet);
+
+  const anchorHits = Math.max(1.0, (60 / anchorKpm - SPAWN_DELAY) * ATK_SPD_CAP);
+  const relDps = targetStats.dps / anchorStats.dps;
+  const relCurseEhp = targetStats.curseEhp / anchorStats.curseEhp;
+  const relSurv = targetStats.playerEhp / PUSH_EHP_BASE;
+  const favourMult = 1 + targetStats.favourBonusPct / 100;
+
+  const candidates = [];
+  let best = null;
+  for (let fl = 50; fl <= 2400; fl += 50) {
+    const baseXp = 1 + Math.floor(fl / 50);
+    const survRatio = relSurv / (Math.pow(FLOOR_SCALE, fl - hi) * targetStats.curseDmg);
+    const survives = survRatio >= 1.0;
+    const survLabel = !survives
+      ? `Dies ${survRatio.toFixed(2)}×`
+      : (survRatio >= 1.25 ? `Safe ${survRatio.toFixed(1)}×` : `Tight ${survRatio.toFixed(2)}×`);
+    const hitsToKill = anchorHits * Math.pow(FLOOR_SCALE, fl - anchorFloor) * relCurseEhp / relDps;
+    const effHits = Math.max(1.0, hitsToKill);
+    const kps = survives ? (1 / (SPAWN_DELAY + effHits / ATK_SPD_CAP)) : 0;
+    const xpPerSec = baseXp * favourMult * kps;
+    const row = { fl, baseXp, survRatio, survives, survLabel, hitsToKill, kps, xpPerSec };
+    candidates.push(row);
+    if (!best || row.xpPerSec > best.xpPerSec) best = row;
+  }
+
+  const bestIdx = candidates.findIndex(r => r.fl === best.fl);
+  const breakpoints = [];
+  for (let step = -3; step <= 3; step++) {
+    const idx = bestIdx + step;
+    if (idx < 0 || idx >= candidates.length) continue;
+    const r = candidates[idx];
+    const pctVsBest = best.xpPerSec > 0 ? (((r.xpPerSec - best.xpPerSec) / best.xpPerSec) * 100) : 0;
+    breakpoints.push({ ...r, step, pctVsBest });
+  }
+
+  return { best, breakpoints, favourBonusPct: targetStats.favourBonusPct, favourMult };
 }
 
 function computeProjectedDpsGain(conds) {
@@ -1117,7 +1200,8 @@ function renderReadinessPanel(conds) {
     const favDesc = conds.has('divinity_dps')
       ? (buildStance === 'glass_cannon' ? 'Sacred Devotion + 2 Curses (+285% Favour XP)' : 'Sacred Devotion + 1 Curse (+255% Favour XP)')
       : 'Sacred Devotion + 4 Curses (+405% Favour XP)';
-    trialsCardDetail = `Farm Floor ${Math.max(50, Math.floor((ct.highest_cleared_floor ?? curFloor) / 50) * 50).toLocaleString()} • Favour ${favLvl}/40 • ${favDesc}.`;
+    const optFarm = computeOptimalFarmFloor(conds, buildStance);
+    trialsCardDetail = `Farm Floor ${optFarm.best.fl.toLocaleString()} (${optFarm.best.kps.toFixed(2)} KPS • ${optFarm.best.xpPerSec.toFixed(0)} XP/s • ${optFarm.best.survLabel}) • Favour ${favLvl}/40 • ${favDesc}.`;
   }
 
   const mapId = String(S.progression.map_id || '56');
