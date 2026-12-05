@@ -38,6 +38,7 @@ function renderSetup(key = activeSetupKey) {
 
   const setupCondMap = {
     bosses: new Set(['hero_dps', 'doomed_spire', 'boss_dmg']),
+    onslaught: new Set(['hero_dps', 'boss_dmg']),
     trials: new Set(['divinity_dps', 'floor_2400']),
     campaign: new Set(['hero_dps'])
   };
@@ -55,6 +56,10 @@ function renderSetup(key = activeSetupKey) {
     const missingCrit = ['100', '116', '132', '148'].filter(id => !currentPetSet.has(id));
     const hasWarlord = (S.owned_inventory?.gems || []).some(g => g.gem_id === '27') && (S.owned_inventory?.gems || []).some(g => g.gem_id === '30');
     liveBanner = `<strong>Map 58 — Doomed Spire (Lvl 535,000 | Water Faction | 3 enemies/wave):</strong> Currently at <strong>${MAP_NAMES[p.map_id] || ('Map ' + p.map_id)} (WT ${p.world_tier})</strong>. Empower <strong>25 Myrralin Power (Gemcraft)</strong>, <strong>07 Khael'dar Fury (Mastery)</strong>, <strong>02 Aegaryn Might (Multiplier)</strong>, and <strong>09 Vyrmor Dominance (Boss Dmg)</strong>; ${missingCrit.length ? `swap in ${missingCrit.length} inactive Crit T5 pet(s) (${missingCrit.join(', ')})` : 'all 4 Crit T5 pets active'}; ${hasWarlord ? 'Warlord\'s Legacy (27+30) owned' : 'craft 27 Ironwill + 30 Bossbane for 4-pc Warlord\'s Legacy'}.`;
+  } else if (key === 'onslaught') {
+    const missingCrit = ['100', '116', '132', '148'].filter(id => !currentPetSet.has(id));
+    const hasWarlord = (S.owned_inventory?.gems || []).some(g => g.gem_id === '27') && (S.owned_inventory?.gems || []).some(g => g.gem_id === '30');
+    liveBanner = `<strong>Endless Onslaught (Bosses 32, 85, 86, 152 • Rank Demon / Titan):</strong> Single-target fights where <strong>Boss Damage</strong> is 100% active and <strong>Splash Damage / Kill Count / Slay Chance</strong> do not apply. ${missingCrit.length ? `Swap in ${missingCrit.length} inactive Crit T5 pet(s) (${missingCrit.join(', ')})` : 'All 4 Crit T5 pets active'}; ${hasWarlord ? 'Warlord\'s Legacy (27+30) owned' : 'craft 27 Ironwill + 30 Bossbane for Boss Damage Soulcraft'}.`;
   } else if (key === 'campaign') {
     const p = S.progression;
     liveBanner = `<strong>Wave Farming Optimization (${MAP_NAMES[p.map_id] || ('Map ' + p.map_id)} • WT ${p.world_tier}):</strong> Same multiplicative Attack/Crit/All-Ele core as Bosses, swapping Boss Damage essence for a second Elemental Damage essence (or keeping XP heroes <strong>02 Mystia / 08 Ser Galahad</strong> if leveling). All Apotheosis disciplines are maxed at <strong>Paragon ${S.apotheosis.paragon_level}</strong>.`;
@@ -62,6 +67,7 @@ function renderSetup(key = activeSetupKey) {
 
   const setupTabs = [
     { id: 'bosses', label: 'Doomed Spire & Bosses' },
+    { id: 'onslaught', label: 'Endless Onslaught' },
     { id: 'trials', label: 'Celestium Trials (Zarethion)' },
     { id: 'campaign', label: 'Campaign / Wave Farming' }
   ];

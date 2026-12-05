@@ -124,6 +124,38 @@ const SETUPS = {
     pets: ['100','116','132','148','86','99','115','131','147','155','156','157','164','167'],
     heroes: ['03','04','06','11','14','17','10','05']
   },
+  onslaught: {
+    title: 'Endless Onslaught (Single-Target Demon / Titan Bosses)',
+    banner: '<strong>Endless Onslaught:</strong> Single-target Demon / Titan boss fights.',
+    essences: [
+      { id: '25', name: 'Myrralin Power', note: 'Attack — Gemcraft bucket' },
+      { id: '07', name: "Khael'dar Fury", note: 'Attack — Mastery bucket' },
+      { id: '02', name: 'Aegaryn Might', note: 'Attack — Multiplier bucket' },
+      { id: '23', name: 'Torvath Strength', note: 'Attack / Level' },
+      { id: '21', name: 'Vaeralyn Unity', note: 'All Element Damage (4x value)' },
+      { id: '03', name: 'Sharuun Precision', note: 'Crit Rate (multi-crit scaling)' },
+      { id: '04', name: "Zyrrak's Wrath", note: 'Crit Damage' },
+      { id: '09', name: 'Vyrmor Dominance', note: 'Boss Damage (100% active vs Demon/Titan)' },
+      { id: '17', name: 'Fyralis Flame', note: 'Fire Damage (or 20 Shadow)' }
+    ],
+    gems: [
+      { id: '21', name: 'Wansifu, The Parasite', note: '5-pc Shard of Fallen Beasts' },
+      { id: '22', name: "Shikao's Hunger", note: '5-pc Shard of Fallen Beasts' },
+      { id: '23', name: "Clytaemestra's Whisper", note: '5-pc Shard of Fallen Beasts' },
+      { id: '24', name: "Denori's Fury", note: '5-pc Shard of Fallen Beasts' },
+      { id: '25', name: "Fen's Pact", note: '5-pc Shard of Fallen Beasts' },
+      { id: '42', name: 'Eternal Chronicle', note: '2-pc Legacy of the eternal (Ach. Mastery)' },
+      { id: '43', name: 'Echoes of Glory', note: '2-pc Legacy of the eternal' },
+      { id: '27', name: 'Ironwill', note: "Warlord's Legacy (Boss Dmg + HP)" },
+      { id: '30', name: 'Bossbane', note: "Warlord's Legacy (Boss Dmg Soulcraft)" },
+      { id: '26', name: 'Bloodforce', note: 'Attack + Attack / Level (Soulcraft)' },
+      { id: '28', name: 'Deadeye', note: 'Crit Rate + Crit Damage (Soulcraft)' },
+      { id: '37', name: 'Infernal Edge', note: 'All Element Damage (Soulcraft)' }
+    ],
+    relicsNote: 'Use Soulcraft Attack / Crit / Boss Damage relics.',
+    pets: ['100','116','132','148','86','99','115','131','147','155','156','157','164','167'],
+    heroes: ['03','04','06','11','14','17','10','05']
+  },
   bosses: {
     title: 'Doomed Spire (Map 58) & Bosses DPS (Boss Hunt / Titans)',
     banner: '<strong>Map 58 — Doomed Spire (Lvl 535,000 | Abyssal Tidal Legion / Water Faction | 3 enemies/wave):</strong> Jump from Map 56 (Lvl 335,000) to Doomed Spire requires pure burst DPS. Empower <strong>25 Myrralin Power (Gemcraft)</strong>, <strong>07 Khael\'dar Fury (Mastery)</strong>, <strong>02 Aegaryn Might (Multiplier)</strong>, and <strong>09 Vyrmor Dominance (Boss Dmg)</strong>; swap in your 4 inactive Crit T5 pets (<strong>100, 116, 132, 148</strong>) + <strong>86 Ragnarok</strong>; equip <strong>26 Bloodforce</strong>, <strong>28 Deadeye</strong>, and <strong>37+40 Primal Convergence</strong> (plus craft <strong>27 Ironwill + 30 Bossbane</strong> for 4-pc Warlord\'s Legacy!).',
@@ -153,6 +185,38 @@ const SETUPS = {
       { id: '36', name: 'Ironheart', note: 'Attack / Level + HP / Level (Soulcraft)' }
     ],
     relicsNote: 'Swap 3 pure-Divinity relics (Towering Seraph\'s Remnant of Disciple [T14 F2400], Empowered Fate\'s Gamble of Eternal [T13 F1623], Towering Avarice Coin of Empowerment [T14 F2400]) for unequipped Soulcraft DPS relics in your bag: Soulbound Fractured Seal of Slaughter [T13 F1350] (Attack), Infernal Crimson Crescent [T13 F1974] (Attack Speed + Boss Dmg), Relentless Celestial Arbiter of Conquest [T13 F2023] (Attack Speed + Attack/Lvl).',
+    pets: ['100','116','132','148','86','99','115','131','147','155','156','157','164','167'],
+    heroes: ['03','04','06','11','14','17','10','05']
+  },
+  onslaught: {
+    title: 'Endless Onslaught (Single-Target Demon / Titan Bosses)',
+    banner: '<strong>Endless Onslaught:</strong> Single-target Demon / Titan boss fights.',
+    essences: [
+      { id: '25', name: 'Myrralin Power', note: 'Attack — Gemcraft bucket' },
+      { id: '07', name: "Khael'dar Fury", note: 'Attack — Mastery bucket' },
+      { id: '02', name: 'Aegaryn Might', note: 'Attack — Multiplier bucket' },
+      { id: '23', name: 'Torvath Strength', note: 'Attack / Level' },
+      { id: '21', name: 'Vaeralyn Unity', note: 'All Element Damage (4x value)' },
+      { id: '03', name: 'Sharuun Precision', note: 'Crit Rate (multi-crit scaling)' },
+      { id: '04', name: "Zyrrak's Wrath", note: 'Crit Damage' },
+      { id: '09', name: 'Vyrmor Dominance', note: 'Boss Damage (100% active vs Demon/Titan)' },
+      { id: '17', name: 'Fyralis Flame', note: 'Fire Damage (or 20 Shadow)' }
+    ],
+    gems: [
+      { id: '21', name: 'Wansifu, The Parasite', note: '5-pc Shard of Fallen Beasts' },
+      { id: '22', name: "Shikao's Hunger", note: '5-pc Shard of Fallen Beasts' },
+      { id: '23', name: "Clytaemestra's Whisper", note: '5-pc Shard of Fallen Beasts' },
+      { id: '24', name: "Denori's Fury", note: '5-pc Shard of Fallen Beasts' },
+      { id: '25', name: "Fen's Pact", note: '5-pc Shard of Fallen Beasts' },
+      { id: '42', name: 'Eternal Chronicle', note: '2-pc Legacy of the eternal (Ach. Mastery)' },
+      { id: '43', name: 'Echoes of Glory', note: '2-pc Legacy of the eternal' },
+      { id: '27', name: 'Ironwill', note: "Warlord's Legacy (Boss Dmg + HP)" },
+      { id: '30', name: 'Bossbane', note: "Warlord's Legacy (Boss Dmg Soulcraft)" },
+      { id: '26', name: 'Bloodforce', note: 'Attack + Attack / Level (Soulcraft)' },
+      { id: '28', name: 'Deadeye', note: 'Crit Rate + Crit Damage (Soulcraft)' },
+      { id: '37', name: 'Infernal Edge', note: 'All Element Damage (Soulcraft)' }
+    ],
+    relicsNote: 'Use Soulcraft Attack / Crit / Boss Damage relics.',
     pets: ['100','116','132','148','86','99','115','131','147','155','156','157','164','167'],
     heroes: ['03','04','06','11','14','17','10','05']
   },
