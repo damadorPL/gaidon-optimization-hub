@@ -16,7 +16,7 @@ All-in-one companion and optimization dashboard for **Gaiadon: Eternal Quest** (
   - **Stat Changes (% to Overall)** across all 7 active systems (Essences, Gems, Pets, Heroes, Relics, Trials Boons, Apotheosis), **Stat Changes After Affix/Suffix Rolls (% to Overall)**, **Per-Relic legal Affix/Suffix roll proposals + Relic Fragment costs** (`20k` affix, `25k` suffix, `30 × tier²` tier, `floor(f × 0.5)` floor), **Trials Boons BiS + Respec check**, and **Optimal Celestial Farm Floor** (survivability, KPS, and `~161 KPM` Trials spawn cap across `-3..+3` 50-floor breakpoints).
 - **Character Stats (2nd Tab)**:
   - Tracks **91** in-game stats across **5 collapsible panels** (**Offense**, **Defense**, **Celestium**, **Utility & Progression**, and **Pets**) with editable in-game baselines, **8-Bucket Sources (Active → Next)** (`Primary`, `Bonus`, `Multiplier`, `Mastery`, `Apotheosis`, `Gemcraft`, `Taverncraft`, `Soulcraft`), live preset projections, and **Overflow / Multi-Tier** indicators (Multi-Crit tiers, cap overflow).
-- **Setup Guides**: Single tab with sub-views for Doomed Spire & Bosses, Celestium Trials Floor 2,400 Push, and Campaign / Wave Farming.
+- **Setup Guides**: Single tab with live-save-driven sub-views for Doomed Spire & Bosses, Celestium Trials Floor 2,400 Push, and Campaign / Wave Farming (remembers active tab, preset conditions, mode, and collapsed panels across reloads).
 - **Craftable Gems Tracker**: Owned status, current level/rarity vs Gemcutter level requirements, recipe lock status, and missing materials.
 - **Bucket Lab & Owned Relics Audit**: Interactive 8-bucket formula calculator (`attribute.gdc`, supporting shorthand/scientific notation) and full owned relic breakdown.
 

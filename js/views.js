@@ -21,12 +21,45 @@ function initHeader() {
     .join('');
 }
 
-let activeSetupKey = 'bosses';
+let activeSetupKey = localStorage.getItem('gaiadon_setup_key') || 'bosses';
 
 function renderSetup(key = activeSetupKey) {
   if (!SETUPS[key]) key = 'bosses';
   activeSetupKey = key;
+  localStorage.setItem('gaiadon_setup_key', key);
   const cfg = SETUPS[key];
+  const ct = S.progression.celestium_tower || {};
+  const tb = S.trials_boons || {};
+  const bLvl = id => tb.boons?.[id]?.level || 0;
+  const empSet = new Set(tb.empowered || []);
+  const unspentBoons = (tb.total || 0) - (tb.spent || 0);
+  const fmtCount = n => n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : (n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n));
+  const essCountMap = Object.fromEntries((S.owned_inventory?.essences || []).map(e => [e.id, e.count || 0]));
+
+  const setupCondMap = {
+    bosses: new Set(['hero_dps', 'doomed_spire', 'boss_dmg']),
+    trials: new Set(['divinity_dps', 'floor_2400']),
+    campaign: new Set(['hero_dps'])
+  };
+  const liveRows = computeMultiConditionRows(setupCondMap[key]);
+  const liveRelicRow = liveRows.find(r => r.step === 'Step 5');
+
+  let liveBanner = cfg.banner;
+  if (key === 'trials') {
+    const curFl = (ct.current_floor || 0).toLocaleString();
+    const hiFl = (ct.highest_cleared_floor || 0).toLocaleString();
+    const favLvl = ct.favour_level || 0;
+    liveBanner = `<strong>Floor 2,400 Push (Current: Floor ${curFl} • Best ${hiFl} / 2,400 Max • Favour ${favLvl}/40):</strong> You currently have <strong>${bLvl('01')}/20 Divine Power</strong>, <strong>${bLvl('03')}/15 Heavenly Precision</strong>, <strong>${bLvl('04')}/20 Heavenly Wrath</strong>, <strong>${unspentBoons} unspent Boon points</strong>, and Curse <strong>Trial of Enduring Foes (${bLvl('07')}/15)</strong>. Reallocating Boons + Empowering Divine Power / Heavenly Wrath / Heavenly Precision will push you toward Floor 2,400.`;
+  } else if (key === 'bosses') {
+    const p = S.progression;
+    const missingCrit = ['100', '116', '132', '148'].filter(id => !currentPetSet.has(id));
+    const hasWarlord = (S.owned_inventory?.gems || []).some(g => g.gem_id === '27') && (S.owned_inventory?.gems || []).some(g => g.gem_id === '30');
+    liveBanner = `<strong>Map 58 — Doomed Spire (Lvl 535,000 | Water Faction | 3 enemies/wave):</strong> Currently at <strong>${MAP_NAMES[p.map_id] || ('Map ' + p.map_id)} (WT ${p.world_tier})</strong>. Empower <strong>25 Myrralin Power (Gemcraft)</strong>, <strong>07 Khael'dar Fury (Mastery)</strong>, <strong>02 Aegaryn Might (Multiplier)</strong>, and <strong>09 Vyrmor Dominance (Boss Dmg)</strong>; ${missingCrit.length ? `swap in ${missingCrit.length} inactive Crit T5 pet(s) (${missingCrit.join(', ')})` : 'all 4 Crit T5 pets active'}; ${hasWarlord ? 'Warlord\'s Legacy (27+30) owned' : 'craft 27 Ironwill + 30 Bossbane for 4-pc Warlord\'s Legacy'}.`;
+  } else if (key === 'campaign') {
+    const p = S.progression;
+    liveBanner = `<strong>Wave Farming Optimization (${MAP_NAMES[p.map_id] || ('Map ' + p.map_id)} • WT ${p.world_tier}):</strong> Same multiplicative Attack/Crit/All-Ele core as Bosses, swapping Boss Damage essence for a second Elemental Damage essence (or keeping XP heroes <strong>02 Mystia / 08 Ser Galahad</strong> if leveling). All Apotheosis disciplines are maxed at <strong>Paragon ${S.apotheosis.paragon_level}</strong>.`;
+  }
+
   const setupTabs = [
     { id: 'bosses', label: 'Doomed Spire & Bosses' },
     { id: 'trials', label: 'Celestium Trials (Zarethion)' },
@@ -36,14 +69,21 @@ function renderSetup(key = activeSetupKey) {
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
       ${setupTabs.map(t => `<button class="preset-pill setup-sub-btn ${t.id === key ? 'active' : ''}" data-setup="${t.id}">${t.label}</button>`).join('')}
     </div>
-    <div class="alert-banner">${cfg.banner}</div>`;
+    <div class="alert-banner">${liveBanner}</div>`;
   html += `<div class="grid">`;
 
   if (cfg.boons) {
-    html += `<div class="card"><h2>Trials Boons & Empowered Slots <span class="count">90 pts</span></h2><ul class="slot-list">`;
+    html += `<div class="card"><h2>Trials Boons & Empowered Slots <span class="count">${tb.spent || 0}/${tb.total || 0} pts</span></h2><ul class="slot-list">`;
     for (const b of cfg.boons) {
-      const badge = b.emp ? `<span class="badge equip">EMPOWER</span>` : (b.id === '07' ? `<span class="badge drop">DISABLE</span>` : `<span class="badge keep">MAX</span>`);
-      html += `<li class="slot-item"><div><strong>${b.name}</strong><div class="meta">${b.desc}</div></div><div style="display:flex;gap:6px;align-items:center;"><span class="meta">${b.lvl}</span>${badge}</div></li>`;
+      const cur = bLvl(b.id);
+      const isEmp = empSet.has(b.id);
+      const targetLvl = b.id === '07' ? 0 : (b.id === '03' || b.id === '05' ? 15 : 20);
+      const done = cur === targetLvl && (!b.emp || isEmp);
+      const badge = done
+        ? `<span class="badge keep">${isEmp ? 'EMPOWERED' : 'KEEP'}</span>`
+        : (b.emp ? `<span class="badge equip">EMPOWER</span>` : (b.id === '07' ? `<span class="badge drop">DISABLE</span>` : `<span class="badge equip">MAX</span>`));
+      const desc = b.id === '07' ? `Currently ${cur}/15 (+${cur * 10}% Enemy HP) — turn off for DPS push` : b.desc;
+      html += `<li class="slot-item"><div><strong>${b.name}</strong><div class="meta">${desc}</div></div><div style="display:flex;gap:6px;align-items:center;"><span class="meta">Cur ${cur} → ${b.lvl}</span>${badge}</div></li>`;
     }
     html += `</ul></div>`;
   }
@@ -52,7 +92,9 @@ function renderSetup(key = activeSetupKey) {
   html += `<div class="card"><h2>Empowered Essences <span class="count">9 slots</span></h2><ul class="slot-list">`;
   for (const e of cfg.essences) {
     const isKeep = currentEssSet.has(e.id);
-    html += `<li class="slot-item"><div><strong>${e.name}</strong><div class="meta">${e.note}</div></div><span class="badge ${isKeep ? 'keep' : 'equip'}">${isKeep ? 'KEEP' : 'EQUIP'}</span></li>`;
+    const cnt = essCountMap[e.id];
+    const cntStr = cnt ? ` • ${fmtCount(cnt)} owned` : '';
+    html += `<li class="slot-item"><div><strong>${e.name}</strong><div class="meta">${e.note}${cntStr}</div></div><span class="badge ${isKeep ? 'keep' : 'equip'}">${isKeep ? 'KEEP' : 'EQUIP'}</span></li>`;
   }
   html += `</ul></div>`;
 
@@ -81,8 +123,13 @@ function renderSetup(key = activeSetupKey) {
   html += `</ul></div>`;
 
   // Relics & Apotheosis
+  const liveRelicHtml = liveRelicRow
+    ? (liveRelicRow.status === 'OPTIMAL'
+      ? `Current 12 equipped relics are already optimal (${liveRelicRow.impact}).`
+      : `Remove: ${liveRelicRow.remove || 'None'} • Equip: ${liveRelicRow.equipArr?.join(', ') || liveRelicRow.equip || 'None'}`)
+    : cfg.relicsNote;
   html += `<div class="card"><h2>Relics & Apotheosis</h2>
-    <p style="font-size:0.88rem;color:var(--text);margin-top:0;"><strong>Mausoleum Relics (12 slots):</strong> ${cfg.relicsNote}</p>
+    <p style="font-size:0.88rem;color:var(--text);margin-top:0;"><strong>Mausoleum Relics (${S.current_loadout.relics_equipped.length}/12 equipped):</strong> ${escapeHtml(liveRelicHtml)}</p>
     <p style="font-size:0.88rem;color:var(--text);"><strong>Apotheosis (Maxed at Paragon ${S.apotheosis.paragon_level}):</strong> All 4 disciplines are <code>perma_active</code> and all skills are at max level for your current Paragon level (${S.apotheosis.unspent_points.toLocaleString()} overflow points cannot be spent).</p>
   </div>`;
 

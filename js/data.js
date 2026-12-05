@@ -128,14 +128,14 @@ const SETUPS = {
     title: 'Doomed Spire (Map 58) & Bosses DPS (Boss Hunt / Titans)',
     banner: '<strong>Map 58 — Doomed Spire (Lvl 535,000 | Abyssal Tidal Legion / Water Faction | 3 enemies/wave):</strong> Jump from Map 56 (Lvl 335,000) to Doomed Spire requires pure burst DPS. Empower <strong>25 Myrralin Power (Gemcraft)</strong>, <strong>07 Khael\'dar Fury (Mastery)</strong>, <strong>02 Aegaryn Might (Multiplier)</strong>, and <strong>09 Vyrmor Dominance (Boss Dmg)</strong>; swap in your 4 inactive Crit T5 pets (<strong>100, 116, 132, 148</strong>) + <strong>86 Ragnarok</strong>; equip <strong>26 Bloodforce</strong>, <strong>28 Deadeye</strong>, and <strong>37+40 Primal Convergence</strong> (plus craft <strong>27 Ironwill + 30 Bossbane</strong> for 4-pc Warlord\'s Legacy!).',
     essences: [
-      { id: '25', name: 'Myrralin Power', note: 'Attack — Gemcraft bucket (536k owned)' },
-      { id: '07', name: "Khael'dar Fury", note: 'Attack — Mastery bucket (1.15M owned)' },
-      { id: '02', name: 'Aegaryn Might', note: 'Attack — Multiplier bucket (1.19M owned)' },
-      { id: '23', name: 'Torvath Strength', note: 'Attack / Level (567k owned)' },
+      { id: '25', name: 'Myrralin Power', note: 'Attack — Gemcraft bucket' },
+      { id: '07', name: "Khael'dar Fury", note: 'Attack — Mastery bucket' },
+      { id: '02', name: 'Aegaryn Might', note: 'Attack — Multiplier bucket' },
+      { id: '23', name: 'Torvath Strength', note: 'Attack / Level' },
       { id: '21', name: 'Vaeralyn Unity', note: 'All Element Damage (4x value)' },
       { id: '03', name: 'Sharuun Precision', note: 'Crit Rate (multi-crit scaling)' },
       { id: '04', name: "Zyrrak's Wrath", note: 'Crit Damage' },
-      { id: '09', name: 'Vyrmor Dominance', note: 'Boss Damage (1.16M owned)' },
+      { id: '09', name: 'Vyrmor Dominance', note: 'Boss Damage' },
       { id: '17', name: 'Fyralis Flame', note: 'Fire Damage (or 20 Shadow)' }
     ],
     gems: [

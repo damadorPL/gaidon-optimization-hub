@@ -4,6 +4,7 @@ document.getElementById('tabs').addEventListener('click', e => {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   const tab = btn.dataset.tab;
+  localStorage.setItem('gaiadon_active_tab', tab);
   if (tab === 'sheet') renderSheet();
   else if (tab === 'character') renderCharacter();
   else if (tab === 'calc') renderCalc();
@@ -81,6 +82,11 @@ function initAutoSyncSSE() {
   };
 }
 
-initHeader();
-renderSheet();
+const savedTab = localStorage.getItem('gaiadon_active_tab');
+const initialTabBtn = savedTab && document.querySelector(`.tab-btn[data-tab="${savedTab}"]`);
+if (initialTabBtn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  initialTabBtn.classList.add('active');
+}
+refreshActiveTab();
 initAutoSyncSSE();
