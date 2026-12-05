@@ -314,7 +314,12 @@ const CONDITIONS = {
   gold_loom: { label: 'Max Gold & Corrupted Loom', desc: 'Gold Crit, Enemy Lvl Gold & Loom Output' },
   corruption: { label: 'Max Corruption & Essence', desc: 'Corruption XP, Corrupted Essence & Shard set' },
   xp_farm: { label: 'Max Character XP & Discipline XP', desc: 'XP Bonus, Double XP, XP Heroes & Discipline XP' },
-  apotheosis_lvl: { label: 'Max Apotheosis Levels (Discipline XP)', desc: 'All Discipline XP, Berserker/Elementalist/Pioneer/Druid XP & Kill Speed' },
+  apotheosis_lvl: { label: 'Max Apotheosis Levels (Discipline XP)', desc: 'All Discipline XP, 4-Tree XP & Kill Speed' },
+  pet_cards: { label: 'Pet Cards & Leveling', desc: 'Pet Card Qty/Chance, Bonus Levels & 2x Pet Lvl' },
+  relic_drops: { label: 'Relic Drops & Fragments', desc: 'Relic Dropped Floor, Trial Marks & Divinity Speed' },
+  incursion: { label: 'Incursion & Titan Farm', desc: 'Incursion Points, Titan Streak & Boss Damage' },
+  gem_dust: { label: 'Gem Dust & Resources', desc: 'Gem Dust Chance/Amt, Resource Drop & Lootbox' },
+  kill_speed: { label: 'Relic Rarity / Kill Speed', desc: 'Kill Count, Instant Kill, Slay, Splash & Atk Spd' },
   festival_tokens: { label: 'Max Festival Tokens (WT 69 Speed Farm)', desc: 'Maps 54–57 (14-spawn) + Atk Spd 11/s + 1-shot DPS + Mothership Buff 02 (2× Festive Tokens)' }
 };
 
@@ -330,6 +335,11 @@ const QUICK_PRESETS = [
   { id: 'corrupt', label: 'Max Corruption XP', conds: ['corruption'] },
   { id: 'charxp', label: 'Max Char & Discipline XP', conds: ['xp_farm'] },
   { id: 'apolvl', label: 'Max Apotheosis Levels', conds: ['apotheosis_lvl', 'hero_dps'] },
+  { id: 'pet_cards', label: 'Pet Cards & Leveling', conds: ['pet_cards', 'hero_dps'] },
+  { id: 'relic_drops', label: 'Relic Drops & Fragments', conds: ['relic_drops', 'divinity_dps'] },
+  { id: 'incursion', label: 'Incursion & Titan Farm', conds: ['incursion', 'boss_dmg', 'hero_dps'] },
+  { id: 'gem_dust', label: 'Gem Dust & Resources', conds: ['gem_dust', 'hero_dps'] },
+  { id: 'kill_speed', label: 'Relic Rarity / Kill Speed', conds: ['kill_speed', 'hero_dps'] },
   { id: 'festival', label: 'Max Festival Tokens', conds: ['festival_tokens', 'hero_dps'] }
 ];
 

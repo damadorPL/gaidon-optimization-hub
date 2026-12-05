@@ -278,7 +278,7 @@ function renderReadinessPanel(conds) {
     }
   ];
 
-  return dpsBannerHtml + `<div class="cond-grid" style="margin-bottom:16px;">
+  return dpsBannerHtml + `<div class="readiness-grid" style="margin-bottom:16px;">
     ${cards.map(c => `
       <div class="step-box" style="border-color:${c.ok ? 'rgba(16,185,129,0.45)' : 'rgba(245,158,11,0.45)'};">
         <div class="step-num" style="color:${c.ok ? 'var(--green)' : 'var(--accent)'};">${c.title}</div>
@@ -308,7 +308,7 @@ function renderPresetBoxHtml(rightHtml = '', footerHtml = '') {
         </label>
         ${rightHtml}
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center;">
+      <div class="preset-bar">
         ${QUICK_PRESETS.map(pr => `<button class="preset-pill preset-btn ${matchesConds(pr.conds) ? 'active' : ''}" data-preset="${pr.id}" title="Conditions: ${escapeHtml(pr.conds.map(k => CONDITIONS[k]?.label || k).join(' + '))}">${pr.label}</button>`).join('')}
         ${customPresets.map(cp => `
           <span class="custom-preset-wrap">
@@ -316,17 +316,17 @@ function renderPresetBoxHtml(rightHtml = '', footerHtml = '') {
             <button class="custom-preset-del" data-del-preset="${escapeHtml(cp.id)}" title="Remove preset">×</button>
           </span>
         `).join('')}
-        <div style="display:inline-flex;gap:5px;align-items:center;margin-left:auto;">
-          <input type="text" id="custom-preset-name" placeholder="Custom preset name..." style="padding:5px 9px;font-size:0.8rem;width:155px;" />
-          <button class="btn" id="btn-save-preset" style="padding:6px 10px;font-size:0.8rem;">Save Custom Preset</button>
+        <div class="custom-preset-save">
+          <input type="text" id="custom-preset-name" placeholder="Custom preset name..." />
+          <button class="btn" id="btn-save-preset" style="padding:6px 10px;font-size:0.8rem;white-space:nowrap;">Save Custom Preset</button>
         </div>
       </div>
       <div class="cond-grid">
         ${Object.entries(CONDITIONS).map(([k, c]) => {
           const active = selectedConditions.has(k);
-          return `<label class="cond-chip ${active ? 'active' : ''}">
+          return `<label class="cond-chip ${active ? 'active' : ''}" title="${escapeHtml(c.desc)}">
             <input type="checkbox" class="cond-chk" value="${k}" ${active ? 'checked' : ''} />
-            <div><strong>${c.label}</strong><div class="meta">${c.desc}</div></div>
+            <div><strong>${c.label}</strong><div class="meta cond-desc">${c.desc}</div></div>
           </label>`;
         }).join('')}
       </div>

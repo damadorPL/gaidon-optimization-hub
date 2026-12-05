@@ -50,6 +50,27 @@ function scoreStatTag(statStr, conds, stance = buildStance) {
     if (/BERSERKER_XP|ELEMENTALIST_XP|PIONEER_XP|DRUID_XP/.test(statStr)) s += 20;
     if (/KILL_COUNT_BONUS|WAVE_INSTANT_KILL|ENEMY_DENSITY_BONUS|^ATTACK_SPEED(\(|$)/.test(statStr)) s += 10;
   }
+  if (conds.has('pet_cards')) {
+    if (/PET_CARD_QUANTITY|PET_CARD_CHANCE|PET_CARD_BONUS_LEVELS|DOUBLE_PET_LEVELUP_CHANCE/.test(statStr)) s += 20;
+    if (/CORRUPTED_PET_STAT_BONUS/.test(statStr)) s += 14;
+  }
+  if (conds.has('relic_drops')) {
+    if (/CELESTIUM_ITEM_DROPPED_FLOOR_BONUS/.test(statStr)) s += 22;
+    if (/TRIAL_MARKS/.test(statStr)) s += 18;
+    if (/DIVINITY_ATTACK|DIVINITY_ATK_SPD/.test(statStr)) s += 10;
+  }
+  if (conds.has('incursion')) {
+    if (/INCURSION_POINT_BONUS|INCURSION_TITAN_STREAK_REDUCE/.test(statStr)) s += 20;
+    if (/BOSS_DAMAGE|BOSS_TOKEN_BONUS/.test(statStr)) s += 14;
+  }
+  if (conds.has('gem_dust')) {
+    if (/GEM_DUST_BONUS_CHANCE|GEM_DUST_BONUS_AMOUNT/.test(statStr)) s += 20;
+    if (/RESOURCE_DROP_QUANTITY|RESOURCE_DROP_CHANCE|LOOTBOX_DROP_CHANCE/.test(statStr)) s += 16;
+  }
+  if (conds.has('kill_speed')) {
+    if (/KILL_COUNT_BONUS|WAVE_INSTANT_KILL|SLAY_CHANCE|SPLASH_DAMAGE|ENEMY_DENSITY_BONUS/.test(statStr)) s += 18;
+    if (/^ATTACK_SPEED(\(|$)/.test(statStr)) s += 14;
+  }
   if (conds.has('festival_tokens')) {
     if (/FESTIVAL_TOKEN/.test(statStr)) s += 20;
     if (/DOUBLE_EVENT_TOKEN_CHANCE/.test(statStr)) s += 18;
