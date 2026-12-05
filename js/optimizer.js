@@ -107,7 +107,7 @@ function scoreTopPets(conds) {
       const info = col?.[p.id];
       const unowned = Boolean(col && !info);
       let sc = p.tags.reduce((sum, t) => sum + scoreStatTag(t, conds), 0) + (p.id === '86' ? 3 : 0);
-      if (upgradeMode === 'current' && info) sc += (info.rarity || 0) * 1.5 + (info.level || 0) * 0.01;
+      if (upgradeMode === 'current' && info) sc += (info.rarity || 0) * 0.25 + (info.level || 0) * 0.005;
       return { ...p, _unowned: unowned, _info: info, sc };
     })
     .sort((a, b) => (b.sc - a.sc) || (Number(currentPetSet.has(b.id)) - Number(currentPetSet.has(a.id))))
@@ -148,39 +148,54 @@ function computeMultiConditionRows(conds) {
   const netStatDelta = {};
   const bucketCounts = {};
   const bucketDelta = {};
+  const statSystemSources = {};
   const addBucket = (map, stat, tier, delta) => {
     if (!map[stat]) map[stat] = {};
     map[stat][tier] = (map[stat][tier] || 0) + delta;
   };
-  const countStat = (tag, forcedTier) => {
+  const countStat = (tag, forcedTier, systemName, itemLabel) => {
     const k = baseStatName(tag);
+    const tier = forcedTier || extractBucketTier(tag);
     overallStatCounts[k] = (overallStatCounts[k] || 0) + 1;
-    addBucket(bucketCounts, k, forcedTier || extractBucketTier(tag), 1);
+    addBucket(bucketCounts, k, tier, 1);
+    if (systemName) {
+      if (!statSystemSources[k]) statSystemSources[k] = {};
+      if (!statSystemSources[k][systemName]) statSystemSources[k][systemName] = {};
+      if (!statSystemSources[k][systemName][tier]) statSystemSources[k][systemName][tier] = [];
+      statSystemSources[k][systemName][tier].push(itemLabel || systemName);
+    }
   };
   for (const e of S.current_loadout.essences_empowered) {
-    (S.owned_inventory.essences.find(x => x.id === e.essence_id)?.stats || []).forEach(countStat);
+    (S.owned_inventory.essences.find(x => x.id === e.essence_id)?.stats || []).forEach(t => countStat(t, null, 'Essences', e.name));
   }
   for (const g of S.current_loadout.gems_equipped) {
-    (S.owned_inventory.gems.find(x => x.gem_id === g.gem_id)?.stats || []).forEach(countStat);
+    (S.owned_inventory.gems.find(x => x.gem_id === g.gem_id)?.stats || []).forEach(t => countStat(t, null, 'Gems', g.name));
   }
   for (const p of S.current_loadout.pets_active) {
-    (PET_POOL.find(x => x.id === p.id)?.tags || []).forEach(countStat);
+    (PET_POOL.find(x => x.id === p.id)?.tags || []).forEach(t => countStat(t, null, 'Pets', p.name));
   }
   for (const h of S.current_loadout.heroes_active) {
-    (HERO_POOL.find(x => x.id === h.id)?.tags || []).forEach(countStat);
+    (HERO_POOL.find(x => x.id === h.id)?.tags || []).forEach(t => countStat(t, null, 'Heroes', h.name));
   }
   for (const r of S.current_loadout.relics_equipped) {
-    [...(r.base_stats || []), ...(r.affix_stats || []), ...(r.suffix_stats || [])].forEach(countStat);
+    const rLabel = fmtRelic(r);
+    [...(r.base_stats || []), ...(r.affix_stats || []), ...(r.suffix_stats || [])].forEach(t => countStat(t, null, 'Relics', rLabel));
   }
   const boonStatKeys = { '01':['DIVINITY_ATTACK'], '02':['DIVINITY_HP'], '03':['DIVINITY_CRIT'], '04':['DIVINITY_CRIT_DMG'], '05':['DIVINITY_DMG_REDUCTION'], '06':['FAVOUR_XP_BONUS'], '07':['FAVOUR_XP_BONUS'], '08':['FAVOUR_XP_BONUS'], '09':['FAVOUR_XP_BONUS'], '10':['FAVOUR_XP_BONUS'], '11':['CELESTIUM_ITEM_DROPPED_FLOOR_BONUS'] };
   for (const [bId, info] of Object.entries(S.trials_boons?.boons || {})) {
-    if ((info?.level || 0) > 0 && boonStatKeys[bId]) boonStatKeys[bId].forEach(countStat);
+    if ((info?.level || 0) > 0 && boonStatKeys[bId]) {
+      const bName = `${T.boons?.[bId]?.name || `Boon ${bId}`} (Lv.${info.level}${info.empowered ? ' Emp' : ''})`;
+      boonStatKeys[bId].forEach(t => countStat(t, null, 'Trials Boons', bName));
+    }
   }
   for (const [dId, disc] of Object.entries(S.apotheosis?.disciplines || {})) {
     const tDisc = T.apotheosis?.[dId];
     for (const [sId, sk] of Object.entries(disc.skills || {})) {
       const stId = tDisc?.skills?.[sId]?.stat;
-      if ((sk?.level || 0) > 0 && stId !== undefined) countStat(T.stat_names?.[stId] || String(stId), 'Apotheosis');
+      if ((sk?.level || 0) > 0 && stId !== undefined) {
+        const skName = `${tDisc?.name || `Disc ${dId}`}: ${tDisc?.skills?.[sId]?.name || `Skill ${sId}`} (Lv.${sk.level})`;
+        countStat(T.stat_names?.[stId] || String(stId), 'Apotheosis', 'Apotheosis', skName);
+      }
     }
   }
 
@@ -312,7 +327,7 @@ function computeMultiConditionRows(conds) {
       const info = hCol?.[h.id];
       const unowned = Boolean(hCol && !info);
       let sc = h.tags.reduce((sum, t) => sum + scoreStatTag(t, conds), 0) + (['03','04','14','11','06'].includes(h.id) ? 3 : 0);
-      if (upgradeMode === 'current' && info) sc += (info.rarity || 0) * 2;
+      if (upgradeMode === 'current' && info) sc += (info.rarity || 0) * 0.25;
       return { ...h, _unowned: unowned, _info: info, sc };
     })
     .sort((a, b) => (b.sc - a.sc) || (Number(currentHeroSet.has(b.id)) - Number(currentHeroSet.has(a.id))));
@@ -705,7 +720,7 @@ function computeMultiConditionRows(conds) {
     })()
   });
 
-  rows.statSummary = { overallStatCounts, netStatDelta, bucketCounts, bucketDelta };
+  rows.statSummary = { overallStatCounts, netStatDelta, bucketCounts, bucketDelta, statSystemSources };
   const petUpgrades = top14Pets
     .filter(p => p._unowned || (p._info && (p._info.rarity < 5 || p._info.level < 200 || p._info.corruption < 650)))
     .map(p => ({

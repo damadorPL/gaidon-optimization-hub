@@ -294,6 +294,59 @@ input[type="text"], input[type="number"], select {
 details.char-panel-details[open] .char-panel-chevron { transform: rotate(90deg); }
 details.char-panel-details[open] .char-panel-summary { margin-bottom: 10px; }
 
+.char-info-card { margin-bottom: 16px; }
+.char-info-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px;
+}
+.char-info-box {
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+}
+.char-info-label {
+  font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; margin-bottom: 4px;
+}
+.char-info-val { font-size: 1rem; font-weight: 700; color: var(--text); }
+.char-formula-bar {
+  background: rgba(56,189,248,0.07); border: 1px solid rgba(56,189,248,0.25); border-radius: 8px;
+  padding: 8px 12px; font-size: 0.78rem; color: var(--muted);
+}
+.char-formula-bar strong { color: var(--accent-2); }
+.char-expand-btn {
+  background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+  border-radius: 6px; padding: 2px 7px; font-size: 0.72rem; cursor: pointer; margin-right: 6px;
+  transition: all 0.12s ease;
+}
+.char-expand-btn:hover, .char-expand-btn.active {
+  color: var(--accent-2); border-color: var(--accent-2); background: rgba(56,189,248,0.1);
+}
+.char-breakdown-row td {
+  background: rgba(11, 14, 20, 0.65); padding: 12px 14px; border-bottom: 1px solid var(--border);
+}
+.char-breakdown-box {
+  border-left: 3px solid var(--accent-2); padding-left: 12px; display: flex; flex-direction: column; gap: 10px;
+}
+.char-bucket-calc-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px;
+}
+.char-bucket-cell {
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px;
+}
+.char-bucket-cell label {
+  display: flex; justify-content: space-between; font-size: 0.71rem; color: var(--muted); font-weight: 600; margin-bottom: 4px;
+}
+.char-bucket-cell input {
+  width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+  border-radius: 5px; padding: 3px 6px; font-size: 0.78rem; font-variant-numeric: tabular-nums;
+}
+.char-calc-steps {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.78rem;
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+}
+.char-sys-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+.char-sys-table th, .char-sys-table td {
+  padding: 5px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top;
+}
+.char-sys-table th { color: var(--muted); font-weight: 600; }
+
 .preset-bar {
   display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center;
 }
