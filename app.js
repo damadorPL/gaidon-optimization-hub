@@ -1063,18 +1063,26 @@ function renderReadinessPanel(conds) {
   const readyCraftCount = (S.crafting_status?.craftable_gems || []).filter(g => !g.owned && g.can_craft_now).length;
   const missingCraftCount = (S.crafting_status?.craftable_gems || []).filter(g => !g.owned).length;
 
+  const hasCombatCond = conds.has('hero_dps') || conds.has('doomed_spire') || conds.has('boss_dmg') || conds.has('divinity_dps') || conds.has('floor_2400');
   const dpsGain = computeProjectedDpsGain(conds);
-  const multStr = dpsGain.isOptimal
-    ? '1.0× (Optimal)'
-    : `~${dpsGain.mult >= 100 ? Math.round(dpsGain.mult).toLocaleString() : dpsGain.mult.toFixed(1)}×`;
+  const multStr = !hasCombatCond
+    ? (dpsGain.isOptimal ? 'Optimal' : `${dpsGain.factors.length} Swap(s)`)
+    : (dpsGain.isOptimal
+      ? '1.0× (Optimal)'
+      : `~${dpsGain.mult >= 100 ? Math.round(dpsGain.mult).toLocaleString() : dpsGain.mult.toFixed(1)}×`);
+  const dpsBannerTitle = hasCombatCond
+    ? 'Projected Combat DPS Gain (8-Bucket Formula • attribute.gdc)'
+    : 'Selected Farming / Progression Preset Status';
   const dpsBannerHtml = `
     <div class="dps-banner ${dpsGain.isOptimal ? '' : 'pending'}">
       <div>
-        <div class="step-num" style="margin-bottom:4px;">Projected DPS Multiplier Gain (8-Bucket Formula • attribute.gdc)</div>
+        <div class="step-num" style="margin-bottom:4px;">${dpsBannerTitle}</div>
         <div style="font-size:0.84rem;color:var(--text);">
           ${dpsGain.isOptimal
-            ? 'All proposed Attack/Crit Essences &amp; Pets for your selected conditions are already active.'
-            : `Estimated multiplicative Attack × Crit boost from proposed Essence &amp; Pet swaps:`}
+            ? 'All proposed Essences &amp; Pets for your selected conditions are already active.'
+            : (hasCombatCond
+              ? 'Estimated multiplicative Attack × Crit boost from proposed Essence &amp; Pet swaps:'
+              : 'Proposed Essence &amp; Pet swaps to maximize your selected farming/progression goals:')}
         </div>
         ${dpsGain.factors.length
           ? `<div class="chip-list" style="margin-top:6px;">${dpsGain.factors.map(f => `<span class="chip chip-add">${escapeHtml(f)}</span>`).join('')}</div>`

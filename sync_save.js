@@ -302,7 +302,7 @@ if (process.argv.includes('--serve')) {
     fs.createReadStream(filePath).pipe(res);
   });
   server.listen(PORT, '127.0.0.1', () => {
-    console.log(`Gaiadon DPS Hub running at http://127.0.0.1:${PORT}/`);
+    console.log(`Gaiadon Optimization Hub running at http://127.0.0.1:${PORT}/`);
     console.log('Click "Reload Live Save" in the UI anytime to pull latest savedata.bin!');
   });
 } else {
