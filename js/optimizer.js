@@ -702,7 +702,27 @@ function computeMultiConditionRows(conds) {
   });
 
   rows.statSummary = { overallStatCounts, netStatDelta, bucketCounts, bucketDelta };
-  rows.upgradeSummary = { upgradePriorities, upgradePriorityStrings, perRelicRolls, totalRollFrags, ownedFrags, possibleTier, possibleFloor, hiCleared };
+  const petUpgrades = top14Pets
+    .filter(p => p._unowned || (p._info && (p._info.rarity < 5 || p._info.level < 200 || p._info.corruption < 650)))
+    .map(p => ({
+      id: p.id, name: p.name, unowned: !!p._unowned,
+      rarity: p._info?.rarity ?? 0, level: p._info?.level ?? 0, corruption: p._info?.corruption ?? 0,
+      active: currentPetSet.has(p.id)
+    }));
+  const heroUpgrades = top8Heroes
+    .filter(h => h._unowned || (h._info && (h._info.rarity < 5 || h._info.corruption < 650)))
+    .map(h => ({
+      id: h.id, name: h.name, unowned: !!h._unowned,
+      rarity: h._info?.rarity ?? 0, corruption: h._info?.corruption ?? 0,
+      active: currentHeroSet.has(h.id)
+    }));
+  const gemUpgrades = top12Gems
+    .filter(g => g._craftable || (g.level || 0) < 100 || (g.rarity || 0) < 6)
+    .map(g => ({
+      gem_id: g.gem_id, name: g.name, craftable: !!g._craftable, can_craft_now: !!g.can_craft_now,
+      level: g.level || 0, rarity: g.rarity || 0, equipped: currentGemSet.has(g.gem_id)
+    }));
+  rows.upgradeSummary = { upgradePriorities, upgradePriorityStrings, perRelicRolls, totalRollFrags, ownedFrags, possibleTier, possibleFloor, hiCleared, petUpgrades, heroUpgrades, gemUpgrades };
   return rows;
 }
 

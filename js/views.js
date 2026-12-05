@@ -1020,13 +1020,59 @@ function renderUpgrades() {
   const upg = rows.upgradeSummary || {};
   const list = upg.upgradePriorities || [];
   const rolls = upg.perRelicRolls || [];
+  const petUpg = upg.petUpgrades || [];
+  const heroUpg = upg.heroUpgrades || [];
+  const gemUpg = upg.gemUpgrades || [];
   const ownedFrags = upg.ownedFrags || 0;
   const craftable = (S.crafting_status?.craftable_gems || []).filter(g => !g.owned);
+
+  const allPetsCol = Object.values(S.owned_inventory?.pets_collected || {});
+  const petsNeedCorr = allPetsCol.filter(p => (p.corruption || 0) < 650).length;
+  const petsNeedLvl = allPetsCol.filter(p => (p.level || 0) < 200 || (p.rarity || 0) < 5).length;
+  const allHeroesCol = Object.values(S.owned_inventory?.heroes_collected || {});
+  const heroesNeedCorr = allHeroesCol.filter(h => (h.corruption || 0) < 650).length;
+
+  const { bucketCounts = {}, bucketDelta = {} } = rows.statSummary || {};
+  const BUCKET_META = [
+    ['Primary', 'Base stats: Relics, Heroes, Trials Boons, Achievements'],
+    ['Bonus', 'Additive %: Essences, Pets, Medallions, Equipment'],
+    ['Multiplier', 'Direct ×: Multiplier Essences (Aegaryn, Valhalla), Pets'],
+    ['Mastery', 'Mastery %: Khael\'dar Fury, Legacy Gems, Pet Overcaps'],
+    ['Apotheosis', `Apotheosis Trees (Paragon ${S.apotheosis?.paragon_level || 0} • ${S.apotheosis?.unspent_points || 0} unspent)`],
+    ['Gemcraft', 'Gemcraft %: Myrralin Power, Pets 157/164/167/168, Gem Levels'],
+    ['Taverncraft', 'Taverncraft %: Tavern / Hero & Mastery synergies'],
+    ['Soulcraft', 'Soulcraft %: Relic Affixes/Suffixes & Soulcraft Gems']
+  ];
+  const bucketRowsHtml = BUCKET_META.map(([tier, desc]) => {
+    let cur = 0, delta = 0;
+    for (const sMap of Object.values(bucketCounts)) cur += sMap[tier] || 0;
+    for (const dMap of Object.values(bucketDelta)) delta += dMap[tier] || 0;
+    const next = Math.max(0, cur + delta);
+    const cls = delta > 0 ? 'chip-add' : (delta < 0 ? 'chip-drop' : 'chip-muted');
+    return `<tr>
+      <td><strong>${tier}</strong></td>
+      <td>${cur}</td>
+      <td><span class="chip ${cls}">${cur} → ${next} (${delta > 0 ? '+' : ''}${delta})</span></td>
+      <td class="meta">${desc}</td>
+    </tr>`;
+  }).join('');
 
   document.getElementById('app-content').innerHTML = `
     ${renderPresetBoxHtml(
       `<div class="meta">Owned Relic Fragments: <strong style="color:var(--accent);">${ownedFrags.toLocaleString()}</strong> • Floor Gate: <strong>Best F${(upg.hiCleared || 0).toLocaleString()}</strong> → Max <strong>T${upg.possibleTier || 14} / F${(upg.possibleFloor || 2400).toLocaleString()}</strong></div>`
     )}
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <h2 style="margin:0;">8-Bucket Upgrade Coverage <span class="count">attribute.gd</span></h2>
+        <span class="meta">Total active sources &amp; projected changes across all 8 multiplicative buckets</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Bucket</th><th>Current Sources</th><th>Projected (Preset + Mode)</th><th>Upgrade Levers</th></tr></thead>
+          <tbody>${bucketRowsHtml}</tbody>
+        </table>
+      </div>
+    </div>
     <div class="card" style="margin-bottom:16px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <h2 style="margin:0;">Relic Upgrade Progress <span class="count">${list.length} Top-12 relic(s)</span></h2>
@@ -1056,6 +1102,63 @@ function renderUpgrades() {
           </table>
         </div>` : '<p class="meta">All Top 12 Relics are maxed for the selected Projection mode.</p>'}
     </div>
+    <div class="grid" style="margin-bottom:16px;">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h2 style="margin:0;">Pets Leveling &amp; Corruption <span class="count">${petUpg.length} in Top 14</span></h2>
+          <span class="meta">${allPetsCol.length ? `${petsNeedLvl} &lt;T5/Lvl200 • ${petsNeedCorr} &lt;Corr 650` : 'Reload Live Save for full pet data'}</span>
+        </div>
+        ${petUpg.length ? `
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Pet</th><th>Status</th><th>Needed Upgrades</th></tr></thead>
+              <tbody>
+                ${petUpg.map(p => {
+                  const needs = [];
+                  if (p.unowned) needs.push('Unlock Pet');
+                  else {
+                    if (p.rarity < 5) needs.push(`Tier T${p.rarity}→T5`);
+                    if (p.level < 200) needs.push(`Lvl ${p.level}→200`);
+                    if (p.corruption < 650) needs.push(`Corr ${p.corruption}→650`);
+                  }
+                  return `<tr>
+                    <td><strong>${escapeHtml(p.name)}</strong></td>
+                    <td><span class="badge ${p.active ? 'keep' : 'equip'}">${p.active ? 'ACTIVE' : (p.unowned ? 'UNOWNED' : 'BAG')}</span></td>
+                    <td><div class="chip-list">${needs.map(n => `<span class="chip chip-add">${n}</span>`).join('')}</div></td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>` : '<p class="meta">All Top 14 Pets are at T5 • Lvl 200 • Corruption 650.</p>'}
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h2 style="margin:0;">Heroes Rarity &amp; Corruption <span class="count">${heroUpg.length} in Top 8</span></h2>
+          <span class="meta">${allHeroesCol.length ? `${heroesNeedCorr}/${allHeroesCol.length} &lt;Corr 650` : 'Reload Live Save for full hero data'}</span>
+        </div>
+        ${heroUpg.length ? `
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Hero</th><th>Status</th><th>Needed Upgrades</th></tr></thead>
+              <tbody>
+                ${heroUpg.map(h => {
+                  const needs = [];
+                  if (h.unowned) needs.push('Unlock Hero');
+                  else {
+                    if (h.rarity < 5) needs.push(`Rarity R${h.rarity}→R5`);
+                    if (h.corruption < 650) needs.push(`Corr ${h.corruption}→650`);
+                  }
+                  return `<tr>
+                    <td><strong>${escapeHtml(h.name)}</strong></td>
+                    <td><span class="badge ${h.active ? 'keep' : 'equip'}">${h.active ? 'ACTIVE' : (h.unowned ? 'UNOWNED' : 'BAG')}</span></td>
+                    <td><div class="chip-list">${needs.map(n => `<span class="chip chip-add">${n}</span>`).join('')}</div></td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>` : '<p class="meta">All Top 8 Heroes are maxed at R5 • Corruption 650.</p>'}
+      </div>
+    </div>
     <div class="grid">
       <div class="card">
         <h2>Proposed Relic Affix/Suffix Rolls <span class="count">${(upg.totalRollFrags || 0).toLocaleString()} frags</span></h2>
@@ -1064,10 +1167,13 @@ function renderUpgrades() {
           : '<p class="meta">All Top 12 Relics already have optimal legal Affixes &amp; Suffixes.</p>'}
       </div>
       <div class="card">
-        <h2>Unowned Craftable Gems <span class="count">${craftable.length} missing</span></h2>
+        <h2>Gems Leveling &amp; Crafting <span class="count">${gemUpg.length} Top-12 • ${craftable.length} unowned</span></h2>
+        ${gemUpg.length
+          ? `<div class="chip-list" style="margin-bottom:8px;">${gemUpg.map(g => `<span class="chip ${g.craftable && !g.can_craft_now ? 'chip-muted' : 'chip-add'}">${escapeHtml(g.name)} (${g.craftable ? (g.can_craft_now ? 'CRAFT READY' : 'NEED PREREQ') : `Lvl ${g.level} R${g.rarity}`})</span>`).join('')}</div>`
+          : '<p class="meta">All Top 12 Gems are owned and leveled.</p>'}
         ${craftable.length
-          ? `<div class="chip-list">${craftable.map(g => `<span class="chip ${g.can_craft_now ? 'chip-add' : 'chip-muted'}">${escapeHtml(g.name)} (${g.can_craft_now ? 'READY' : 'NEED PREREQ'})</span>`).join('')}</div>`
-          : '<p class="meta">All craftable gems are already owned.</p>'}
+          ? `<div class="sub-header"><span class="badge bucket">All Unowned Craftable (${craftable.length})</span></div><div class="chip-list">${craftable.map(g => `<span class="chip ${g.can_craft_now ? 'chip-add' : 'chip-muted'}">${escapeHtml(g.name)} (${g.can_craft_now ? 'READY' : 'NEED PREREQ'})</span>`).join('')}</div>`
+          : ''}
       </div>
     </div>
   `;
