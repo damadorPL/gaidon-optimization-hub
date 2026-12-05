@@ -297,19 +297,19 @@ function renderPresetBoxHtml(rightHtml = '', footerHtml = '') {
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <div class="step-num" style="margin:0;">Quick Presets • Or Mix Any Conditions Below</div>
         <div class="stance-toggle">
-          <span class="meta" style="padding:0 6px;font-size:0.75rem;">Mode:</span>
-          <button class="stance-btn ${buildStance === 'survivability' ? 'active' : ''}" data-stance="survivability">Survivability</button>
-          <button class="stance-btn ${buildStance === 'balanced' ? 'active' : ''}" data-stance="balanced">Balanced</button>
-          <button class="stance-btn ${buildStance === 'glass_cannon' ? 'active' : ''}" data-stance="glass_cannon">Glass Cannon</button>
+          <span class="meta" style="padding:0 6px;font-size:0.75rem;" title="Controls how stat scoring &amp; Trials Boons balance survivability vs pure DPS">Mode:</span>
+          <button class="stance-btn ${buildStance === 'survivability' ? 'active' : ''}" data-stance="survivability" title="Prioritizes HP, Damage Reduction, Lifesteal, and Empowered Divine Vitality (02) / Celestial Armor (05) to tank higher floors &amp; Doomed Spire">Survivability</button>
+          <button class="stance-btn ${buildStance === 'balanced' ? 'active' : ''}" data-stance="balanced" title="Splits stat weights &amp; Trials Boons between Divinity DPS (01/04) and survivability (02/05)">Balanced</button>
+          <button class="stance-btn ${buildStance === 'glass_cannon' ? 'active' : ''}" data-stance="glass_cannon" title="Maximizes pure Attack, Crit, and Divinity DPS (01/03/04), penalizing defensive stats">Glass Cannon</button>
         </div>
-        <label class="preset-pill ${weeklyEventActive ? 'active' : ''}" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;" title="Toggle 2× Weekly Event (Mothership Buffs: 2× Festival Tokens & 2× Favour XP)">
+        <label class="preset-pill ${weeklyEventActive ? 'active' : ''}" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;" title="Simulates server-pushed Weekly Event / Mothership Buffs: 2× Favour XP (Buff 04) and 2× Festival Tokens (Buff 02)">
           <input type="checkbox" id="chk-weekly-event" ${weeklyEventActive ? 'checked' : ''} />
           <span>Weekly Event (2×)</span>
         </label>
         ${rightHtml}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center;">
-        ${QUICK_PRESETS.map(pr => `<button class="preset-pill preset-btn ${matchesConds(pr.conds) ? 'active' : ''}" data-preset="${pr.id}">${pr.label}</button>`).join('')}
+        ${QUICK_PRESETS.map(pr => `<button class="preset-pill preset-btn ${matchesConds(pr.conds) ? 'active' : ''}" data-preset="${pr.id}" title="Conditions: ${escapeHtml(pr.conds.map(k => CONDITIONS[k]?.label || k).join(' + '))}">${pr.label}</button>`).join('')}
         ${customPresets.map(cp => `
           <span class="custom-preset-wrap">
             <button class="preset-pill preset-btn custom-preset-btn ${matchesConds(cp.conds) && (!cp.stance || cp.stance === buildStance) ? 'active' : ''}" data-custom-preset="${escapeHtml(cp.id)}">${escapeHtml(cp.label)}</button>
@@ -430,14 +430,14 @@ function renderSheet() {
       <table id="opt-table">
         <thead>
           <tr>
-            <th>Done</th>
+            <th title="Mark step as applied locally (saved in browser)">Done</th>
             <th>Step</th>
             <th>System</th>
             <th>Status</th>
-            <th>Current Save</th>
-            <th>Remove / Unequip</th>
-            <th>Proposed Change (Equip / Upgrade)</th>
-            <th>Impact</th>
+            <th title="Currently equipped/active items in your live save">Current Save</th>
+            <th title="Items to swap out for the selected preset">Remove / Unequip</th>
+            <th title="Recommended replacements, relic rolls, and Trials Boons">Proposed Change (Equip / Upgrade)</th>
+            <th title="Summary of stat gains, losses, and floor/XP impact">Impact</th>
           </tr>
         </thead>
         <tbody>
@@ -770,11 +770,11 @@ function renderCharacter() {
             <thead>
               <tr>
                 <th>Stat</th>
-                <th>In-Game Baseline</th>
+                <th title="Editable baseline from your in-game Character panel (saved locally; Reset Baselines reloads live save)">In-Game Baseline</th>
                 <th title="Active source counts per multiplicative bucket (Essences, Gems, Relics, Apotheosis, Pets, Heroes, Boons)">8-Bucket Sources (Active → Next)</th>
-                <th>Preset Sources (Cur → Next)</th>
-                <th>Projected Value</th>
-                <th>Overflow / Multi-Tier</th>
+                <th title="Total active sources across all 8 buckets and projected multiplier for the selected preset">Preset Sources (Cur → Next)</th>
+                <th title="Estimated in-game stat value after applying the selected preset swaps">Projected Value</th>
+                <th title="Excess above stat cap, Multi-Crit tiers (&gt;100% Crit Rate), or Weekly Event 2× bonus">Overflow / Multi-Tier</th>
               </tr>
             </thead>
             <tbody>

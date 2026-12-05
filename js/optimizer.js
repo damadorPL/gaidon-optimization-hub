@@ -521,7 +521,7 @@ function computeMultiConditionRows(conds) {
           return `<span class="chip ${cls}" style="width:fit-content;"><strong>${lbl}</strong> F${bp.fl.toLocaleString()} — ${bp.xpPerSec.toFixed(0)} XP/s (${bp.kps.toFixed(2)} KPS • ${bp.baseXp} base XP • ${bp.survLabel} • ${pctStr})</span>`;
         });
         return `<div style="margin-bottom:10px;">
-          <div class="sub-header"><span class="badge keep">Optimal Farm Floor: ${best.fl.toLocaleString()}</span> <span class="meta">${best.xpPerSec.toFixed(0)} XP/s (${best.kps.toFixed(2)} KPS • ${best.baseXp} base XP/kill • +${opt.favourBonusPct}% Favour • ${best.survLabel})</span></div>
+          <div class="sub-header"><span class="badge keep" title="Maximizes Base Favour XP × Boon Multiplier × KPS across survivable 50-floor breakpoints (Divinity Atk Spd cap 8.0/s + 0.8s wave-spawn delay)">Optimal Farm Floor: ${best.fl.toLocaleString()}</span> <span class="meta">${best.xpPerSec.toFixed(0)} XP/s (${best.kps.toFixed(2)} KPS • ${best.baseXp} base XP/kill • +${opt.favourBonusPct}% Favour • ${best.survLabel})</span></div>
           <div style="display:flex;flex-direction:column;gap:5px;">${bpChips.join('')}</div>
         </div>`;
       })() : '') +
