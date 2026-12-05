@@ -278,7 +278,7 @@ function bindPresetBoxEvents(onUpdate) {
   document.querySelectorAll('.preset-btn[data-preset]').forEach(btn => {
     btn.addEventListener('click', () => {
       const pr = QUICK_PRESETS.find(x => x.id === btn.dataset.preset);
-      if (pr) { selectedConditions = new Set(pr.conds); onUpdate(); }
+      if (pr) { selectedConditions = new Set(pr.conds); saveSelectedConditions(); onUpdate(); }
     });
   });
   document.querySelectorAll('.custom-preset-btn').forEach(btn => {
@@ -287,6 +287,7 @@ function bindPresetBoxEvents(onUpdate) {
       const valid = Array.isArray(cp?.conds) ? cp.conds.filter(k => CONDITIONS[k]) : [];
       if (cp && valid.length) {
         selectedConditions = new Set(valid);
+        saveSelectedConditions();
         if (['survivability', 'balanced', 'glass_cannon'].includes(cp.stance)) {
           buildStance = cp.stance;
           localStorage.setItem('gaiadon_stance', buildStance);
@@ -328,6 +329,7 @@ function bindPresetBoxEvents(onUpdate) {
       if (e.target.checked) selectedConditions.add(e.target.value);
       else if (selectedConditions.size > 1) selectedConditions.delete(e.target.value);
       else e.target.checked = true;
+      saveSelectedConditions();
       onUpdate();
     });
   });
@@ -742,7 +744,7 @@ function renderCharacter() {
     ${renderPresetBoxHtml(
       `<div style="display:flex;gap:8px;align-items:center;">
         <span class="meta">Projected DPS Gain: <strong style="color:var(--accent);">${dpsGain.isOptimal ? '1.0× (Optimal)' : `~${dpsGain.mult >= 100 ? Math.round(dpsGain.mult).toLocaleString() : dpsGain.mult.toFixed(1)}×`}</strong></span>
-        <button class="btn btn-secondary" id="btn-reset-char-stats" style="padding:5px 10px;font-size:0.78rem;">Reset to Screenshot</button>
+        <button class="btn btn-secondary" id="btn-reset-char-stats" title="Restore default in-game baseline stats" style="padding:5px 10px;font-size:0.78rem;">Reset Baselines</button>
       </div>`
     )}
     <div class="grid">
@@ -776,8 +778,17 @@ function renderCharacter() {
       renderCharacter();
     });
   });
-  document.getElementById('btn-reset-char-stats').addEventListener('click', () => {
+  document.getElementById('btn-reset-char-stats').addEventListener('click', async () => {
     localStorage.removeItem('gaiadon_char_stats');
+    try {
+      const res = await fetch('/api/reload');
+      const data = await res.json();
+      if (data?.ok && data.summary) {
+        S = data.summary;
+        recomputeSets();
+        initHeader();
+      }
+    } catch {}
     renderCharacter();
   });
 }

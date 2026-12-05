@@ -382,17 +382,19 @@ function computeMultiConditionRows(conds) {
     (upgradePriorities.length ? ` || Upgrade Priority: ${upgradePriorities.join(' | ')}` : '');
   const relicGained = top12Relics.filter(r => !currentRelicSet.has(r.instance_id)).flatMap(r => [...r.base_stats, ...r.affix_stats, ...r.suffix_stats]);
   const relicLost = S.current_loadout.relics_equipped.filter(r => !wantRelic.has(r.instance_id)).flatMap(r => [...r.base_stats, ...r.affix_stats, ...r.suffix_stats]);
-  const postRelicCounts = { ...overallStatCounts };
-  for (const t of relicGained) { const k = baseStatName(t); postRelicCounts[k] = (postRelicCounts[k] || 0) + 1; }
-  for (const t of relicLost) { const k = baseStatName(t); postRelicCounts[k] = Math.max(0, (postRelicCounts[k] || 0) - 1); }
+  const relicSwapDeltaHtml = addRelic.length ? buildStatDeltaHtml(relicGained, relicLost) : '';
+  const postAllSourcesCounts = { ...overallStatCounts };
+  for (const [k, v] of Object.entries(netStatDelta)) {
+    postAllSourcesCounts[k] = Math.max(0, (postAllSourcesCounts[k] || 0) + v);
+  }
   const relicEquipHtml = renderChips(addRelic, 'chip-add') +
-    (addRelic.length ? buildStatDeltaHtml(relicGained, relicLost) : '') +
+    relicSwapDeltaHtml +
     `<div>
       <div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Affixes</span></div>
       <div class="chip-list">${topAffixes.map(a => `<span class="chip chip-add"><strong>${a.name}</strong> <span class="meta">${a.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div></div>
       <div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Suffixes</span></div>
       <div class="chip-list">${topSuffixes.map(s => `<span class="chip chip-add"><strong>${s.name}</strong> <span class="meta">${s.stats.map(formatStat).join(', ')}</span></span>`).join('')}</div></div>
-      ${perRelicRolls.length ? `<div class="sub-section"><div class="sub-header"><span class="badge equip">Proposed Relic Rolls (${totalRollFrags.toLocaleString()} frags • Owned: ${ownedFrags.toLocaleString()})</span></div><div class="chip-list">${perRelicRolls.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div>${buildStatDeltaHtml(rollGained, rollLost, 'Stat Changes After Affix/Suffix Rolls (% to Overall)', postRelicCounts)}</div>` : ''}
+      ${perRelicRolls.length ? `<div class="sub-section"><div class="sub-header"><span class="badge equip">Proposed Relic Rolls (${totalRollFrags.toLocaleString()} frags • Owned: ${ownedFrags.toLocaleString()})</span></div><div class="chip-list">${perRelicRolls.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div>${buildStatDeltaHtml(rollGained, rollLost, 'Stat Changes After Affix/Suffix Rolls (% to Overall)', postAllSourcesCounts)}</div>` : ''}
       ${upgradePriorities.length ? `<div class="sub-section"><div class="sub-header"><span class="badge keep">Upgrade Priority (Owned: ${ownedFrags.toLocaleString()} frags)</span></div><div class="chip-list">${upgradePriorities.map(x => `<span class="chip chip-add">${x}</span>`).join('')}</div></div>` : ''}
     </div>`;
 

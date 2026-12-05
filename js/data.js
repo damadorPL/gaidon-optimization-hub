@@ -310,7 +310,17 @@ const HERO_POOL = [
   { id: '17', name: 'Overclocked Titan', tags: ['ATTACK_SPEED'] }
 ];
 
-let selectedConditions = new Set(['hero_dps', 'doomed_spire', 'boss_dmg']);
+let selectedConditions = (() => {
+  try {
+    const raw = JSON.parse(localStorage.getItem('gaiadon_conditions') || 'null');
+    const valid = Array.isArray(raw) ? raw.filter(k => CONDITIONS[k]) : [];
+    if (valid.length) return new Set(valid);
+  } catch {}
+  return new Set(['hero_dps', 'doomed_spire', 'boss_dmg']);
+})();
+function saveSelectedConditions() {
+  localStorage.setItem('gaiadon_conditions', JSON.stringify([...selectedConditions]));
+}
 const savedStance = localStorage.getItem('gaiadon_stance');
 let buildStance = ['survivability', 'balanced', 'glass_cannon'].includes(savedStance) ? savedStance : 'survivability';
 
