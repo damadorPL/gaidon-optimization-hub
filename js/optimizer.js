@@ -83,7 +83,16 @@ function scoreStatTag(statStr, conds, stance = buildStance) {
 }
 
 function scoreTopEssences(conds) {
-  return S.owned_inventory.essences.map(e => {
+  const ownedIds = new Set(S.owned_inventory.essences.map(e => e.id));
+  const extra = upgradeMode === 'max_potential'
+    ? Object.entries(T.essences || {}).filter(([id]) => !ownedIds.has(id)).map(([id, e]) => ({
+        id,
+        name: e.name || `Essence ${id}`,
+        stats: (e.stats || []).map(st => T.stat_names?.[st] || String(st)),
+        _unowned: true
+      }))
+    : [];
+  return [...S.owned_inventory.essences, ...extra].map(e => {
     let sc = e.stats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
     if ((conds.has('hero_dps') || conds.has('doomed_spire') || conds.has('boss_dmg')) && ['25','07','02'].includes(e.id)) sc += 4;
     return { ...e, sc };
@@ -111,7 +120,7 @@ function computeMultiConditionRows(conds) {
   if (conds.size === 0) conds = new Set(['hero_dps']);
   const rows = [];
   const fmtList = arr => arr.length ? arr.join(', ') : 'None';
-  const keyTag = [...conds].sort().join('+') + ':' + buildStance;
+  const keyTag = [...conds].sort().join('+') + ':' + buildStance + (upgradeMode !== 'current' ? ':' + upgradeMode : '');
 
   const BUCKET_TIER_MAP = {
     t6: 'Primary', BASE: 'Primary',
@@ -194,7 +203,7 @@ function computeMultiConditionRows(conds) {
   const wantEss = new Set(top9Ess.map(e => e.id));
   const curEssArr = S.current_loadout.essences_empowered.map(e => e.name);
   const dropEss = S.current_loadout.essences_empowered.filter(e => !wantEss.has(e.essence_id)).map(e => e.name);
-  const addEss = top9Ess.filter(e => !currentEssSet.has(e.id)).map(e => `${e.name} (${e.stats.map(formatStat).join(', ')})`);
+  const addEss = top9Ess.filter(e => !currentEssSet.has(e.id)).map(e => `${e.name}${e._unowned ? ' [UNOWNED]' : ''} (${e.stats.map(formatStat).join(', ')})`);
   const essGained = top9Ess.filter(e => !currentEssSet.has(e.id)).flatMap(e => e.stats);
   const essLost = S.current_loadout.essences_empowered.filter(e => !wantEss.has(e.essence_id))
     .flatMap(e => (S.owned_inventory.essences.find(x => x.id === e.essence_id)?.stats || []));
@@ -208,8 +217,14 @@ function computeMultiConditionRows(conds) {
     impact: addEss.length === 0 ? 'Already Optimal — all 9 best Essences active' : `${addEss.length} swap(s): ${summarizeTagDelta(essGained, essLost)} — Helps: multiplies separate Attack/Crit/All-Ele buckets`
   });
 
-  // Step 2: Score owned Gems -> top 12 + highlight craftable gems for optimal
-  const gemScored = S.owned_inventory.gems.map(g => {
+  // Step 2: Score owned Gems (plus craftable gems in reachable / max_potential) -> top 12
+  const craftableUnowned = upgradeMode === 'current'
+    ? []
+    : (S.crafting_status?.craftable_gems || [])
+        .filter(g => !g.owned && (upgradeMode === 'max_potential' || g.can_craft_now))
+        .map(g => ({ ...g, _craftable: true }));
+  const gemPool = [...S.owned_inventory.gems, ...craftableUnowned];
+  const gemScored = gemPool.map(g => {
     let sc = g.stats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
     if (['21','22','23','24','25'].includes(g.gem_id)) sc += conds.has('corruption') ? 22 : 8;
     if (['42','43'].includes(g.gem_id)) sc += conds.has('xp_farm') ? 20 : 7;
@@ -221,7 +236,12 @@ function computeMultiConditionRows(conds) {
   const wantGem = new Set(top12Gems.map(g => g.gem_id));
   const curGemArr = S.current_loadout.gems_equipped.map(g => g.name);
   const dropGem = S.current_loadout.gems_equipped.filter(g => !wantGem.has(g.gem_id)).map(g => g.name);
-  const addGem = top12Gems.filter(g => !currentGemSet.has(g.gem_id)).map(g => `${g.name} (${g.stats.map(formatStat).join(', ')})`);
+  const addGem = top12Gems.filter(g => !currentGemSet.has(g.gem_id)).map(g => {
+    const tag = g._craftable
+      ? (g.can_craft_now ? ' [CRAFT READY]' : ' [CRAFT LOCKED]')
+      : (upgradeMode !== 'current' && ((g.level || 0) < 100 || (g.rarity || 0) < 6) ? ` [Lvl ${g.level || 1} R${g.rarity || 0}→Max]` : '');
+    return `${g.name}${tag} (${g.stats.map(formatStat).join(', ')})`;
+  });
 
   const optimalCraftTargets = (S.crafting_status?.craftable_gems || []).filter(g =>
     !g.owned && (
@@ -296,11 +316,68 @@ function computeMultiConditionRows(conds) {
     impact: addHero.length === 0 ? 'Already Optimal — all 8 best Heroes active' : `${addHero.length} swap(s): ${summarizeTagDelta(heroGained, heroLost)} — Helps: swaps XP/Loom heroes for Attack Speed & raw Attack`
   });
 
-  // Step 5: Score all owned Relics -> top 12 (unique relic_id) + BiS Affixes/Suffixes for selected conditions
-  const relicScored = S.owned_inventory.relics.map(r => {
-    const allStats = [...r.base_stats, ...r.affix_stats, ...r.suffix_stats];
-    let sc = allStats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
-    sc += (r.rarity || 0) * 6 + (r.tier || 0) * 2 + (r.floor || 0) * 0.003;
+  // Step 5: Score Relics (current, reachable floor-gated, or max_potential T14/R6/F2400) -> top 12
+  const RELIC_TIER_DROP_FLOOR = { 1:1, 2:25, 3:75, 4:150, 5:250, 6:350, 7:500, 8:700, 9:900, 10:1100, 11:1300, 12:1500, 13:1800, 14:2200 };
+  const getTierFromFloor = fl => {
+    let t = 1;
+    for (let i = 1; i <= 14; i++) if (fl >= RELIC_TIER_DROP_FLOOR[i]) t = i;
+    return t;
+  };
+  const hiCleared = S.progression?.celestium_tower?.highest_cleared_floor || 0;
+  const hiTier = getTierFromFloor(hiCleared);
+  const possibleTier = Math.min(14, hiTier + 1);
+  const possibleFloor = hiTier >= 14 ? 2400 : (RELIC_TIER_DROP_FLOOR[hiTier + 1] || 2400);
+
+  const bestInPool = (poolNames, statMap, tier = 14) => {
+    let best = null;
+    for (const n of (poolNames || [])) {
+      const all = statMap?.[n] || [];
+      const stats = tier >= 5 ? all : all.slice(0, 1);
+      const sc = stats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
+      if (!best || sc > best.sc) best = { raw: n, name: n[0] + n.slice(1).toLowerCase(), stats, sc };
+    }
+    return best;
+  };
+  const ownedRelicIds = new Set(S.owned_inventory.relics.map(r => r.relic_id));
+  const UNOWNED_RELIC_BASE = {
+    '22': ['DIVINITY_ATTACK(MODIFIER)', 'DIVINITY_HP(MODIFIER)', 'DIVINITY_CRIT(BASE)', 'FAVOUR_XP_BONUS(MODIFIER)']
+  };
+  const extraRelics = upgradeMode === 'max_potential'
+    ? Object.keys(T.relic_pools || {}).filter(rid => !ownedRelicIds.has(rid)).map(rid => {
+        const pool = T.relic_pools[rid];
+        const bestAf = bestInPool(pool?.affixes, T.relic_affixes, 14);
+        const bestSf = bestInPool(pool?.suffixes, T.relic_suffixes, 14);
+        return {
+          instance_id: `unowned_${rid}`,
+          relic_id: rid,
+          rarity: 6,
+          tier: 14,
+          floor: 2400,
+          affix: bestAf?.raw || 'NONE',
+          suffix: bestSf?.raw || 'NONE',
+          base_stats: UNOWNED_RELIC_BASE[rid] || [],
+          affix_stats: bestAf?.stats || [],
+          suffix_stats: bestSf?.stats || [],
+          _unowned: true
+        };
+      })
+    : [];
+  const relicScored = [...S.owned_inventory.relics, ...extraRelics].map(r => {
+    const pool = T.relic_pools?.[r.relic_id];
+    let sc;
+    if (upgradeMode !== 'current' && pool) {
+      const projT = upgradeMode === 'max_potential' ? 14 : Math.max(r.tier || 0, possibleTier);
+      const projF = upgradeMode === 'max_potential' ? 2400 : Math.max(r.floor || 0, possibleFloor);
+      const bestAf = bestInPool(pool.affixes, T.relic_affixes, projT);
+      const bestSf = bestInPool(pool.suffixes, T.relic_suffixes, projT);
+      const maxStats = [...r.base_stats, ...(bestAf?.stats || r.affix_stats), ...(bestSf?.stats || r.suffix_stats)];
+      sc = maxStats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
+      sc += 6 * 6 + projT * 2 + projF * 0.003;
+    } else {
+      const allStats = [...r.base_stats, ...r.affix_stats, ...r.suffix_stats];
+      sc = allStats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
+      sc += (r.rarity || 0) * 6 + (r.tier || 0) * 2 + (r.floor || 0) * 0.003;
+    }
     return { ...r, sc };
   }).sort((a, b) => (b.sc - a.sc) || (Number(currentRelicSet.has(b.instance_id)) - Number(currentRelicSet.has(a.instance_id))));
   const seenRelicIds = new Set();
@@ -313,7 +390,12 @@ function computeMultiConditionRows(conds) {
   }
   const wantRelic = new Set(top12Relics.map(r => r.instance_id));
   const dropRelic = S.current_loadout.relics_equipped.filter(r => !wantRelic.has(r.instance_id)).map(fmtRelic);
-  const addRelic = top12Relics.filter(r => !currentRelicSet.has(r.instance_id)).map(fmtRelic);
+  const addRelic = top12Relics.filter(r => !currentRelicSet.has(r.instance_id)).map(r => {
+    if (!r._unowned) return fmtRelic(r);
+    const afName = r.affix && r.affix !== 'NONE' ? r.affix[0] + r.affix.slice(1).toLowerCase() : 'None';
+    const sfName = r.suffix && r.suffix !== 'NONE' ? r.suffix[0] + r.suffix.slice(1).toLowerCase() : 'None';
+    return `${RELIC_NAMES[r.relic_id] || 'Relic ' + r.relic_id} [UNOWNED • T14/F2400 • Affix: ${afName}, Suffix: ${sfName}]`;
+  });
 
   const scoreModPool = pool => Object.entries(pool || {})
     .filter(([name]) => !/^\d+$/.test(name))
@@ -329,16 +411,6 @@ function computeMultiConditionRows(conds) {
   const topSuffixes = scoreModPool(T.relic_suffixes);
   const bisAffixStr = topAffixes.map(a => `${a.name} (${a.stats.map(formatStat).join(', ')})`).join(' | ');
   const bisSuffixStr = topSuffixes.map(s => `${s.name} (${s.stats.map(formatStat).join(', ')})`).join(' | ');
-  const bestInPool = (poolNames, statMap, tier = 14) => {
-    let best = null;
-    for (const n of (poolNames || [])) {
-      const all = statMap?.[n] || [];
-      const stats = tier >= 5 ? all : all.slice(0, 1);
-      const sc = stats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
-      if (!best || sc > best.sc) best = { raw: n, name: n[0] + n.slice(1).toLowerCase(), stats, sc };
-    }
-    return best;
-  };
   const perRelicRolls = [];
   const rollGained = [], rollLost = [];
   let totalRollFrags = 0;
@@ -346,10 +418,11 @@ function computeMultiConditionRows(conds) {
     const pool = T.relic_pools?.[r.relic_id];
     if (!pool) continue;
     const baseName = RELIC_NAMES[r.relic_id] || `Relic ${r.relic_id}`;
+    const effTier = upgradeMode === 'max_potential' ? 14 : (upgradeMode === 'reachable' ? Math.max(r.tier || 0, possibleTier) : r.tier);
     const curAfSc = (r.affix_stats || []).reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
     const curSfSc = (r.suffix_stats || []).reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
-    const bestAf = bestInPool(pool.affixes, T.relic_affixes, r.tier);
-    const bestSf = bestInPool(pool.suffixes, T.relic_suffixes, r.tier);
+    const bestAf = bestInPool(pool.affixes, T.relic_affixes, effTier);
+    const bestSf = bestInPool(pool.suffixes, T.relic_suffixes, effTier);
     const changes = [];
     if (bestAf && bestAf.sc > curAfSc && bestAf.raw !== r.affix) {
       changes.push(`Affix: ${r.affix === 'NONE' ? 'None' : r.affix[0] + r.affix.slice(1).toLowerCase()} → ${bestAf.name} (20k)`);
@@ -380,21 +453,27 @@ function computeMultiConditionRows(conds) {
   };
   const ownedFrags = S.progression?.relic_fragments || 0;
 
+  const targetTierCap = upgradeMode === 'max_potential' ? 14 : possibleTier;
+  const targetFloorCap = upgradeMode === 'max_potential' ? 2400 : possibleFloor;
   const upgradePriorities = top12Relics
-    .filter(r => r.rarity < 6 || r.tier < 14 || r.floor < 2400)
+    .filter(r => !r._unowned && (r.rarity < 6 || r.tier < 14 || r.floor < 2400))
     .map(r => {
       const needs = [];
       let fragCost = 0;
       if (r.rarity < 6) needs.push(`Rarity R${r.rarity}→R6 (Kills)`);
-      if (r.tier < 14) {
-        const tc = tierCostRange(r.tier, 14);
+      if (r.tier < targetTierCap) {
+        const tc = tierCostRange(r.tier, targetTierCap);
         fragCost += tc;
-        needs.push(`Tier T${r.tier}→T14 (${tc.toLocaleString()} frags)`);
+        needs.push(`Tier T${r.tier}→T${targetTierCap} (${tc.toLocaleString()} frags)`);
+      } else if (r.tier < 14) {
+        needs.push(`Tier T${r.tier}/T14 [LOCKED: Clear F${RELIC_TIER_DROP_FLOOR[r.tier] || 2200}]`);
       }
-      if (r.floor < 2400) {
-        const fc = floorCostRange(r.floor, 2400);
+      if (r.floor < targetFloorCap) {
+        const fc = floorCostRange(r.floor, targetFloorCap);
         fragCost += fc;
-        needs.push(`Floor ${r.floor}→2400 (${fc.toLocaleString()} frags)`);
+        needs.push(`Floor ${r.floor}→${targetFloorCap} (${fc.toLocaleString()} frags)`);
+      } else if (r.floor < 2400) {
+        needs.push(`Floor ${r.floor}/2400 [LOCKED: Clear F${possibleFloor}]`);
       }
       if (fragCost > 0) needs.push(`Total: ${fragCost.toLocaleString()} frags`);
       const roiScore = r.sc + (r.rarity || 0) * 2 + (14 - r.tier) * 2;

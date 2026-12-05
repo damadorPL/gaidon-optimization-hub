@@ -404,6 +404,14 @@ function saveWeeklyEvent(val) {
   weeklyEventActive = Boolean(val);
   localStorage.setItem('gaiadon_weekly_event', weeklyEventActive ? '1' : '0');
 }
+const savedUpgradeMode = localStorage.getItem('gaiadon_upgrade_mode');
+let upgradeMode = ['current', 'reachable', 'max_potential'].includes(savedUpgradeMode)
+  ? savedUpgradeMode
+  : (localStorage.getItem('gaiadon_project_upgraded') === '1' ? 'max_potential' : 'current');
+function saveUpgradeMode(val) {
+  upgradeMode = ['current', 'reachable', 'max_potential'].includes(val) ? val : 'current';
+  localStorage.setItem('gaiadon_upgrade_mode', upgradeMode);
+}
 
 function renderChips(items, cls = 'chip-muted') {
   const arr = Array.isArray(items) ? items : String(items).split(', ').filter(Boolean);
