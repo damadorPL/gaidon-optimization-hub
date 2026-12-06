@@ -54,8 +54,29 @@ function renderCharacter() {
     ['157','164','167'].filter(id => currentPetSet.has(id) && !wantPet.has(id)).length;
   if (netMastPets !== 0) bucketMult.attack *= Math.pow(1.3, netMastPets);
 
+  const tb = S.trials_boons || {};
+  const curBoonMap = Object.fromEntries(Object.entries(tb.boons || {}).map(([k, v]) => [k, v?.level || 0]));
+  const curEmpSet = new Set(tb.empowered || []);
+  const curCelSim = createCelestiumFloorEvaluator(curBoonMap, curEmpSet, liveCurseBugMode);
+  const celBase = curCelSim.base;
+  const zStats = curCelSim.targetStats;
+  const zBoonVal = (id, per) => (curBoonMap[id] || 0) * per * (curEmpSet.has(id) ? celBase.empStr : 1);
+  const liveCelDefaults = {
+    div_atk: fmtInGameVal(celBase.divAtkBase * (1 + (celBase.divAtkMod + zBoonVal('01', 10)) / 100), true),
+    div_atk_spd: fmtInGameVal(celBase.divAtkSpdBase, true),
+    div_crit: fmtInGameVal(celBase.divCritBase * (1 + zBoonVal('03', 2) / 100), true),
+    div_crit_dmg: fmtInGameVal(celBase.divCritDmgBase * (1 + zBoonVal('04', 10) / 100), true),
+    div_hp: fmtInGameVal(celBase.divHpBase * (1 + (celBase.divHpMod + zBoonVal('02', 10)) / 100) * zStats.drOvercapHpMult, true),
+    div_dr: fmtInGameVal(zStats.drUncapped, true),
+    div_lifesteal: fmtInGameVal(celBase.divRegenRaw, true),
+    favour_xp: fmtInGameVal(zStats.favourTotalPct, true),
+    emp_boon_str: `${celBase.empStr.toFixed(1)}`,
+    emp_boon_xp: fmtInGameVal(celBase.empBoonXpPct || 0, true),
+    emp_essence: `${celBase.empEssMult.toFixed(2)}`
+  };
+
   const calcStatRow = item => {
-    const baseStr = savedRaw[item.key] ?? item.def;
+    const baseStr = savedRaw[item.key] ?? (liveCelDefaults[item.key] ?? item.def);
     const baseVal = parseInGameVal(baseStr);
     let curSrc = 0, netSrc = 0;
     for (const sk of item.statKeys) {
@@ -337,7 +358,8 @@ function renderCharacter() {
         <div class="char-info-box">
           <div class="char-info-label">World &amp; Celestium</div>
           <div class="char-info-val">WT ${prog.world_tier || 0} • ${escapeHtml(MAP_NAMES[prog.map_id] || `Map ${prog.map_id || '?'}`)}</div>
-          <div class="meta">Divinity Lv.${prog.divinity_01?.level || 0}/${({ 0: 100, 1: 200, 2: 300, 3: 400, 4: 500, 5: 600, 6: 800, 7: 1000, 8: 1200 })[prog.divinity_01?.rank ?? 0] || 600} (Rank ${prog.divinity_01?.rank || 0}/5) • Floor ${(prog.celestium_tower?.current_floor || 0).toLocaleString()}/2,400 (Best ${(prog.celestium_tower?.highest_cleared_floor || 0).toLocaleString()}, Favour ${prog.celestium_tower?.favour_level || 0}/40)</div>
+          <div class="meta">Divinity Lv.${prog.divinity_01?.level || 0}/${({ 0: 100, 1: 200, 2: 300, 3: 400, 4: 500, 5: 600, 6: 800, 7: 1000, 8: 1200 })[prog.divinity_01?.rank ?? 0] || 600} (Rank ${prog.divinity_01?.rank || 0}/8) • Floor ${(prog.celestium_tower?.current_floor || 0).toLocaleString()}/2,400 (Best ${(prog.celestium_tower?.highest_cleared_floor || 0).toLocaleString()}, Favour ${prog.celestium_tower?.favour_level || 0}/40)</div>
+          <div class="meta">Empower Boon Lv.${tb.empower?.level || 0}/50 (${celBase.empStr.toFixed(1)}×) • Relic Frags ${(prog.relic_fragments || 0).toLocaleString()} • Vestiges ${celBase.vestigeMult.toFixed(2)}× • Emp. Ess ${S.current_loadout?.essences_empowered?.length || 0}/9 (${celBase.empEssMult.toFixed(2)}×)</div>
         </div>
       </div>
       <div class="char-formula-bar">
@@ -364,7 +386,7 @@ function renderCharacter() {
       ${renderSection('defense', 'Defense', CHARACTER_BASELINE_DEFAULT.defense)}
     </div>
     <div style="margin-top:16px;">
-      ${renderSection('celestium', 'Celestium', CHARACTER_BASELINE_DEFAULT.celestium, `Floor ${(S.progression.celestium_tower?.current_floor || 0).toLocaleString()} • Best ${(S.progression.celestium_tower?.highest_cleared_floor || 0).toLocaleString()} • Favour ${S.progression.celestium_tower?.favour_level || 0}/40`)}
+      ${renderSection('celestium', 'Celestium', CHARACTER_BASELINE_DEFAULT.celestium, `Zarethion: HP ${fmtInGameVal(zStats.totHp, false)} (DR ${zStats.drCapped.toFixed(0)}%, Overcap ${zStats.drOvercapHpMult.toFixed(2)}×) • Hit ${fmtInGameVal(zStats.avgHitDmg, false)} • Crit ${zStats.totCrit.toFixed(1)}% / ${fmtInGameVal(zStats.totCritDmg, true)} • ${zStats.totAtkSpd.toFixed(2)}/s • Regen ${zStats.divRegenPct}%/s`)}
     </div>
     <div style="margin-top:16px;">
       ${renderSection('utility', 'Utility & Progression', CHARACTER_BASELINE_DEFAULT.utility)}

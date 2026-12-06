@@ -8,7 +8,7 @@ function renderSheet() {
   const pendingCount = changeRows.length - appliedCount;
   const pct = changeRows.length ? Math.round((appliedCount / changeRows.length) * 100) : 100;
 
-  let html = renderReadinessPanel(selectedConditions) + renderPresetBoxHtml(
+  let html = renderPresetBoxHtml(
     `<div style="font-size:0.84rem;color:var(--text);">Pending swaps: <strong style="color:var(--accent);">${pendingCount}</strong> (${appliedCount}/${changeRows.length} applied) • Save: <code>${S.generated_at.slice(0,19)}</code></div>`,
     `<div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>`
   ) + `
