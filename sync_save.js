@@ -143,16 +143,28 @@ function buildSummary(d, tables, prevSummary) {
       ascension_lvl: d.ascension_lvl,
       transcendence_lvl: d.transcendence_lvl,
       apotheosis_lvl: d.apotheosis_lvl,
+      transcendence_sacrifice: d.ascension?.sacrifice?.transcendence?.level || 0,
       map_id: d.location.last_map_id,
       world_tier: d.location.world_tier,
       fame_level: d.fame.level,
       relic_fragments: d.inventory?.['260'] ? Math.round(toBig(d.inventory['260'].amt)) : 0,
       divinity_01: d.celestium.divinities['01'],
+      vestiges: d.mausoleum?.vestiges || {},
       celestium_tower: {
         current_floor: d.celestium.towers?.['01']?.current_floor || 0,
+        highest_floor: d.celestium.towers?.['01']?.highest_floor || 0,
         highest_cleared_floor: d.celestium.towers?.['01']?.highest_cleared_floor || 0,
+        is_farming: Boolean(d.celestium.towers?.['01']?.is_farming),
         favour_level: d.celestium.towers?.['01']?.favour?.level || 0,
-        kpm: d.celestium.towers?.['01']?.kpm?.current?.kpm || 0
+        favour_stats: Object.fromEntries(
+          Object.entries(d.celestium.towers?.['01']?.favour?.stats || {}).map(([stId, types]) => [
+            stId,
+            Object.fromEntries(Object.entries(types || {}).map(([tId, val]) => [tId, toBig(val)]))
+          ])
+        ),
+        kpm: d.celestium.towers?.['01']?.kpm?.current?.kpm || 0,
+        kpm_floor: d.celestium.towers?.['01']?.kpm?.current?.floor ?? -1,
+        kpm_prev: d.celestium.towers?.['01']?.kpm?.prev || { floor: -1, kpm: 0 }
       },
       onslaught_tiers: Object.entries(d.world_events?.onslaught || {}).map(([id, o]) => ({ id, rank: o.rank || 0, tier: o.tier || 0 })),
       festival_active_potion: d.festival?.active_potion || {}
@@ -191,6 +203,7 @@ function buildSummary(d, tables, prevSummary) {
           const sf = r.suffix >= 0 ? SUFFIX_NAMES[r.suffix] : 'NONE';
           return {
             slot, instance_id: rid, relic_id: r.relic_id, tier: r.tier, rarity: r.rarity, floor: r.floor,
+            corruption: r.corruption ?? 0,
             affix: af, suffix: sf,
             base_stats: tables.relic_base[r.relic_id] || [],
             affix_stats: tables.relic_affixes[af] || [],
@@ -216,6 +229,7 @@ function buildSummary(d, tables, prevSummary) {
         const sf = r.suffix >= 0 ? SUFFIX_NAMES[r.suffix] : 'NONE';
         return {
           instance_id: id, relic_id: r.relic_id, tier: r.tier, rarity: r.rarity, floor: r.floor,
+          corruption: r.corruption ?? 0,
           equipped: eqRelicIds.has(id),
           affix: af, suffix: sf,
           base_stats: tables.relic_base[r.relic_id] || [],
@@ -229,18 +243,27 @@ function buildSummary(d, tables, prevSummary) {
   };
 }
 
-function syncOnce() {
-  const raw = fs.readFileSync(SAVE_BIN_PATH);
-  const dec = decryptGdec(raw);
-  const d = decodeVariantStream(dec.subarray(4));
+function syncFromData(d, writeRawJson = true) {
   const tables = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'game_tables.json'), 'utf8'));
   const summaryPath = path.join(DATA_DIR, 'savedata_summary.json');
   const prevSummary = fs.existsSync(summaryPath) ? JSON.parse(fs.readFileSync(summaryPath, 'utf8')) : null;
   const summary = buildSummary(d, tables, prevSummary);
-  fs.writeFileSync(path.join(DATA_DIR, 'savedata.json'), JSON.stringify(d, null, 2));
+  if (writeRawJson) fs.writeFileSync(path.join(DATA_DIR, 'savedata.json'), JSON.stringify(d, null, 2));
   fs.writeFileSync(path.join(DATA_DIR, 'savedata_summary.json'), JSON.stringify(summary, null, 2));
   fs.writeFileSync(path.join(DATA_DIR, 'bundle.js'), `window.GAIADON_SUMMARY = ${JSON.stringify(summary)};\nwindow.GAIADON_TABLES = ${JSON.stringify(tables)};\n`);
   return summary;
+}
+
+function syncOnce() {
+  const raw = fs.readFileSync(SAVE_BIN_PATH);
+  const dec = decryptGdec(raw);
+  const d = decodeVariantStream(dec.subarray(4));
+  return syncFromData(d, true);
+}
+
+function syncFromSavedJson() {
+  const d = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'savedata.json'), 'utf8'));
+  return syncFromData(d, false);
 }
 
 if (process.argv.includes('--serve')) {
@@ -318,6 +341,9 @@ if (process.argv.includes('--serve')) {
     console.log(`Gaiadon Optimization Hub running at http://127.0.0.1:${PORT}/`);
     console.log('Click "Reload Live Save" in the UI anytime to pull latest savedata.bin!');
   });
+} else if (process.argv.includes('--from-json')) {
+  const s = syncFromSavedJson();
+  console.log('Rebuilt summary from savedata.json:', s.generated_at, 'Floor:', s.progression.celestium_tower.current_floor, 'Highest:', s.progression.celestium_tower.highest_floor, 'Relic[0] corr:', s.current_loadout.relics_equipped[0]?.corruption);
 } else {
   const s = syncOnce();
   console.log('Synced live save:', s.generated_at, 'Map:', s.progression.map_id, 'Apo unspent:', s.apotheosis.unspent_points);

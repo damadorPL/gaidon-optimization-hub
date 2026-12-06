@@ -1,0 +1,159 @@
+// Optimal Celestium Farm Floor tab view
+
+function renderFarmFloor() {
+  const ct = S.progression.celestium_tower || {};
+  const curFloor = ct.current_floor || 0;
+  const hiFloor = ct.highest_cleared_floor || curFloor;
+  const maxUnlocked = Math.max(ct.highest_floor || 0, Math.min(2400, hiFloor + 1), curFloor || 1);
+  const favLvl = ct.favour_level || 0;
+  const kpm = ct.kpm || 0;
+  const kpmFloor = ct.kpm_floor > 0 ? ct.kpm_floor : curFloor;
+  const empInfo = getEmpoweredBoonStrength();
+  const empStrDesc = empInfo.archonActive
+    ? `${empInfo.total.toFixed(1)}× (1.5 + ${empInfo.empowerBonus.toFixed(1)} Lv.${S.trials_boons?.empower?.level || 0} + ${empInfo.archonBonus} Archon 2-pc)`
+    : `${empInfo.total.toFixed(1)}× (1.5 + ${empInfo.empowerBonus.toFixed(1)} Lv.${S.trials_boons?.empower?.level || 0})`;
+
+  const pureOpt = computeOptimalFarmFloor(new Set(['favour_xp']), buildStance, liveCurseBugMode);
+  const hybridOpt = computeOptimalFarmFloor(new Set(['favour_xp', 'divinity_dps']), buildStance, liveCurseBugMode);
+
+  const renderBpCard = (title, opt, desc) => {
+    const cs = opt.combatStats;
+    const c = cs.curses || { hp: 0, shield: 0, atk: 0, atkSpd: 0 };
+    const curseLine = `Active Curses (${opt.useLiveCurseBug ? 'v0.9.8950 Bug' : 'Intended'}): HP <strong>+${Math.round(c.hp)}%</strong> • Shield <strong>+${Math.round(c.shield)}%</strong> • Atk <strong>+${Math.round(c.atk)}%</strong> • Atk Spd <strong>+${c.atkSpd.toFixed(1)}%</strong>`;
+    const pushNote = opt.bestUncapped && opt.bestUncapped.fl > opt.best.fl
+      ? `<div class="meta" style="margin-top:4px;color:var(--accent);">Higher locked floor viable once unlocked: <strong>F${opt.bestUncapped.fl.toLocaleString()}</strong> (${fmtInGameVal(opt.bestUncapped.xpPerSec, false)} XP/s • ${opt.bestUncapped.survLabel})</div>`
+      : '';
+    return `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0;">${title}</h2>
+          <div class="meta">${desc}</div>
+          <div class="meta">Projected Zarethion: HP <strong>${fmtInGameVal(cs.totHp, false)}</strong> (DR Overcap <strong>${cs.drOvercapHpMult.toFixed(2)}×</strong> • Regen ${cs.divRegenPct}%/s) • Hit Dmg <strong>${fmtInGameVal(cs.avgHitDmg, false)}</strong> • Boon Favour <strong>+${Math.round(opt.boonFavourPct).toLocaleString()}%</strong></div>
+          <div class="meta">${curseLine}</div>
+          ${pushNote}
+        </div>
+        <span class="badge keep" title="Maximizes (1 + floor/50 + expected affix XP) × exact Favour XP multiplier × KPS across survivable unlocked 50-floor breakpoints">Best: Floor ${opt.best.fl.toLocaleString()}</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Floor</th>
+              <th title="1 + floor(Fl/50) + expected enemy affix rarity bonus (Celestium.gd:259-265)">Base XP</th>
+              <th title="Total FAVOUR_XP_BONUS attribute (Relics/Essence 30 BASE × Gem 44/Archon/Boons MODIFIER)">Favour Total</th>
+              <th>KPS (KPM)</th>
+              <th>XP / sec</th>
+              <th>Survivability</th>
+              <th>vs Best</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${opt.breakpoints.map(bp => {
+              const lbl = bp.step === 0 ? 'BEST' : (bp.step > 0 ? `+${bp.step}` : `${bp.step}`);
+              const pctStr = bp.step === 0 ? '0%' : `${bp.pctVsBest >= 0 ? '+' : ''}${bp.pctVsBest.toFixed(1)}%`;
+              const badgeCls = bp.step === 0 ? 'keep' : (!bp.survives || !bp.unlocked ? 'drop' : 'bucket');
+              const lockTag = !bp.unlocked ? ' <span class="badge drop" style="font-size:0.65rem;">LOCKED</span>' : '';
+              return `<tr>
+                <td><span class="badge ${badgeCls}">${lbl}</span></td>
+                <td><strong>F${bp.fl.toLocaleString()}</strong>${lockTag}</td>
+                <td title="Floor: ${bp.floorXp} + Affix avg: +${bp.affixXp.toFixed(2)}">${bp.baseXp.toFixed(1)}</td>
+                <td>+${fmtInGameVal(opt.favourBonusPct, true)}${weeklyEventActive ? ' ×2' : ''}</td>
+                <td>${bp.kps.toFixed(2)} (${Math.round(bp.kps * 60)} KPM)</td>
+                <td><strong style="color:${bp.step === 0 ? 'var(--green)' : (!bp.survives || !bp.unlocked ? 'var(--red)' : 'var(--text)')};">${fmtInGameVal(bp.xpPerSec, false)}</strong></td>
+                <td><span class="chip ${bp.survives ? (bp.survRatio >= 1.25 ? 'chip-add' : 'chip-muted') : 'chip-drop'}">${bp.survLabel}</span></td>
+                <td class="meta">${pctStr}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  };
+
+  const modeRows = ['survivability', 'balanced', 'glass_cannon'].map(st => {
+    const p = computeOptimalFarmFloor(new Set(['favour_xp']), st, liveCurseBugMode);
+    const h = computeOptimalFarmFloor(new Set(['favour_xp', 'divinity_dps']), st, liveCurseBugMode);
+    const label = st === 'survivability' ? 'Survivability' : (st === 'balanced' ? 'Balanced' : 'Glass Cannon');
+    return `<tr>
+      <td><strong>${label}${st === buildStance ? ' ★' : ''}</strong></td>
+      <td><strong>F${p.best.fl.toLocaleString()}</strong> (${fmtInGameVal(p.best.xpPerSec, false)} XP/s • ${p.best.kps.toFixed(2)} KPS • ${p.best.survLabel})</td>
+      <td><strong>F${h.best.fl.toLocaleString()}</strong> (${fmtInGameVal(h.best.xpPerSec, false)} XP/s • ${h.best.kps.toFixed(2)} KPS • ${h.best.survLabel})</td>
+    </tr>`;
+  }).join('');
+
+  const missingDataWarn = !pureOpt.hasFullCelestiumData
+    ? `<div class="alert-banner" style="margin-bottom:14px;border-color:rgba(245,158,11,0.6);"><strong>Sync Update Needed:</strong> Your loaded summary is missing <code>vestiges</code> or relic <code>corruption</code> fields. Restart <code>start_hub.bat</code> and click <strong>Reload Live Save</strong> so exact Divinity HP/Attack/DR Overcap stats populate.</div>`
+    : '';
+
+  document.getElementById('app-content').innerHTML = `
+    ${missingDataWarn}
+    <div class="alert-banner" style="margin-bottom:14px;">
+      <strong>Live Celestium Anchor (First-Principles .gd Model):</strong>
+      Floor <strong>${curFloor.toLocaleString()}</strong> (Best Cleared <strong>${hiFloor.toLocaleString()}</strong> • Max Unlocked <strong>${maxUnlocked.toLocaleString()}</strong>) •
+      <strong>${kpm} KPM</strong>${kpmFloor !== curFloor ? ` (at F${kpmFloor.toLocaleString()})` : ''} •
+      Favour <strong>${favLvl}/40</strong> •
+      Empowered Strength <strong>${empStrDesc}</strong> •
+      Curse Model: <strong>${liveCurseBugMode ? 'Live v0.9.8950 Bug (Celestium.gd:112)' : 'Intended (All Curses Active)'}</strong>.
+    </div>
+    <div class="step-box" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+          <div class="step-num" style="margin:0 4px 0 0;">Farm Floor Controls</div>
+          <div class="stance-toggle">
+            <span class="meta" style="padding:0 6px;font-size:0.75rem;">Mode:</span>
+            <button class="stance-btn ${buildStance === 'survivability' ? 'active' : ''}" data-stance="survivability">Survivability</button>
+            <button class="stance-btn ${buildStance === 'balanced' ? 'active' : ''}" data-stance="balanced">Balanced</button>
+            <button class="stance-btn ${buildStance === 'glass_cannon' ? 'active' : ''}" data-stance="glass_cannon">Glass Cannon</button>
+          </div>
+          <label class="preset-pill ${weeklyEventActive ? 'active' : ''}" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;" title="Simulates Weekly Event Mothership Buff 04 (2× Favour XP)">
+            <input type="checkbox" id="chk-farm-weekly" ${weeklyEventActive ? 'checked' : ''} />
+            <span>Weekly Event (2×)</span>
+          </label>
+          <label class="preset-pill ${liveCurseBugMode ? 'active' : ''}" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;" title="v0.9.8950 EA engine quirk (Celestium.gd:112): enemy_stats.clear() runs inside the boon loop, so only the highest-numbered leveled boon applies its enemy penalty (e.g. Boon 10 wipes 07/08/09; Boon 11 >= 1 wipes all curses). OFF = intended curse penalties.">
+            <input type="checkbox" id="chk-live-curse-bug" ${liveCurseBugMode ? 'checked' : ''} />
+            <span>Live v0.9.8950 Curse Bug</span>
+          </label>
+        </div>
+        <span class="meta">Breakpoints: ±3 around Best unlocked 50-floor step (max F${maxUnlocked.toLocaleString()})</span>
+      </div>
+    </div>
+    <div class="grid">
+      ${renderBpCard('Max Favour XP (Pure)', pureOpt, 'Sacred Devotion + 4 Curses • Maximum Favour XP/sec')}
+      ${renderBpCard('Max Favour XP + Divinity DPS', hybridOpt, 'Sacred Devotion + DR Overcap / Divinity DPS • Higher floor push')}
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <h2 style="margin-top:0;">All Modes Comparison</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mode</th>
+              <th>Max Favour XP (Pure)</th>
+              <th>Max Favour XP + Divinity DPS</th>
+            </tr>
+          </thead>
+          <tbody>${modeRows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  document.querySelectorAll('.stance-btn[data-stance]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      buildStance = btn.dataset.stance;
+      localStorage.setItem('gaiadon_stance', buildStance);
+      renderFarmFloor();
+    });
+  });
+  document.getElementById('chk-farm-weekly').addEventListener('change', e => {
+    saveWeeklyEvent(e.target.checked);
+    renderFarmFloor();
+  });
+  document.getElementById('chk-live-curse-bug').addEventListener('change', e => {
+    saveLiveCurseBugMode(e.target.checked);
+    renderFarmFloor();
+  });
+}
+

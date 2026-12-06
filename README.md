@@ -53,7 +53,9 @@ Every stat in **Gaiadon** is computed across 8 multiplicative buckets:
 ## Project Files
 
 - `index.html`, `styles.css` — Frontend companion dashboard layout and dark theme.
-- `js/data.js`, `js/optimizer.js`, `js/views.js`, `app.js` — Modularized data/constants, optimization & floor-modeling engine, UI views, and app entry point.
+- `js/core/` (`constants.js`, `format.js`, `state.js`) — Static tables, display/formatting helpers, and live/persisted UI state.
+- `js/engine/` (`celestium.js`, `scoring.js`, `optimizer.js`) — First-principles Celestium combat/floor simulator, cap-aware preset & gem-set scorer, and 6-step loadout optimizer.
+- `js/views/` (`shared.js`, `sheet.js`, `upgrades.js`, `character.js`, `farmfloor.js`, `setups.js`, `tools.js`) & `app.js` — Per-tab UI renderers and app router/auto-sync entry point.
 - `sync_save.js` — Live `savedata.bin` (`GDEC` AES-256-CFB) decryptor, summary builder, HTTP server, and SSE watcher.
 - `start_hub.bat` — Windows launcher for `sync_save.js`.
 - `data/game_tables.json` — Decoded in-game tables (stats, heroes, pets, boons, gems, essences, relics & `relic_pools`, apotheosis).

@@ -1,5 +1,4 @@
-let S = window.GAIADON_SUMMARY;
-const T = window.GAIADON_TABLES;
+// Static game constants, display tables, presets, hero/pet pools, and setup guides
 
 const RELIC_NAMES = {
   '01': "Seraph's Remnant", '02': 'Sacrificial Altar', '03': 'Limbo Lantern', '04': 'Cursed Grasp',
@@ -19,33 +18,6 @@ const PET_TIER_COLORS = {
   0: '#f3f3f3', 1: '#dc2626', 2: '#b413ae', 3: '#ff7800', 4: '#e4113e', 5: '#ff0036'
 };
 
-function fmtRarityHtml(name, rarity, isPet = false) {
-  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const map = isPet ? PET_TIER_COLORS : RELIC_RARITY_COLORS;
-  const col = map[rarity ?? 0] || '#ffffff';
-  return `<span style="color:${col};">${esc(name)}</span>`;
-}
-
-function fmtRelic(r) {
-  const base = RELIC_NAMES[r.relic_id] || `Relic ${r.relic_id}`;
-  const af = r.affix && r.affix !== 'NONE' ? `${r.affix[0] + r.affix.slice(1).toLowerCase()} ` : '';
-  const sf = r.suffix && r.suffix !== 'NONE' ? ` of ${r.suffix[0] + r.suffix.slice(1).toLowerCase()}` : '';
-  return `${af}${base}${sf} (T${r.tier} F${r.floor})`;
-}
-
-function fmtRelicHtml(r) {
-  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const base = RELIC_NAMES[r.relic_id] || `Relic ${r.relic_id}`;
-  const af = r.affix && r.affix !== 'NONE' ? `${r.affix[0] + r.affix.slice(1).toLowerCase()}` : '';
-  const sf = r.suffix && r.suffix !== 'NONE' ? `of ${r.suffix[0] + r.suffix.slice(1).toLowerCase()}` : '';
-  const rarCol = RELIC_RARITY_COLORS[r.rarity ?? 0] || '#ffffff';
-  const parts = [];
-  if (af) parts.push(`<span style="color:#d4943c;">${esc(af)}</span>`);
-  parts.push(`<span style="color:${rarCol};">${esc(base)}</span>`);
-  if (sf) parts.push(`<span style="color:#8a7fc8;">${esc(sf)}</span>`);
-  parts.push(`<span class="meta">(T${r.tier} F${r.floor})</span>`);
-  return parts.join(' ');
-}
 
 const MAP_NAMES = {
   '54': 'Gloomspire', '55': 'Cinderfall Keep', '56': 'Blightwood Grove',
@@ -71,7 +43,7 @@ const STAT_DISPLAY = {
   DIVINITY_HP: 'Divinity HP', DIVINITY_CRIT: 'Divinity Crit Rate',
   DIVINITY_CRIT_DMG: 'Divinity Crit Damage', DIVINITY_ATK_SPD: 'Divinity Attack Speed',
   FAVOUR_XP_BONUS: 'Favour XP', TRIAL_MARKS_BONUS: 'Trial Marks',
-  DIVINITY_LIFESTEAL: 'Divinity Lifesteal', DIVINITY_DMG_REDUCTION: 'Divinity Dmg Reduction',
+  DIVINITY_LIFESTEAL: 'Divinity HP Regen.', DIVINITY_DMG_REDUCTION: 'Divinity Dmg Reduction',
   EMPOWERED_BOON_STRENGTH: 'Empowered Boon Strength', ACHIEVEMENT_MASTERY: 'Achievement Mastery',
   EMPOWERED_BOON_XP: 'Empowered Boon XP', DOUBLE_XP_CHANCE: 'Double XP Chance',
   ENEMY_LEVEL_GOLD_BONUS: 'Enemy Level Gold', KEEP_LEVELS_ON_ASCENSION: 'Starting Level',
@@ -120,26 +92,13 @@ const FAME_TITLES = {
   45: 'Infinity Enchanter', 46: 'Divine Chronomancer', 47: 'Ascendant Oracle', 48: 'Cosmic Sovereign',
   49: 'Ethereal Archmage', 50: 'Sovereign of Gaiadon'
 };
-const BUCKET_DISPLAY = { t0: 'Modifier', t1: 'Multiplier', t2: 'Mastery', t3: 'Gemcraft', t4: 'Taverncraft', t5: 'Soulcraft', t6: 'Base', BASE: 'Base', MODIFIER: 'Modifier', MULTIPLIER: 'Multiplier', MASTERY: 'Mastery', GEMCRAFT: 'Gemcraft', TAVERNCRAFT: 'Taverncraft', SOULCRAFT: 'Soulcraft' };
+const BUCKET_DISPLAY = {
+  t0: 'Primary', t1: 'Bonus', t2: 'Multiplier', t3: 'Mastery',
+  t4: 'Apotheosis', t5: 'Gemcraft', t6: 'Taverncraft', t7: 'Soulcraft',
+  BASE: 'Primary', MODIFIER: 'Bonus', MULTIPLIER: 'Multiplier', MASTERY: 'Mastery',
+  APOTHEOSIS: 'Apotheosis', GEMCRAFT: 'Gemcraft', TAVERNCRAFT: 'Taverncraft', SOULCRAFT: 'Soulcraft'
+};
 
-function formatStat(s) {
-  const m = String(s).match(/^([A-Z0-9_]+)(?:\(([^)]+)\))?$/);
-  if (!m) return s;
-  const fallback = m[1].replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
-  const name = STAT_DISPLAY[m[1]] || fallback;
-  const b = m[2] && BUCKET_DISPLAY[m[2]] ? ` (${BUCKET_DISPLAY[m[2]]})` : '';
-  return name + b;
-}
-
-let currentEssSet, currentGemSet, currentPetSet, currentHeroSet, currentRelicSet;
-function recomputeSets() {
-  currentEssSet = new Set(S.current_loadout.essences_empowered.map(e => e.essence_id));
-  currentGemSet = new Set(S.current_loadout.gems_equipped.map(g => g.gem_id));
-  currentPetSet = new Set(S.current_loadout.pets_active.map(p => p.id));
-  currentHeroSet = new Set(S.current_loadout.heroes_active.map(h => h.id));
-  currentRelicSet = new Set(S.current_loadout.relics_equipped.map(r => r.instance_id));
-}
-recomputeSets();
 
 const SETUPS = {
   trials: {
@@ -154,19 +113,19 @@ const SETUPS = {
       { id: '07', name: 'Trial of Enduring Foes (Curse)', lvl: '0 / 15 (Drop!)', emp: false, desc: 'Currently 15/15 (+150% Enemy HP) — turn off for DPS push' }
     ],
     essences: [
-      { id: '27', name: 'Might of Valhalla', note: 'Divinity Attack (Multiplier)' },
-      { id: '28', name: 'Blood of Valhalla', note: 'Divinity HP (Multiplier)' },
-      { id: '29', name: "Eldryn's Protection", note: 'Divinity DR' },
-      { id: '30', name: "Archon's Boon", note: 'Favour XP' },
-      { id: '25', name: 'Myrralin Power', note: 'Attack (Gemcraft)' },
-      { id: '07', name: "Khael'dar Fury", note: 'Attack (Mastery)' },
+      { id: '27', name: 'Might of Valhalla', note: 'Divinity Attack (Bonus)' },
+      { id: '28', name: 'Blood of Valhalla', note: 'Divinity HP (Bonus)' },
+      { id: '29', name: "Eldryn's Protection", note: 'Divinity DR (Primary → HP Mult Overcap)' },
+      { id: '30', name: "Archon's Boon", note: 'Favour XP (Primary)' },
+      { id: '25', name: 'Myrralin Power', note: 'Attack (Mastery)' },
+      { id: '07', name: "Khael'dar Fury", note: 'Attack (Multiplier)' },
       { id: '21', name: 'Vaeralyn Unity', note: 'All Element Damage' },
       { id: '03', name: 'Sharuun Precision', note: 'Crit Rate' },
       { id: '04', name: "Zyrrak's Wrath", note: 'Crit Damage' }
     ],
     gems: [
-      { id: '44', name: "Divinity's Embrace", note: "Archon's Covenant (Divinity Atk + Favour XP)" },
-      { id: '45', name: 'Astral Heart', note: "Archon's Covenant 2-pc (Empowered Boon Strength!)" },
+      { id: '44', name: "Divinity's Embrace", note: "Archon's Covenant (Divinity Atk + Favour XP Bonus)" },
+      { id: '45', name: 'Astral Heart', note: "Archon's Covenant 2-pc (+7 Emp. Boon Strength + Favour XP)" },
       { id: '21', name: 'Wansifu, The Parasite', note: '5-pc Shard of Fallen Beasts' },
       { id: '22', name: "Shikao's Hunger", note: '5-pc Shard of Fallen Beasts' },
       { id: '23', name: "Clytaemestra's Whisper", note: '5-pc Shard of Fallen Beasts' },
@@ -174,53 +133,21 @@ const SETUPS = {
       { id: '25', name: "Fen's Pact", note: '5-pc Shard of Fallen Beasts' },
       { id: '42', name: 'Eternal Chronicle', note: '2-pc Legacy of the eternal (Ach. Mastery)' },
       { id: '43', name: 'Echoes of Glory', note: '2-pc Legacy of the eternal' },
-      { id: '26', name: 'Bloodforce', note: 'Attack + Attack / Level (Soulcraft)' },
-      { id: '28', name: 'Deadeye', note: 'Crit Rate + Crit Damage (Soulcraft)' },
-      { id: '36', name: 'Ironheart', note: 'Attack / Level + HP / Level (Soulcraft)' }
+      { id: '26', name: 'Bloodforce', note: 'Attack + Attack / Level (Gemcraft)' },
+      { id: '28', name: 'Deadeye', note: 'Crit Rate + Crit Damage (Gemcraft)' },
+      { id: '36', name: 'Ironheart', note: 'Attack / Level + HP / Level (Gemcraft)' }
     ],
     relicsNote: 'Keep your current 12 Divinity-focused relics equipped (Forgotten Veil, Thunder Relic, Nature\'s Eye, Fate\'s Gamble, Forbidden Harvest, Seraph\'s Remnant, Limbo Lantern, Infernal Coil, Eternal Coil, Frozen Horn, Avarice Coin, Dominion Crown).',
     pets: ['100','116','132','148','86','99','115','131','147','155','156','157','164','167'],
     heroes: ['03','04','06','11','14','17','10','05']
   },
-  onslaught: {
-    title: 'Endless Onslaught (Single-Target Demon / Titan Bosses)',
-    banner: '<strong>Endless Onslaught:</strong> Single-target Demon / Titan boss fights.',
-    essences: [
-      { id: '25', name: 'Myrralin Power', note: 'Attack — Gemcraft bucket' },
-      { id: '07', name: "Khael'dar Fury", note: 'Attack — Mastery bucket' },
-      { id: '02', name: 'Aegaryn Might', note: 'Attack — Multiplier bucket' },
-      { id: '23', name: 'Torvath Strength', note: 'Attack / Level' },
-      { id: '21', name: 'Vaeralyn Unity', note: 'All Element Damage (4x value)' },
-      { id: '03', name: 'Sharuun Precision', note: 'Crit Rate (multi-crit scaling)' },
-      { id: '04', name: "Zyrrak's Wrath", note: 'Crit Damage' },
-      { id: '09', name: 'Vyrmor Dominance', note: 'Boss Damage (100% active vs Demon/Titan)' },
-      { id: '17', name: 'Fyralis Flame', note: 'Fire Damage (or 20 Shadow)' }
-    ],
-    gems: [
-      { id: '21', name: 'Wansifu, The Parasite', note: '5-pc Shard of Fallen Beasts' },
-      { id: '22', name: "Shikao's Hunger", note: '5-pc Shard of Fallen Beasts' },
-      { id: '23', name: "Clytaemestra's Whisper", note: '5-pc Shard of Fallen Beasts' },
-      { id: '24', name: "Denori's Fury", note: '5-pc Shard of Fallen Beasts' },
-      { id: '25', name: "Fen's Pact", note: '5-pc Shard of Fallen Beasts' },
-      { id: '42', name: 'Eternal Chronicle', note: '2-pc Legacy of the eternal (Ach. Mastery)' },
-      { id: '43', name: 'Echoes of Glory', note: '2-pc Legacy of the eternal' },
-      { id: '27', name: 'Ironwill', note: "Warlord's Legacy (Boss Dmg + HP)" },
-      { id: '30', name: 'Bossbane', note: "Warlord's Legacy (Boss Dmg Soulcraft)" },
-      { id: '26', name: 'Bloodforce', note: 'Attack + Attack / Level (Soulcraft)' },
-      { id: '28', name: 'Deadeye', note: 'Crit Rate + Crit Damage (Soulcraft)' },
-      { id: '37', name: 'Infernal Edge', note: 'All Element Damage (Soulcraft)' }
-    ],
-    relicsNote: 'Use Soulcraft Attack / Crit / Boss Damage relics.',
-    pets: ['100','116','132','148','86','99','115','131','147','155','156','157','164','167'],
-    heroes: ['03','04','06','11','14','17','10','05']
-  },
   bosses: {
     title: 'Doomed Spire (Map 58) & Bosses DPS (Boss Hunt / Titans)',
-    banner: '<strong>Map 58 — Doomed Spire (Lvl 535,000 | Abyssal Tidal Legion / Water Faction | 3 enemies/wave):</strong> Jump from Map 56 (Lvl 335,000) to Doomed Spire requires pure burst DPS. Empower <strong>25 Myrralin Power (Gemcraft)</strong>, <strong>07 Khael\'dar Fury (Mastery)</strong>, <strong>02 Aegaryn Might (Multiplier)</strong>, and <strong>09 Vyrmor Dominance (Boss Dmg)</strong>; swap in your 4 inactive Crit T5 pets (<strong>100, 116, 132, 148</strong>) + <strong>86 Ragnarok</strong>; equip <strong>26 Bloodforce</strong>, <strong>28 Deadeye</strong>, and <strong>37+40 Primal Convergence</strong> (plus craft <strong>27 Ironwill + 30 Bossbane</strong> for 4-pc Warlord\'s Legacy!).',
+    banner: '<strong>Map 58 — Doomed Spire (Lvl 535,000 | Abyssal Tidal Legion / Water Faction | 3 enemies/wave):</strong> Jump from Map 56 (Lvl 335,000) to Doomed Spire requires pure burst DPS. Empower <strong>25 Myrralin Power (Mastery)</strong>, <strong>07 Khael\'dar Fury (Multiplier)</strong>, <strong>02 Aegaryn Might (Bonus)</strong>, and <strong>09 Vyrmor Dominance (Boss Dmg)</strong>; swap in your 4 inactive Crit T5 pets (<strong>100, 116, 132, 148</strong>) + <strong>86 Ragnarok</strong>; equip <strong>26 Bloodforce</strong>, <strong>28 Deadeye</strong>, and <strong>37+40 Primal Convergence</strong> (plus craft <strong>27 Ironwill + 30 Bossbane</strong> for 4-pc Warlord\'s Legacy!).',
     essences: [
-      { id: '25', name: 'Myrralin Power', note: 'Attack — Gemcraft bucket' },
-      { id: '07', name: "Khael'dar Fury", note: 'Attack — Mastery bucket' },
-      { id: '02', name: 'Aegaryn Might', note: 'Attack — Multiplier bucket' },
+      { id: '25', name: 'Myrralin Power', note: 'Attack — Mastery bucket' },
+      { id: '07', name: "Khael'dar Fury", note: 'Attack — Multiplier bucket' },
+      { id: '02', name: 'Aegaryn Might', note: 'Attack — Bonus bucket' },
       { id: '23', name: 'Torvath Strength', note: 'Attack / Level' },
       { id: '21', name: 'Vaeralyn Unity', note: 'All Element Damage (4x value)' },
       { id: '03', name: 'Sharuun Precision', note: 'Crit Rate (multi-crit scaling)' },
@@ -236,11 +163,11 @@ const SETUPS = {
       { id: '25', name: "Fen's Pact", note: '5-pc Shard of Fallen Beasts' },
       { id: '42', name: 'Eternal Chronicle', note: '2-pc Legacy of the eternal (Ach. Mastery)' },
       { id: '43', name: 'Echoes of Glory', note: '2-pc Legacy of the eternal' },
-      { id: '37', name: 'Infernal Edge', note: '2-pc Primal Convergence (All Ele Soulcraft!)' },
+      { id: '37', name: 'Infernal Edge', note: '2-pc Primal Convergence (All Ele Gemcraft!)' },
       { id: '40', name: 'Blackpulse', note: '2-pc Primal Convergence (Shadow + HP/Lvl)' },
-      { id: '26', name: 'Bloodforce', note: 'Attack + Attack / Level (Soulcraft)' },
-      { id: '28', name: 'Deadeye', note: 'Crit Rate + Crit Damage (Soulcraft)' },
-      { id: '36', name: 'Ironheart', note: 'Attack / Level + HP / Level (Soulcraft)' }
+      { id: '26', name: 'Bloodforce', note: 'Attack + Attack / Level (Gemcraft)' },
+      { id: '28', name: 'Deadeye', note: 'Crit Rate + Crit Damage (Gemcraft)' },
+      { id: '36', name: 'Ironheart', note: 'Attack / Level + HP / Level (Gemcraft)' }
     ],
     relicsNote: 'Swap 3 pure-Divinity relics (Towering Seraph\'s Remnant of Disciple [T14 F2400], Empowered Fate\'s Gamble of Eternal [T13 F1623], Towering Avarice Coin of Empowerment [T14 F2400]) for unequipped Soulcraft DPS relics in your bag: Soulbound Fractured Seal of Slaughter [T13 F1350] (Attack), Infernal Crimson Crescent [T13 F1974] (Attack Speed + Boss Dmg), Relentless Celestial Arbiter of Conquest [T13 F2023] (Attack Speed + Attack/Lvl).',
     pets: ['100','116','132','148','86','99','115','131','147','155','156','157','164','167'],
@@ -250,9 +177,9 @@ const SETUPS = {
     title: 'Endless Onslaught (Single-Target Demon / Titan Bosses)',
     banner: '<strong>Endless Onslaught:</strong> Single-target Demon / Titan boss fights.',
     essences: [
-      { id: '25', name: 'Myrralin Power', note: 'Attack — Gemcraft bucket' },
-      { id: '07', name: "Khael'dar Fury", note: 'Attack — Mastery bucket' },
-      { id: '02', name: 'Aegaryn Might', note: 'Attack — Multiplier bucket' },
+      { id: '25', name: 'Myrralin Power', note: 'Attack — Mastery bucket' },
+      { id: '07', name: "Khael'dar Fury", note: 'Attack — Multiplier bucket' },
+      { id: '02', name: 'Aegaryn Might', note: 'Attack — Bonus bucket' },
       { id: '23', name: 'Torvath Strength', note: 'Attack / Level' },
       { id: '21', name: 'Vaeralyn Unity', note: 'All Element Damage (4x value)' },
       { id: '03', name: 'Sharuun Precision', note: 'Crit Rate (multi-crit scaling)' },
@@ -269,10 +196,10 @@ const SETUPS = {
       { id: '42', name: 'Eternal Chronicle', note: '2-pc Legacy of the eternal (Ach. Mastery)' },
       { id: '43', name: 'Echoes of Glory', note: '2-pc Legacy of the eternal' },
       { id: '27', name: 'Ironwill', note: "Warlord's Legacy (Boss Dmg + HP)" },
-      { id: '30', name: 'Bossbane', note: "Warlord's Legacy (Boss Dmg Soulcraft)" },
-      { id: '26', name: 'Bloodforce', note: 'Attack + Attack / Level (Soulcraft)' },
-      { id: '28', name: 'Deadeye', note: 'Crit Rate + Crit Damage (Soulcraft)' },
-      { id: '37', name: 'Infernal Edge', note: 'All Element Damage (Soulcraft)' }
+      { id: '30', name: 'Bossbane', note: "Warlord's Legacy (Boss Dmg Gemcraft)" },
+      { id: '26', name: 'Bloodforce', note: 'Attack + Attack / Level (Gemcraft)' },
+      { id: '28', name: 'Deadeye', note: 'Crit Rate + Crit Damage (Gemcraft)' },
+      { id: '37', name: 'Infernal Edge', note: 'All Element Damage (Gemcraft)' }
     ],
     relicsNote: 'Use Soulcraft Attack / Crit / Boss Damage relics.',
     pets: ['100','116','132','148','86','99','115','131','147','155','156','157','164','167'],
@@ -282,9 +209,9 @@ const SETUPS = {
     title: 'Campaign / Wave Farming DPS (Map 56, WT 69)',
     banner: '<strong>Wave Farming Optimization:</strong> Same multiplicative Attack/Crit/All-Ele core as Bosses, swapping Boss Damage essence for a second Elemental Damage essence (or keeping XP heroes <strong>02 Mystia / 08 Ser Galahad</strong> if leveling). All Apotheosis disciplines are already <strong>maxed</strong> at Paragon 15.',
     essences: [
-      { id: '25', name: 'Myrralin Power', note: 'Attack — Gemcraft bucket' },
-      { id: '07', name: "Khael'dar Fury", note: 'Attack — Mastery bucket' },
-      { id: '02', name: 'Aegaryn Might', note: 'Attack — Multiplier bucket' },
+      { id: '25', name: 'Myrralin Power', note: 'Attack — Mastery bucket' },
+      { id: '07', name: "Khael'dar Fury", note: 'Attack — Multiplier bucket' },
+      { id: '02', name: 'Aegaryn Might', note: 'Attack — Bonus bucket' },
       { id: '23', name: 'Torvath Strength', note: 'Attack / Level' },
       { id: '21', name: 'Vaeralyn Unity', note: 'All Element Damage' },
       { id: '03', name: 'Sharuun Precision', note: 'Crit Rate' },
@@ -324,42 +251,12 @@ const PET_NOTES = {
   '147': 'Inkstorm Enforcer — Attack + All Ele Dmg x2 + Water Dmg',
   '155': 'Malakar — Fire/Shadow/Water Mult + All Ele Mult',
   '156': 'Eldertide Sentinel — Nature/Water/Fire Mult',
-  '157': 'Sir Denori of Doom — Attack Gemcraft + All Ele Mastery',
-  '164': 'Cindralis — Fire Dmg Gemcraft + Attack Gemcraft',
-  '167': 'Thrynn — Nature Dmg Gemcraft + Attack Gemcraft + Boss Dmg',
-  '168': 'Dragoonus — Crit Rate Gemcraft + Atk Spd Mult (skip if AtkSpd >= 11)'
+  '157': 'Sir Denori of Doom — Attack Mastery + All Ele Multiplier',
+  '164': 'Cindralis — Fire Dmg Mastery + Attack Mastery',
+  '167': 'Thrynn — Nature Dmg Mastery + Attack Mastery + Boss Dmg',
+  '168': 'Dragoonus — Crit Rate Mastery + Atk Spd Bonus (skip if AtkSpd >= 11)'
 };
 
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
-}
-
-const CUSTOM_PRESETS_KEY = 'gaiadon_custom_presets';
-function loadCustomPresets() {
-  try {
-    const raw = localStorage.getItem(CUSTOM_PRESETS_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-function saveCustomPresets(list) {
-  localStorage.setItem(CUSTOM_PRESETS_KEY, JSON.stringify(list));
-}
-
-function loadAppliedMap() {
-  try {
-    const raw = localStorage.getItem('gaiadon_applied');
-    const parsed = raw ? JSON.parse(raw) : {};
-    return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-let sheetFilterQuery = '';
-const expandedOptimalRows = new Set();
-let liveSyncState = { status: '', cls: '' };
 
 const CONDITIONS = {
   hero_dps: { label: 'Hero DPS (Attack / Crit / All-Ele)', desc: 'All-bucket Attack, Crit Rate/Dmg, All-Element' },
@@ -441,42 +338,10 @@ const HERO_POOL = [
   { id: '09', name: 'Thron Stoneforge', maxRarity: 4, tags: ['ATTACK','LOOM_OUTPUT_BONUS'] },
   { id: '10', name: 'Eva Frostbinder', maxRarity: 4, tags: ['ATTACK','PET_CARD_DROP_COUNT_BONUS'] },
   { id: '11', name: 'Zephyr', maxRarity: 4, tags: ['ATTACK','CORRUPTED_HERO_STAT_BONUS'] },
-  { id: '14', name: 'Drakulya', maxRarity: 1, tags: ['ATTACK(t1)','CORRUPTED_ESSENCE_BONUS','ELEMENT_SHADOW_DAMAGE','KILL_COUNT_BONUS'] },
+  { id: '14', name: 'Drakulya', maxRarity: 1, tags: ['ATTACK(t2)','CORRUPTED_ESSENCE_BONUS(t1)','ELEMENT_SHADOW_DAMAGE(t1)','KILL_COUNT_BONUS(t0)'] },
   { id: '17', name: 'Overclocked Titan', maxRarity: 1, tags: ['ATTACK_SPEED'] }
 ];
 
-let selectedConditions = (() => {
-  try {
-    const raw = JSON.parse(localStorage.getItem('gaiadon_conditions') || 'null');
-    const valid = Array.isArray(raw) ? raw.filter(k => CONDITIONS[k]) : [];
-    if (valid.length) return new Set(valid);
-  } catch {}
-  return new Set(['hero_dps', 'doomed_spire', 'boss_dmg']);
-})();
-function saveSelectedConditions() {
-  localStorage.setItem('gaiadon_conditions', JSON.stringify([...selectedConditions]));
-}
-const savedStance = localStorage.getItem('gaiadon_stance');
-let buildStance = ['survivability', 'balanced', 'glass_cannon'].includes(savedStance) ? savedStance : 'survivability';
-let weeklyEventActive = localStorage.getItem('gaiadon_weekly_event') === '1';
-function saveWeeklyEvent(val) {
-  weeklyEventActive = Boolean(val);
-  localStorage.setItem('gaiadon_weekly_event', weeklyEventActive ? '1' : '0');
-}
-const savedUpgradeMode = localStorage.getItem('gaiadon_upgrade_mode');
-let upgradeMode = ['current', 'reachable', 'max_potential'].includes(savedUpgradeMode)
-  ? savedUpgradeMode
-  : (localStorage.getItem('gaiadon_project_upgraded') === '1' ? 'max_potential' : 'current');
-function saveUpgradeMode(val) {
-  upgradeMode = ['current', 'reachable', 'max_potential'].includes(val) ? val : 'current';
-  localStorage.setItem('gaiadon_upgrade_mode', upgradeMode);
-}
-
-function renderChips(items, cls = 'chip-muted') {
-  const arr = Array.isArray(items) ? items : String(items).split(', ').filter(Boolean);
-  if (!arr.length || (arr.length === 1 && arr[0] === 'None')) return '<span class="meta">None</span>';
-  return '<div class="chip-list">' + arr.map(x => `<span class="chip ${cls}">${x}</span>`).join('') + '</div>';
-}
 
 const CHARACTER_BASELINE_DEFAULT = {
   offense: [
@@ -585,7 +450,7 @@ const CHARACTER_BASELINE_DEFAULT = {
     { key: 'div_crit_dmg', label: 'Divinity Crit Damage', def: '—', statKeys: ['Divinity Crit Damage'], isPct: true, desc: 'Bonus Crit. Dmg. to all Divinities Base Crit Damage.' },
     { key: 'div_hp', label: 'Divinity HP', def: '—', statKeys: ['Divinity HP'], isPct: true, desc: 'Bonus HP to all Divinities Base HP.' },
     { key: 'div_dr', label: 'Divinity Dmg Reduction', def: '—', statKeys: ['Divinity Dmg Reduction'], isPct: true, cap: 60, overcap: { target: 'Divinity HP', bucket: 'Multiplier', ratio: 0.01 }, desc: 'Damage reduction for all Divinities.' },
-    { key: 'div_lifesteal', label: 'Divinity Lifesteal', def: '—', statKeys: ['Divinity Lifesteal'], isPct: true, cap: 25, desc: 'Divinity HP Regen (% max HP per tick).' },
+    { key: 'div_lifesteal', label: 'Divinity HP Regen.', def: '—', statKeys: ['Divinity HP Regen.'], isPct: true, cap: 25, desc: 'Heals all Divinities for a percentage of its Max HP every sec.' },
     { key: 'favour_xp', label: 'Favour XP', def: '—', statKeys: ['Favour XP'], isPct: true, desc: 'Bonus to Favour XP in Celestium.' },
     { key: 'trial_marks', label: 'Trial Marks', def: '—', statKeys: ['Trial Marks'], isPct: true, desc: 'Bonus to Trial Marks dropped.' },
     { key: 'relic_drop_floor', label: 'Relic Dropped Floor', def: '—', statKeys: ['Relic Dropped Floor'], isPct: false, cap: 1000, desc: 'Additional floor levels for dropped Relics.' },
@@ -602,20 +467,3 @@ const CHARACTER_BASELINE_DEFAULT = {
   ]
 };
 
-function parseInGameVal(raw) {
-  const s = String(raw || '').trim().toLowerCase().replace(/%/g, '').replace(/,/g, '');
-  const m = s.match(/^([+-]?\d*\.?\d+(?:e[+-]?\d+)?)([kmbt])?$/i);
-  if (!m) return NaN;
-  const mul = { k: 1e3, m: 1e6, b: 1e9, t: 1e12 }[m[2]] || 1;
-  return parseFloat(m[1]) * mul;
-}
-
-function fmtInGameVal(val, isPct) {
-  if (!Number.isFinite(val)) return '—';
-  let str;
-  if (Math.abs(val) >= 1e9) str = val.toExponential(2).replace('e+', 'e');
-  else if (Math.abs(val) >= 1e6) str = `${(val / 1e6).toFixed(2)}m`;
-  else if (Math.abs(val) >= 1e3) str = `${(val / 1e3).toFixed(2)}k`;
-  else str = Number.isInteger(val) ? String(val) : val.toFixed(2).replace(/\.00$/, '');
-  return str + (isPct ? '%' : '');
-}
