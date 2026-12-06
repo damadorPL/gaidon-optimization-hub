@@ -216,10 +216,10 @@ function renderPresetBoxHtml(rightHtml = '', footerHtml = '') {
             <span>Live v0.9.8950 Curse Bug</span>
           </label>
           <div class="stance-toggle">
-            <span class="meta" style="padding:0 6px;font-size:0.75rem;" title="Controls whether optimizer scores only owned items, currently reachable upgrades, or all theoretical max-potential items">Projection:</span>
-            <button class="stance-btn upgrade-mode-btn ${upgradeMode === 'current' ? 'active' : ''}" data-upmode="current" title="Score only currently owned items at their current tier/floor/rarity">Current</button>
-            <button class="stance-btn upgrade-mode-btn ${upgradeMode === 'reachable' ? 'active' : ''}" data-upmode="reachable" title="Include craft-ready Gems and Relics upgraded up to your Celestium floor-gated Tier/Floor cap (Mausoleum.gd)">Reachable</button>
-            <button class="stance-btn upgrade-mode-btn ${upgradeMode === 'max_potential' ? 'active' : ''}" data-upmode="max_potential" title="Include all unowned Essences/Gems/Relics and max T14 / R6 / F2,400 upgrades regardless of current floor or recipe locks">Max Potential</button>
+            <span class="meta" style="padding:0 6px;font-size:0.75rem;" title="Controls how Build Optimizer (Steps 1–6) scores owned items, currently reachable upgrades, or max-potential items">Projection:</span>
+            <button class="stance-btn upgrade-mode-btn ${upgradeMode === 'current' ? 'active' : ''}" data-upmode="current" title="Score only currently owned items weighted by their current level/rarity/count, with only current Affix/Suffix rerolls">Current</button>
+            <button class="stance-btn upgrade-mode-btn ${upgradeMode === 'reachable' ? 'active' : ''}" data-upmode="reachable" title="Include craft-ready Gems and Relics upgraded up to your Celestium floor-gated Tier/Floor cap (Mausoleum.gd), keeping actual Relic rarity">Reachable</button>
+            <button class="stance-btn upgrade-mode-btn ${upgradeMode === 'max_potential' ? 'active' : ''}" data-upmode="max_potential" title="Include all obtainable unowned Essences/Gems/Relics (excludes unobtainable Relic 22) and max T14 / R6 / F2,400 upgrades">Max Potential</button>
           </div>
         </div>
         ${rightHtml}

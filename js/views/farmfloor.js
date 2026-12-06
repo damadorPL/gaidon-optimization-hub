@@ -41,34 +41,34 @@ function renderFarmFloor() {
         <span class="badge keep" title="Maximizes (1 + floor/50 + expected affix XP) × exact Favour XP multiplier × KPS across survivable unlocked 50-floor breakpoints">Best: Floor ${opt.best.fl.toLocaleString()}</span>
       </div>
       <div class="table-wrap">
-        <table>
+        <table class="bp-table">
           <thead>
             <tr>
-              <th>Floor</th>
+              <th title="Celestium Trials floor (LOCKED = above your current max unlocked floor)">Floor</th>
               <th title="1 + floor(Fl/50) + expected enemy affix rarity bonus (Celestium.gd:259-265)">Base XP</th>
               <th title="Total FAVOUR_XP_BONUS attribute (Relics/Essence 30 BASE × Gem 44/Archon/Boons MODIFIER)">Favour Total</th>
-              <th>KPS (KPM)</th>
-              <th>XP / sec</th>
-              <th>Survivability</th>
-              <th>vs Best</th>
+              <th title="Kills per second (and kills per minute), capped by Divinity Attack Speed (max 8.0/s) and 0.8s wave spawn delay">KPS (KPM)</th>
+              <th title="Projected Favour XP/sec: Base XP × Favour Total × KPS × Weekly 2×">Favour XP / sec</th>
+              <th title="Projected Empower Boon XP/hr from EMPOWERED affix kills: KPS × Emp. Spawn × Avg Rarity Tier × Empower XP Bonus">Empower XP / hr</th>
+              <th title="Wave survival chance & margin: min(HP Regen / Wave Incoming DPS, Max HP / Wave Volley) including EMPOWERED/Berserker/Bomber affix spikes">Survivability</th>
+              <th title="Favour XP/sec percentage difference compared to the Best unlocked floor">vs Best</th>
             </tr>
           </thead>
           <tbody>
             ${opt.breakpoints.map(bp => {
-              const lbl = bp.step === 0 ? 'BEST' : (bp.step > 0 ? `+${bp.step}` : `${bp.step}`);
               const pctStr = bp.step === 0 ? '0%' : `${bp.pctVsBest >= 0 ? '+' : ''}${bp.pctVsBest.toFixed(1)}%`;
               const isWorthPush = !bp.unlocked && bp.survives && bp.pctVsBest > 0.05;
-              const badgeCls = bp.step === 0 ? 'keep' : (!bp.survives || !bp.unlocked ? 'drop' : 'bucket');
+              const bestTag = bp.step === 0 ? `<span class="badge keep" style="font-size:0.65rem;white-space:nowrap;">BEST</span>` : '';
               const lockTag = !bp.unlocked
                 ? `<span class="badge drop" style="font-size:0.65rem;white-space:nowrap;">LOCKED</span>${isWorthPush ? `<span class="badge keep" style="font-size:0.65rem;white-space:nowrap;" title="Survivable once unlocked (+${bp.pctVsBest.toFixed(1)}% XP/s vs current Best)">WORTH PUSHING</span>` : ''}`
                 : '';
               return `<tr>
-                <td><span class="badge ${badgeCls}">${lbl}</span></td>
-                <td><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;"><strong style="white-space:nowrap;">F${bp.fl.toLocaleString()}</strong>${lockTag}</div></td>
+                <td><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;"><strong style="white-space:nowrap;">F${bp.fl.toLocaleString()}</strong>${bestTag}${lockTag}</div></td>
                 <td title="Floor: ${bp.floorXp} + Affix avg: +${bp.affixXp.toFixed(2)}">${bp.baseXp.toFixed(1)}</td>
                 <td>+${fmtInGameVal(opt.favourBonusPct, true)}${weeklyEventActive ? ' ×2' : ''}</td>
                 <td>${bp.kps.toFixed(2)} (${Math.round(bp.kps * 60)} KPM)</td>
                 <td><strong style="color:${bp.step === 0 ? 'var(--green)' : (isWorthPush ? 'var(--accent)' : (!bp.survives || !bp.unlocked ? 'var(--red)' : 'var(--text)'))};">${fmtInGameVal(bp.xpPerSec, false)}</strong></td>
+                <td title="${bp.empXpPerSec.toFixed(4)} Empower XP/s (${bp.empXpPerKill.toFixed(4)} avg/kill)">${fmtInGameVal(bp.empXpPerHr, false)}/hr</td>
                 <td><span class="chip ${bp.survives ? (bp.survRatio >= 1.25 ? 'chip-add' : 'chip-muted') : 'chip-drop'}" style="white-space:nowrap;">${bp.survLabel}</span></td>
                 <td class="meta" style="white-space:nowrap;">${pctStr}</td>
               </tr>`;
@@ -95,23 +95,23 @@ function renderFarmFloor() {
         <div>
           <h2 style="margin:0;">Current Floor Farming</h2>
           <div class="meta">Uses your <strong>actual equipped Boons</strong> (${tb.spent || 0}/${tb.total || 0} pts • Empowered: ${empNames}) &amp; actual farming floor <strong>F${curSteps.curFloor.toLocaleString()}</strong></div>
-          <div class="meta">Empower Boon Lv.<strong>${empLvl}/50</strong> (+${curSteps.empBoonXpPct.toFixed(1)}% Empower XP from Astral Heart) • Favour Total <strong>+${fmtInGameVal(curSteps.favourBonusPct, true)}%</strong>${weeklyEventActive ? ' ×2 Weekly' : ''}</div>
+          <div class="meta">Empower Boon Lv.<strong>${empLvl}/50</strong> (+${curSteps.empBoonXpPct.toFixed(1)}% Empower XP from Astral Heart) • Favour Total <strong>+${fmtInGameVal(curSteps.favourBonusPct, true)}</strong>${weeklyEventActive ? ' ×2 Weekly' : ''}</div>
           <div class="meta">${curseLine}</div>
         </div>
         <span class="badge keep" title="Your actual current Celestium farming floor from live save">Current: F${curSteps.curFloor.toLocaleString()}</span>
       </div>
       <div class="table-wrap">
-        <table>
+        <table class="bp-table">
           <thead>
             <tr>
-              <th>Floor</th>
+              <th title="Actual Celestium farming floor and ±10 steps up to ±50">Floor</th>
               <th title="Sequential per-affix roll chance and max affixes per normal enemy (Celestium.gd:368-396, celestium_data.gd:229-236)">Affix Spawn</th>
               <th title="Exact probability per normal enemy of rolling the EMPOWERED affix (weight 3/38)">Emp. Spawn</th>
-              <th>KPS (KPM)</th>
+              <th title="Kills per second (and kills per minute), capped by Divinity Attack Speed (max 8.0/s) and 0.8s wave spawn delay">KPS (KPM)</th>
               <th title="Projected Favour XP/sec using your current equipped Boons and Favour Total">Favour XP / sec</th>
               <th title="Projected Empower Boon XP/hr from EMPOWERED affix kills: KPS × Emp. Spawn × Avg Rarity Tier × Empower XP Bonus">Empower XP / hr</th>
-              <th>Survivability</th>
-              <th>vs Current</th>
+              <th title="Wave survival chance & margin: min(HP Regen / Wave Incoming DPS, Max HP / Wave Volley) including EMPOWERED/Berserker/Bomber affix spikes">Survivability</th>
+              <th title="Favour XP/sec percentage difference compared to your actual current farming floor">vs Current</th>
             </tr>
           </thead>
           <tbody>
@@ -154,32 +154,29 @@ function renderFarmFloor() {
         <span class="badge keep" title="Highest survivable World Tier maximizing (1 + WT) × KPS across WT 0..${doomedOpt.maxWt}">Best: WT ${b.wt} (Lvl ${fmtInGameVal(b.lvl, false)})</span>
       </div>
       <div class="table-wrap">
-        <table>
+        <table class="bp-table">
           <thead>
             <tr>
-              <th>Step</th>
-              <th>WT</th>
+              <th title="World Tier (0–69)">WT</th>
               <th title="535,000 × (1 + 2 × WT) per location_data.gd">Map Level</th>
               <th title="Effective Normal Enemy HP after Enemy HP Reduction (utils.gd:450)">Enemy HP</th>
-              <th>Hits / TTK</th>
-              <th>KPS (KPM)</th>
-              <th>Survivability</th>
-              <th>vs Best</th>
+              <th title="Hits to kill a normal enemy and time-to-kill (TTK)">Hits / TTK</th>
+              <th title="Kills per second (and kills per minute) on Map 58">KPS (KPM)</th>
+              <th title="Hero survival margin against Map 58 incoming enemy DPS">Survivability</th>
+              <th title="Kill efficiency percentage difference compared to the Best World Tier">vs Best</th>
             </tr>
           </thead>
           <tbody>
             ${doomedOpt.breakpoints.map(bp => {
-              const lbl = bp.step === 0 ? 'BEST' : (bp.step > 0 ? `+${bp.step}` : `${bp.step}`);
               const pctStr = bp.step === 0 ? '0%' : `${bp.pctVsBest >= 0 ? '+' : ''}${bp.pctVsBest.toFixed(1)}%`;
-              const badgeCls = bp.step === 0 ? 'keep' : (!bp.survives ? 'drop' : 'bucket');
+              const bestTag = bp.step === 0 ? `<span class="badge keep" style="font-size:0.65rem;white-space:nowrap;">BEST</span>` : '';
               const ttkStr = bp.hitsToKill <= 1.0
                 ? '<span class="chip chip-add">1-shot</span>'
                 : (Number.isFinite(bp.hitsToKill) && bp.hitsToKill < 1e6
                     ? `${bp.hitsToKill >= 100 ? Math.round(bp.hitsToKill).toLocaleString() : bp.hitsToKill.toFixed(1)} (${bp.ttk.toFixed(2)}s)`
                     : '<span class="meta">Too tanky</span>');
               return `<tr>
-                <td><span class="badge ${badgeCls}">${lbl}</span></td>
-                <td><strong>WT ${bp.wt}</strong></td>
+                <td><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;"><strong style="white-space:nowrap;">WT ${bp.wt}</strong>${bestTag}</div></td>
                 <td><strong>${fmtInGameVal(bp.lvl, false)}</strong></td>
                 <td>${bp.effHpStr}</td>
                 <td>${ttkStr}</td>
@@ -277,7 +274,7 @@ function renderFarmFloor() {
     <div class="card" style="margin-top:16px;">
       <h2 style="margin-top:0;">All Modes Comparison</h2>
       <div class="table-wrap">
-        <table>
+        <table class="bp-table">
           <thead>
             <tr>
               <th>Mode</th>
