@@ -1,6 +1,7 @@
 node_modules/
 data/savedata.json
 data/savedata_summary.json
+data/save_config.json
 data/bundle.js
 *.log
 game_src/

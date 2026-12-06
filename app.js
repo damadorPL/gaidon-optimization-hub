@@ -28,17 +28,125 @@ function refreshActiveTab() {
   else renderSetup();
 }
 
-document.getElementById('btn-reload-live').addEventListener('click', async () => {
+const saveDirModal = document.getElementById('save-dir-modal');
+const saveDirInput = document.getElementById('save-dir-input');
+const saveDirCurrent = document.getElementById('save-dir-current');
+const saveDirError = document.getElementById('save-dir-error');
+
+function showSaveDirError(msg) {
+  if (!msg) {
+    saveDirError.textContent = '';
+    saveDirError.classList.add('hidden');
+  } else {
+    saveDirError.textContent = msg;
+    saveDirError.classList.remove('hidden');
+  }
+}
+
+function closeSaveDirModal() {
+  saveDirModal.classList.add('hidden');
+  showSaveDirError('');
+}
+
+async function openSaveDirModal(initialError = '') {
+  if (location.protocol === 'file:') {
+    alert('Setting a live save folder requires running start_hub.bat (local server on http://127.0.0.1:8765/).');
+    return;
+  }
+  showSaveDirError(initialError);
+  saveDirCurrent.textContent = 'Checking current save path...';
+  saveDirModal.classList.remove('hidden');
   try {
-    const res = await fetch('/api/reload');
+    const res = await fetch('/api/save-path');
+    const info = await res.json();
+    if (info.ok) {
+      const statusLabel = info.exists ? 'Found' : 'Not found';
+      const sourceLabel = info.isCustom ? 'Custom' : 'Default';
+      saveDirCurrent.textContent = `Current (${sourceLabel}, ${statusLabel}): ${info.savePath}`;
+      if (!saveDirInput.value || initialError) {
+        saveDirInput.value = info.saveDir || '';
+      }
+    }
+  } catch {
+    saveDirCurrent.textContent = 'Could not reach local server. Make sure start_hub.bat is running.';
+  }
+  setTimeout(() => { saveDirInput.focus(); saveDirInput.select(); }, 20);
+}
+
+async function applySaveDir(payload) {
+  showSaveDirError('');
+  try {
+    const res = await fetch('/api/save-path', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
     const data = await res.json();
-    if (!data.ok) throw new Error(data.error || 'Reload failed');
-    S = data.summary;
-    recomputeSets();
+    if (!data.ok) {
+      showSaveDirError(data.error || 'Could not find savedata.bin in that directory.');
+      return;
+    }
+    if (data.summary) {
+      S = data.summary;
+      recomputeSets();
+    }
+    liveSyncState = data.exists
+      ? { status: 'Auto-Sync: Live', cls: '' }
+      : { status: 'Save Not Found — Set Folder', cls: 'error' };
     refreshActiveTab();
+    closeSaveDirModal();
+  } catch {
+    showSaveDirError('Failed to contact local server. Make sure start_hub.bat is running.');
+  }
+}
+
+document.getElementById('btn-set-save-dir').addEventListener('click', () => openSaveDirModal());
+document.getElementById('btn-save-dir-close').addEventListener('click', closeSaveDirModal);
+document.getElementById('btn-save-dir-cancel').addEventListener('click', closeSaveDirModal);
+document.getElementById('btn-save-dir-apply').addEventListener('click', () => {
+  applySaveDir({ path: saveDirInput.value });
+});
+document.getElementById('btn-save-dir-reset').addEventListener('click', () => {
+  saveDirInput.value = '';
+  applySaveDir({ reset: true });
+});
+saveDirInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    applySaveDir({ path: saveDirInput.value });
+  }
+});
+saveDirModal.addEventListener('click', e => {
+  if (e.target === saveDirModal) closeSaveDirModal();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !saveDirModal.classList.contains('hidden')) closeSaveDirModal();
+});
+document.getElementById('save-meta').addEventListener('click', e => {
+  if (e.target.closest('.live-sync-ind.error')) openSaveDirModal();
+});
+
+document.getElementById('btn-reload-live').addEventListener('click', async () => {
+  let res;
+  let data;
+  try {
+    res = await fetch('/api/reload');
+    data = await res.json();
   } catch (err) {
     alert('Live reload requires running start_hub.bat (local server on http://127.0.0.1:8765/).\nOr use "Load JSON Save" to load data/savedata_summary.json.');
+    return;
   }
+  if (!data.ok) {
+    if (data.code === 'SAVE_NOT_FOUND') {
+      openSaveDirModal(data.error || 'Could not find savedata.bin at the default location.');
+      return;
+    }
+    alert('Reload failed: ' + (data.error || 'Unknown error'));
+    return;
+  }
+  S = data.summary;
+  recomputeSets();
+  refreshActiveTab();
 });
 
 document.getElementById('file-load-json').addEventListener('change', async (e) => {
@@ -64,7 +172,16 @@ function initAutoSyncSSE() {
   liveSyncState = { status: 'Auto-Sync: Connecting...', cls: 'connecting' };
   initHeader();
   const es = new EventSource('/api/events');
-  es.onopen = () => {
+  es.onopen = async () => {
+    try {
+      const res = await fetch('/api/save-path');
+      const info = await res.json();
+      if (info.ok && !info.exists) {
+        liveSyncState = { status: 'Save Not Found — Set Folder', cls: 'error' };
+        initHeader();
+        return;
+      }
+    } catch {}
     liveSyncState = { status: 'Auto-Sync: Live', cls: '' };
     initHeader();
   };

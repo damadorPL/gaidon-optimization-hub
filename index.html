@@ -20,6 +20,7 @@
         <div class="pill-row" id="header-pills"></div>
         <div class="header-btn-row">
           <button class="btn btn-secondary" id="btn-reload-live" title="Pull latest savedata.bin (requires start_hub.bat)">Reload Live Save</button>
+          <button class="btn btn-secondary" id="btn-set-save-dir" title="Set custom folder where savedata.bin is located">Save Folder</button>
           <label class="btn btn-secondary">
             Load JSON Save <input type="file" id="file-load-json" accept=".json" class="hidden-input" />
           </label>
@@ -39,6 +40,29 @@
     </nav>
 
     <main id="app-content"></main>
+  </div>
+
+  <div class="modal-backdrop hidden" id="save-dir-modal" role="dialog" aria-modal="true" aria-labelledby="save-dir-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="save-dir-modal-title">Locate Save Directory</h2>
+        <button class="modal-close" id="btn-save-dir-close" aria-label="Close">&times;</button>
+      </div>
+      <p class="meta" style="margin-top:0;">
+        Point to the folder containing <code>savedata.bin</code> (for example, if the game or Godot user data is outside the default Steam/AppData directory). You can paste a folder path or full <code>savedata.bin</code> path.
+      </p>
+      <div class="save-dir-current meta" id="save-dir-current"></div>
+      <label class="save-dir-label" for="save-dir-input">Save Directory or File Path</label>
+      <input type="text" id="save-dir-input" class="save-dir-input" placeholder="e.g. D:\Games\Gaiadon\Gaiadon- Eternal Quest" autocomplete="off" />
+      <div class="save-dir-error hidden" id="save-dir-error"></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="btn-save-dir-reset" type="button">Reset to Default</button>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button class="btn btn-secondary" id="btn-save-dir-cancel" type="button">Cancel</button>
+          <button class="btn" id="btn-save-dir-apply" type="button">Save &amp; Sync</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="data/bundle.js"></script>

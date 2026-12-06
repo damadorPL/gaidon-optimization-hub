@@ -12,12 +12,80 @@ const USER_DATA_DIR = process.env.APPDATA || (
       : (process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'))
 );
 
-const SAVE_BIN_PATH = path.join(
+const DEFAULT_SAVE_BIN_PATH = path.join(
   USER_DATA_DIR,
   'Godot/app_userdata/Gaiadon- Eternal Quest/savedata.bin'
 );
 const ROOT_DIR = __dirname;
 const DATA_DIR = path.join(ROOT_DIR, 'data');
+const SAVE_CONFIG_PATH = path.join(DATA_DIR, 'save_config.json');
+
+function stripQuotes(p) {
+  const s = String(p || '').trim();
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+    return s.slice(1, -1).trim();
+  }
+  return s;
+}
+
+function resolveSaveBinPath(inputPath) {
+  const cleaned = stripQuotes(inputPath);
+  if (!cleaned) return null;
+  const resolved = path.resolve(cleaned);
+  if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
+    return resolved;
+  }
+  const candidates = [
+    path.join(resolved, 'savedata.bin'),
+    path.join(resolved, 'Gaiadon- Eternal Quest', 'savedata.bin'),
+    path.join(resolved, 'app_userdata', 'Gaiadon- Eternal Quest', 'savedata.bin'),
+    path.join(resolved, 'Godot', 'app_userdata', 'Gaiadon- Eternal Quest', 'savedata.bin'),
+  ];
+  for (const cand of candidates) {
+    if (fs.existsSync(cand) && fs.statSync(cand).isFile()) {
+      return cand;
+    }
+  }
+  return resolved.toLowerCase().endsWith('.bin') ? resolved : path.join(resolved, 'savedata.bin');
+}
+
+function getCliSaveArg() {
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--save-dir' || a === '--save-path') {
+      return args[i + 1] || null;
+    }
+    if (a.startsWith('--save-dir=')) return a.slice('--save-dir='.length);
+    if (a.startsWith('--save-path=')) return a.slice('--save-path='.length);
+  }
+  return null;
+}
+
+function loadConfiguredSavePath() {
+  const cliArg = getCliSaveArg();
+  if (cliArg) return resolveSaveBinPath(cliArg);
+  const envPath = process.env.GAIADON_SAVE_PATH || process.env.GAIADON_SAVE_DIR;
+  if (envPath) return resolveSaveBinPath(envPath);
+  try {
+    if (fs.existsSync(SAVE_CONFIG_PATH)) {
+      const cfg = JSON.parse(fs.readFileSync(SAVE_CONFIG_PATH, 'utf8'));
+      if (cfg && cfg.savePath) return resolveSaveBinPath(cfg.savePath);
+    }
+  } catch {}
+  return DEFAULT_SAVE_BIN_PATH;
+}
+
+function persistSavePath(savePath) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(SAVE_CONFIG_PATH, JSON.stringify({ savePath }, null, 2));
+}
+
+function clearPersistedSavePath() {
+  if (fs.existsSync(SAVE_CONFIG_PATH)) fs.unlinkSync(SAVE_CONFIG_PATH);
+}
+
+let currentSaveBinPath = loadConfiguredSavePath();
 
 function decryptGdec(buf, pass = 'LibraryWorldRender') {
   if (buf.subarray(0, 4).toString('ascii') !== 'GDEC') {
@@ -255,7 +323,7 @@ function syncFromData(d, writeRawJson = true) {
 }
 
 function syncOnce() {
-  const raw = fs.readFileSync(SAVE_BIN_PATH);
+  const raw = fs.readFileSync(currentSaveBinPath);
   const dec = decryptGdec(raw);
   const d = decodeVariantStream(dec.subarray(4));
   return syncFromData(d, true);
@@ -267,7 +335,7 @@ function syncFromSavedJson() {
 }
 
 if (process.argv.includes('--serve')) {
-  const PORT = 8765;
+  const PORT = Number(process.env.PORT) || 8765;
   const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.csv': 'text/csv', '.md': 'text/markdown' };
   const sseClients = new Set();
 
@@ -283,28 +351,78 @@ if (process.argv.includes('--serve')) {
   }
 
   let watchTimer = null;
-  try {
-    const saveDir = path.dirname(SAVE_BIN_PATH);
-    const saveFile = path.basename(SAVE_BIN_PATH);
-    fs.watch(saveDir, (evt, fname) => {
-      if (fname && fname !== saveFile) return;
-      if (watchTimer) clearTimeout(watchTimer);
-      watchTimer = setTimeout(() => {
-        watchTimer = null;
-        try {
-          const summary = syncOnce();
-          console.log('Save file changed, synced:', summary.generated_at);
-          broadcastSse({ type: 'save_updated', summary });
-        } catch (e) {
-          console.error('Auto-sync failed:', e.message);
+  let activeWatcher = null;
+  function startWatcher() {
+    if (activeWatcher) {
+      try { activeWatcher.close(); } catch {}
+      activeWatcher = null;
+    }
+    if (watchTimer) {
+      clearTimeout(watchTimer);
+      watchTimer = null;
+    }
+    const saveDir = path.dirname(currentSaveBinPath);
+    const saveFile = path.basename(currentSaveBinPath);
+    if (!fs.existsSync(saveDir)) {
+      console.log(`Save directory not found: ${saveDir}`);
+      console.log('Use "Set Save Folder" in the UI (or pass --save-dir <path>) to point to your savedata.bin location.');
+      return;
+    }
+    try {
+      activeWatcher = fs.watch(saveDir, (evt, fname) => {
+        if (fname && fname !== saveFile) return;
+        if (watchTimer) clearTimeout(watchTimer);
+        watchTimer = setTimeout(() => {
+          watchTimer = null;
+          if (!fs.existsSync(currentSaveBinPath)) return;
+          try {
+            const summary = syncOnce();
+            console.log('Save file changed, synced:', summary.generated_at);
+            broadcastSse({ type: 'save_updated', summary });
+          } catch (e) {
+            console.error('Auto-sync failed:', e.message);
+          }
+        }, 500);
+      });
+      console.log(`Watching save file: ${currentSaveBinPath}`);
+    } catch (e) {
+      console.error('Failed to watch save file:', e.message);
+    }
+  }
+  startWatcher();
+
+  function readJsonBody(req) {
+    return new Promise((resolve, reject) => {
+      let raw = '';
+      req.on('data', chunk => {
+        raw += chunk;
+        if (raw.length > 65536) {
+          reject(new Error('Request body too large'));
+          req.destroy();
         }
-      }, 500);
+      });
+      req.on('end', () => {
+        try {
+          resolve(raw ? JSON.parse(raw) : {});
+        } catch {
+          reject(new Error('Invalid JSON body'));
+        }
+      });
+      req.on('error', reject);
     });
-  } catch (e) {
-    console.error('Failed to watch save file:', e.message);
   }
 
-  const server = http.createServer((req, res) => {
+  function savePathInfo() {
+    return {
+      savePath: currentSaveBinPath,
+      saveDir: path.dirname(currentSaveBinPath),
+      exists: fs.existsSync(currentSaveBinPath),
+      isCustom: currentSaveBinPath !== DEFAULT_SAVE_BIN_PATH,
+      defaultSavePath: DEFAULT_SAVE_BIN_PATH,
+    };
+  }
+
+  const server = http.createServer(async (req, res) => {
     const reqPath = req.url.split('?')[0];
     if (req.method === 'GET' && reqPath === '/api/events') {
       res.writeHead(200, {
@@ -317,7 +435,67 @@ if (process.argv.includes('--serve')) {
       req.on('close', () => sseClients.delete(res));
       return;
     }
+    if (req.method === 'GET' && reqPath === '/api/save-path') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, ...savePathInfo() }));
+      return;
+    }
+    if (req.method === 'POST' && reqPath === '/api/save-path') {
+      try {
+        const body = await readJsonBody(req);
+        if (body.reset) {
+          clearPersistedSavePath();
+          currentSaveBinPath = DEFAULT_SAVE_BIN_PATH;
+          startWatcher();
+          let summary = null;
+          if (fs.existsSync(currentSaveBinPath)) {
+            summary = syncOnce();
+            broadcastSse({ type: 'save_updated', summary });
+          }
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: true, ...savePathInfo(), summary }));
+          return;
+        }
+        const resolved = resolveSaveBinPath(body.path);
+        if (!resolved) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: false, error: 'Please enter a directory or file path.' }));
+          return;
+        }
+        if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({
+            ok: false,
+            code: 'SAVE_NOT_FOUND',
+            resolvedPath: resolved,
+            error: `Could not find savedata.bin at: ${resolved}`,
+          }));
+          return;
+        }
+        persistSavePath(resolved);
+        currentSaveBinPath = resolved;
+        startWatcher();
+        const summary = syncOnce();
+        broadcastSse({ type: 'save_updated', summary });
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, ...savePathInfo(), summary }));
+      } catch (e) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: e.message }));
+      }
+      return;
+    }
     if (reqPath === '/api/reload') {
+      if (!fs.existsSync(currentSaveBinPath)) {
+        res.writeHead(404, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          ok: false,
+          code: 'SAVE_NOT_FOUND',
+          ...savePathInfo(),
+          error: `Save file not found at: ${currentSaveBinPath}`,
+        }));
+        return;
+      }
       try {
         const summary = syncOnce();
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -345,6 +523,11 @@ if (process.argv.includes('--serve')) {
   const s = syncFromSavedJson();
   console.log('Rebuilt summary from savedata.json:', s.generated_at, 'Floor:', s.progression.celestium_tower.current_floor, 'Highest:', s.progression.celestium_tower.highest_floor, 'Relic[0] corr:', s.current_loadout.relics_equipped[0]?.corruption);
 } else {
+  if (!fs.existsSync(currentSaveBinPath)) {
+    console.error(`Save file not found at: ${currentSaveBinPath}`);
+    console.error('Pass --save-dir <directory> or run "node sync_save.js --serve" and use "Set Save Folder" in the UI.');
+    process.exit(1);
+  }
   const s = syncOnce();
   console.log('Synced live save:', s.generated_at, 'Map:', s.progression.map_id, 'Apo unspent:', s.apotheosis.unspent_points);
 }
