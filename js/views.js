@@ -1276,7 +1276,7 @@ function renderUpgrades() {
   const rows = computeMultiConditionRows(selectedConditions);
   const upg = rows.upgradeSummary || {};
   const list = upg.upgradePriorities || [];
-  const rolls = upg.perRelicRolls || [];
+  const rolls = upg.perRelicRollsHtml || upg.perRelicRolls || [];
   const petUpg = upg.petUpgrades || [];
   const heroUpg = upg.heroUpgrades || [];
   const gemUpg = upg.gemUpgrades || [];
@@ -1421,7 +1421,7 @@ function renderUpgrades() {
       <div class="card">
         <h2>Proposed Relic Affix/Suffix Rolls <span class="count">${(upg.totalRollFrags || 0).toLocaleString()} frags</span></h2>
         ${rolls.length
-          ? `<div class="chip-list">${rolls.map(x => `<span class="chip chip-add">${escapeHtml(x)}</span>`).join('')}</div>`
+          ? `<div class="chip-list">${rolls.map(x => `<span class="chip chip-add">${upg.perRelicRollsHtml ? x : escapeHtml(x)}</span>`).join('')}</div>`
           : '<p class="meta">All Top 12 Relics already have optimal legal Affixes &amp; Suffixes.</p>'}
       </div>
       <div class="card">
