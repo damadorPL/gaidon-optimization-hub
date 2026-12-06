@@ -13,7 +13,7 @@ All-in-one companion and optimization dashboard for **Gaiadon: Eternal Quest** (
 - **Game Save File (`savedata.bin`)** *(for live auto-sync)*:
   - **Windows**: `%APPDATA%\Godot\app_userdata\Gaiadon- Eternal Quest\savedata.bin`
   - **macOS**: `~/Library/Application Support/Godot/app_userdata/Gaiadon- Eternal Quest/savedata.bin`
-  - **Linux**: `~/.local/share/Godot/app_userdata/Gaiadon- Eternal Quest/savedata.bin` (or `$XDG_DATA_HOME/...`)
+  - **Linux**: `~/.local/share/godot/app_userdata/Gaiadon- Eternal Quest/savedata.bin` (or `$XDG_DATA_HOME/...`)
   - *(No local save file? You can still start the server and use **Load JSON Save** in the UI.)*
 
 ### Running the Hub

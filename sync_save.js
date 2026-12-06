@@ -12,9 +12,14 @@ const USER_DATA_DIR = process.env.APPDATA || (
       : (process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'))
 );
 
+const GODOT_DIR_NAME = process.platform === 'linux' ? 'godot' : 'Godot';
+
 const DEFAULT_SAVE_BIN_PATH = path.join(
   USER_DATA_DIR,
-  'Godot/app_userdata/Gaiadon- Eternal Quest/savedata.bin'
+  GODOT_DIR_NAME,
+  'app_userdata',
+  'Gaiadon- Eternal Quest',
+  'savedata.bin'
 );
 const ROOT_DIR = __dirname;
 const DATA_DIR = path.join(ROOT_DIR, 'data');
@@ -29,8 +34,13 @@ function stripQuotes(p) {
 }
 
 function resolveSaveBinPath(inputPath) {
-  const cleaned = stripQuotes(inputPath);
+  let cleaned = stripQuotes(inputPath);
   if (!cleaned) return null;
+  if (cleaned === '~') {
+    cleaned = os.homedir();
+  } else if (cleaned.startsWith('~/') || cleaned.startsWith('~\\')) {
+    cleaned = path.join(os.homedir(), cleaned.slice(2));
+  }
   const resolved = path.resolve(cleaned);
   if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
     return resolved;
@@ -40,6 +50,7 @@ function resolveSaveBinPath(inputPath) {
     path.join(resolved, 'Gaiadon- Eternal Quest', 'savedata.bin'),
     path.join(resolved, 'app_userdata', 'Gaiadon- Eternal Quest', 'savedata.bin'),
     path.join(resolved, 'Godot', 'app_userdata', 'Gaiadon- Eternal Quest', 'savedata.bin'),
+    path.join(resolved, 'godot', 'app_userdata', 'Gaiadon- Eternal Quest', 'savedata.bin'),
   ];
   for (const cand of candidates) {
     if (fs.existsSync(cand) && fs.statSync(cand).isFile()) {
