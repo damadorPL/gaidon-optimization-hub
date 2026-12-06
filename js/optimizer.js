@@ -825,9 +825,9 @@ function getTargetBoonsConfig(conds, stance = buildStance, totalPts = S.trials_b
 function computeOptimalFarmFloor(conds, stance = buildStance) {
   const ct = S.progression.celestium_tower || {};
   const tb = S.trials_boons || {};
-  const hi = ct.highest_cleared_floor || ct.current_floor || 2118;
+  const hi = ct.highest_cleared_floor || ct.current_floor || 1;
   const anchorFloor = ct.current_floor || hi;
-  const anchorKpm = Math.max(1, ct.kpm || 144);
+  const anchorKpm = Math.max(1, ct.kpm || 1);
 
   const FLOOR_SCALE = Math.pow(1.01, 1.2);  // Celestium.gd:11,220 (ATTACK_LEVEL_GROWTH=1.01, enemy_level_scale=1.2 -> ~1.012012/floor)
   const HP_SCALE = Math.pow(1.018, 1.2);    // Celestium.gd:10,220 (HP_LEVEL_GROWTH=1.018, enemy_level_scale=1.2 -> ~1.021639/floor)
@@ -854,8 +854,7 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
 
     const hpMult = 1 + 0.10 * b('02') * (isE('02') ? empMult : 1);
     const dr = Math.min(0.60, 0.03 * b('05') * (isE('05') ? empMult : 1)); // constants.gd:960 (60% cap)
-    const regen = isE('02') ? 1.35 : 1.0;
-    const playerEhp = (hpMult / (1 - dr)) * regen;
+    const playerEhp = hpMult / (1 - dr);
     const curseDmg = (1 + 0.05 * b('09') * (isE('09') ? empMult : 1)) * (1 + 0.015 * b('10') * (isE('10') ? empMult : 1)); // celestium_data.gd:171,184
     const favourBonusPct =
       15 * b('06') * (isE('06') ? empMult : 1) +
@@ -873,15 +872,10 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
   const anchorStats = evalBuildStats(curBoons, curEmp);
   const targetStats = evalBuildStats(boonMap, empSet);
 
-  // Near the ~161 KPM 1-shot cap, KPM saturates and hides overkill; calibrate to F2050 @ 151 KPM (~1.20 hits at 8.0 atk/s)
-  const anchorHits = (anchorKpm >= 155 && anchorFloor <= 2050)
-    ? 1.20 * Math.pow(HP_SCALE, anchorFloor - 2050)
-    : Math.max(1.0, (60 / anchorKpm - SPAWN_DELAY) * ATK_SPD_CAP);
+  const anchorHits = Math.max(1.0, (60 / anchorKpm - SPAWN_DELAY) * ATK_SPD_CAP);
   const relDps = targetStats.dps / anchorStats.dps;
   const relCurseEhp = targetStats.curseEhp / anchorStats.curseEhp;
-  const survAnchorFloor = (anchorStats.playerEhp >= 4.0 && hi >= 2100)
-    ? Math.max(2100, anchorFloor)
-    : anchorFloor;
+  const survAnchorFloor = Math.max(hi, anchorFloor);
   const anchorSurv = anchorStats.playerEhp / anchorStats.curseDmg;
   const targetSurv = targetStats.playerEhp / targetStats.curseDmg;
   const relSurv = (targetSurv / anchorSurv) * ANCHOR_SURV_MARGIN;
@@ -908,7 +902,7 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
 
   const bestIdx = candidates.findIndex(r => r.fl === best.fl);
   const breakpoints = [];
-  for (let step = -1; step <= 1; step++) {
+  for (let step = -3; step <= 3; step++) {
     const idx = bestIdx + step;
     if (idx < 0 || idx >= candidates.length) continue;
     const r = candidates[idx];
