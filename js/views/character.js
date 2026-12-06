@@ -61,7 +61,8 @@ function renderCharacter() {
   const celBase = curCelSim.base;
   const zStats = curCelSim.targetStats;
   const zBoonVal = (id, per) => (curBoonMap[id] || 0) * per * (curEmpSet.has(id) ? celBase.empStr : 1);
-  const liveCelDefaults = {
+  const hiCleared = S.progression?.celestium_tower?.highest_cleared_floor || S.progression?.celestium_tower?.current_floor || 0;
+  const liveSaveDefaults = {
     div_atk: fmtInGameVal(celBase.divAtkBase * (1 + (celBase.divAtkMod + zBoonVal('01', 10)) / 100), true),
     div_atk_spd: fmtInGameVal(celBase.divAtkSpdBase, true),
     div_crit: fmtInGameVal(celBase.divCritBase * (1 + zBoonVal('03', 2) / 100), true),
@@ -70,13 +71,17 @@ function renderCharacter() {
     div_dr: fmtInGameVal(zStats.drUncapped, true),
     div_lifesteal: fmtInGameVal(celBase.divRegenRaw, true),
     favour_xp: fmtInGameVal(zStats.favourTotalPct, true),
+    relic_drop_floor: `${Math.round(zBoonVal('11', 1))}`,
     emp_boon_str: `${celBase.empStr.toFixed(1)}`,
     emp_boon_xp: fmtInGameVal(celBase.empBoonXpPct || 0, true),
-    emp_essence: `${celBase.empEssMult.toFixed(2)}`
+    emp_essence: `${celBase.empEssMult.toFixed(2)}`,
+    max_paragon: `${5 + Math.floor(hiCleared / 200)}`,
+    active_hero_slots: `${S.current_loadout?.heroes_active?.length || 0}`,
+    active_pet_slots: `${S.current_loadout?.pets_active?.length || 0}`
   };
 
   const calcStatRow = item => {
-    const baseStr = savedRaw[item.key] ?? (liveCelDefaults[item.key] ?? item.def);
+    const baseStr = savedRaw[item.key] ?? (liveSaveDefaults[item.key] ?? item.def);
     const baseVal = parseInGameVal(baseStr);
     let curSrc = 0, netSrc = 0;
     for (const sk of item.statKeys) {
