@@ -475,13 +475,11 @@ function buildRelicStep(conds, keyTag, tracker) {
     return sum;
   };
   const ownedFrags = S.progression?.relic_fragments || 0;
-  const targetTierCap = upgradeMode === 'max_potential' ? 14 : (upgradeMode === 'reachable' ? possibleTier : 0);
-  const targetFloorCap = upgradeMode === 'max_potential' ? 2400 : (upgradeMode === 'reachable' ? possibleFloor : 0);
+  const targetTierCap = upgradeMode === 'max_potential' ? 14 : possibleTier;
+  const targetFloorCap = upgradeMode === 'max_potential' ? 2400 : possibleFloor;
 
   const upgradePriorities = top12Relics
-    .filter(r => !r._unowned && (upgradeMode === 'current'
-      ? rollByRelicId.has(r.instance_id)
-      : (r.rarity < 6 || r.tier < targetTierCap || r.floor < targetFloorCap || rollByRelicId.has(r.instance_id))))
+    .filter(r => !r._unowned && (r.rarity < 6 || r.tier < 14 || r.floor < 2400 || rollByRelicId.has(r.instance_id)))
     .map(r => {
       const needs = [];
       const needsHtml = [];
@@ -490,23 +488,21 @@ function buildRelicStep(conds, keyTag, tracker) {
         needsHtml.push(html);
       };
       let fragCost = 0;
-      if (upgradeMode !== 'current') {
-        if (r.rarity < 6) addNeed(`Rarity R${r.rarity}→R6 (Kills)`);
-        if (r.tier < targetTierCap) {
-          const tc = tierCostRange(r.tier, targetTierCap);
-          fragCost += tc;
-          addNeed(`Tier T${r.tier}→T${targetTierCap} (${tc.toLocaleString()} frags)`);
-        }
-        const nextLockedTier = Math.max(r.tier, targetTierCap);
-        if (nextLockedTier < 14) addNeed(`Tier T${nextLockedTier}/T14 [LOCKED: Clear F${_OPT_RELIC_TIER_DROP_FLOOR[nextLockedTier] || 2200}]`);
-        if (r.floor < targetFloorCap) {
-          const fc = floorCostRange(r.floor, targetFloorCap);
-          fragCost += fc;
-          addNeed(`Floor ${r.floor}→${targetFloorCap} (${fc.toLocaleString()} frags)`);
-        }
-        const nextLockedFloor = Math.max(r.floor, targetFloorCap);
-        if (nextLockedFloor < 2400) addNeed(`Floor ${nextLockedFloor}/2400 [LOCKED: Clear F${possibleFloor}]`);
+      if (r.rarity < 6) addNeed(`Rarity R${r.rarity}→R6 (Kills)`);
+      if (r.tier < targetTierCap) {
+        const tc = tierCostRange(r.tier, targetTierCap);
+        fragCost += tc;
+        addNeed(`Tier T${r.tier}→T${targetTierCap} (${tc.toLocaleString()} frags)`);
       }
+      const nextLockedTier = Math.max(r.tier, targetTierCap);
+      if (nextLockedTier < 14) addNeed(`Tier T${nextLockedTier}/T14 [LOCKED: Clear F${_OPT_RELIC_TIER_DROP_FLOOR[nextLockedTier] || 2200}]`);
+      if (r.floor < targetFloorCap) {
+        const fc = floorCostRange(r.floor, targetFloorCap);
+        fragCost += fc;
+        addNeed(`Floor ${r.floor}→${targetFloorCap} (${fc.toLocaleString()} frags)`);
+      }
+      const nextLockedFloor = Math.max(r.floor, targetFloorCap);
+      if (nextLockedFloor < 2400) addNeed(`Floor ${nextLockedFloor}/2400 [LOCKED: Clear F${possibleFloor}]`);
       const rollInfo = rollByRelicId.get(r.instance_id);
       if (rollInfo) {
         rollInfo.steps.forEach((step, idx) => addNeed(step, rollInfo.stepsHtml[idx]));
