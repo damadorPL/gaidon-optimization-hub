@@ -674,18 +674,50 @@ function buildBoonStep(conds, keyTag) {
         const overallPct = (net / curTotal) * 100;
         pctStr = `${overallPct > 0 ? '+' : ''}${overallPct.toFixed(1)}% overall`;
       }
-      const cls = (isGoodStat[st] ? net > 0 : net < 0) ? 'chip-add' : 'chip-drop';
-      return `<span class="chip ${cls}">${st}: ${net > 0 ? '+' : ''}${net}${unit} (${cur}${unit}→${next}${unit}, ${pctStr})</span>`;
+      const isCurseStat = !isGoodStat[st];
+      const useBugChip = liveCurseBugMode && isCurseStat;
+      const cls = useBugChip ? 'chip-bug' : ((isGoodStat[st] ? net > 0 : net < 0) ? 'chip-add' : 'chip-drop');
+      const star = useBugChip ? '*' : '';
+      const tip = useBugChip ? ' title="Affected by Live v0.9.8950 Curse Bug (Celestium.gd:112): lower curses wiped by higher leveled boon"' : '';
+      return `<span class="chip ${cls}"${tip}>${star}${st}: ${net > 0 ? '+' : ''}${net}${unit} (${cur}${unit}→${next}${unit}, ${pctStr})</span>`;
     }).filter(Boolean).join('');
+    const curWipedNames = liveCurseBugMode
+      ? ['07', '08', '09', '10'].filter(id => bLvl(id) > 0 && isCurseWiped(id, bLvl)).map(id => _OPT_BOON_NAMES[id])
+      : [];
+    const tgtWipedNames = liveCurseBugMode
+      ? ['07', '08', '09', '10'].filter(id => (tgtMap[id] || 0) > 0 && isCurseWiped(id, k => tgtMap[k] || 0)).map(id => _OPT_BOON_NAMES[id])
+      : [];
+    const bugExplainHtml = liveCurseBugMode
+      ? `<div class="meta" style="margin-top:6px;color:#fbbf24;">* <strong>Live Curse Bug ON</strong> (Celestium.gd:112): Only the highest leveled boon (07–11) keeps its enemy curse.${curWipedNames.length ? ` Current wiped (0%): ${curWipedNames.join(', ')}.` : ''}${tgtWipedNames.length ? ` Target wiped (0%): ${tgtWipedNames.join(', ')}.` : ''}${(tgtMap['11'] || 0) >= 1 ? ' Boon 11 ≥ 1 wipes all curses.' : ''}</div>`
+      : '';
     const boonDeltaHtml = boonDeltaChips
-      ? `<div class="sub-section"><div class="sub-header"><span class="badge bucket">Boon Stat Changes (Overall Impact)</span></div><div class="chip-list">${boonDeltaChips}</div></div>`
+      ? `<div class="sub-section"><div class="sub-header"><span class="badge bucket">Boon Stat Changes (Overall Impact)</span></div><div class="chip-list">${boonDeltaChips}</div>${bugExplainHtml}</div>`
+      : '';
+
+    const bisBoonsHtml = `<div class="chip-list">${Object.entries(tgtMap).map(([id, tgt]) => {
+      const txt = `${_OPT_BOON_NAMES[id]} (${tgt})${bLvl(id) === tgt ? ' ✓' : ''}`;
+      const isBugAffected = liveCurseBugMode && (
+        (id === '11' && tgt >= 1) ||
+        (['07', '08', '09', '10'].includes(id) && tgt > 0 && isCurseWiped(id, k => tgtMap[k] || 0))
+      );
+      if (isBugAffected) {
+        const tip = id === '11'
+          ? 'Live Curse Bug: Divine Discovery ≥ 1 wipes all enemy curses (07–10)'
+          : 'Live Curse Bug: Enemy curse wiped by a higher-numbered leveled boon';
+        return `<span class="chip chip-bug" title="${tip}">* ${escapeHtml(txt)}</span>`;
+      }
+      return `<span class="chip chip-add">${escapeHtml(txt)}</span>`;
+    }).join('')}</div>`;
+    const bugBannerHtml = liveCurseBugMode
+      ? `<div style="margin-bottom:8px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;"><span class="badge bug">* LIVE v0.9.8950 CURSE BUG ON</span><span class="meta" style="color:#fde68a;">* = affected by curse-clear bug</span></div>`
       : '';
 
     boonBisArr = boonStatus === 'OPTIMAL' ? ['None'] : [...bisBoonsList, ...bisEmpList.map(x => `Empower: ${x}`)];
     boonEquipHtml = boonStatus === 'OPTIMAL'
-      ? null
-      : (needsRespec ? `<div style="margin-bottom:8px;"><span class="badge drop">RESPEC NEEDED</span></div>` : '') +
-        `<div class="sub-section"><div class="sub-header"><span class="badge equip">BiS Boons (${totalPts} pts)</span></div>${renderChips(bisBoonsList, 'chip-add')}</div>` +
+      ? (liveCurseBugMode ? `${bugBannerHtml}<div class="meta" style="color:#34d399;">All Boons &amp; Empowered slots match target.</div>${bugExplainHtml}` : null)
+      : bugBannerHtml +
+        (needsRespec ? `<div style="margin-bottom:8px;"><span class="badge drop">RESPEC NEEDED</span></div>` : '') +
+        `<div class="sub-section"><div class="sub-header"><span class="badge equip">BiS Boons (${totalPts} pts)</span></div>${bisBoonsHtml}</div>` +
         `<div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Empowered (${unlockedEmpCount})</span></div>${renderChips(bisEmpList, 'chip-add')}</div>` +
         boonDeltaHtml;
   }

@@ -126,6 +126,7 @@ h1 span { color: var(--accent); }
 .badge.equip { background: rgba(56,189,248,0.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4); }
 .badge.drop { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
 .badge.bucket { background: rgba(168,85,247,0.16); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.4); }
+.badge.bug { background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(245,158,11,0.45); }
 
 .table-wrap {
   overflow: auto; max-height: 78vh; background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
@@ -171,6 +172,8 @@ tr:hover td { background: rgba(255,255,255,0.02); }
 .chip-add strong { color: #38bdf8; }
 .chip-add .meta { color: #cbd5e1; }
 .chip-muted { background: rgba(139,155,180,0.08); border-color: var(--border); color: var(--muted); }
+.chip-bug { background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.45); color: #fde68a; }
+.chip-bug strong { color: #fbbf24; }
 .sub-section { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.09); }
 .sub-header { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 
