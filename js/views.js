@@ -7,18 +7,34 @@ function initHeader() {
     ? `<span class="live-sync-ind ${liveSyncState.cls}"><span class="live-sync-dot"></span>${escapeHtml(liveSyncState.status)}</span>`
     : '';
   document.getElementById('save-meta').innerHTML = escapeHtml(metaText) + syncHtml;
+  const hiFloor = ct.highest_cleared_floor || ct.current_floor || 0;
+  const paragonLvl = S.apotheosis?.paragon_level || 0;
+  const curMaxParagon = 5 + Math.floor(hiFloor / 200);
+  const curMaxApo = 75 + 15 * paragonLvl;
+  const curMaxTrans = 50 + 6 * p.apotheosis_lvl;
+  const curMaxAsc = 30 * (p.transcendence_lvl + 1);
+  const maxDiscLvl = 50 + 15 * paragonLvl;
+  const discs = S.apotheosis?.disciplines || {};
+  const discLvl = id => discs[id]?.level?.level ?? 0;
   const unspentBoons = (S.trials_boons.total || 0) - (S.trials_boons.spent || 0);
-  const pills = [
-    { label: 'Ascension', val: p.ascension_lvl.toLocaleString() },
-    { label: 'Transcendence', val: p.transcendence_lvl.toLocaleString() },
-    { label: 'Apotheosis', val: `${p.apotheosis_lvl}${p.apotheosis_lvl >= 300 ? ' (Maxed)' : ''}` },
-    { label: 'Paragon', val: S.apotheosis.paragon_level },
+  const pillsRow1 = [
+    { label: 'Ascension', val: `${p.ascension_lvl.toLocaleString()}/${curMaxAsc.toLocaleString()}` },
+    { label: 'Transcendence', val: `${p.transcendence_lvl.toLocaleString()}/${curMaxTrans.toLocaleString()}` },
+    { label: 'Apotheosis', val: `${p.apotheosis_lvl}/${curMaxApo}${p.apotheosis_lvl >= curMaxApo ? ' (Max)' : ''}` },
+    { label: 'Paragon', val: `${paragonLvl}/${curMaxParagon}` },
     { label: 'Relic Frags', val: (p.relic_fragments || 0).toLocaleString() },
     { label: 'Unspent Boon Pts', val: unspentBoons, warn: unspentBoons > 0 }
   ];
-  document.getElementById('header-pills').innerHTML = pills
-    .map(x => `<div class="pill ${x.warn ? 'warn' : ''}">${x.label}: <strong>${x.val}</strong></div>`)
-    .join('');
+  const pillsRow2 = [
+    { label: 'Berserker', val: `${discLvl('0')}/${maxDiscLvl}` },
+    { label: 'Elementalist', val: `${discLvl('1')}/${maxDiscLvl}` },
+    { label: 'Pioneer', val: `${discLvl('2')}/${maxDiscLvl}` },
+    { label: 'Druid', val: `${discLvl('3')}/${maxDiscLvl}` }
+  ];
+  const renderPill = x => `<div class="pill ${x.warn ? 'warn' : ''}">${x.label}: <strong>${x.val}</strong></div>`;
+  document.getElementById('header-pills').innerHTML =
+    `<div class="pill-subrow">${pillsRow1.map(renderPill).join('')}</div>` +
+    `<div class="pill-subrow">${pillsRow2.map(renderPill).join('')}</div>`;
 }
 
 let activeSetupKey = localStorage.getItem('gaiadon_setup_key') || 'bosses';
@@ -118,9 +134,14 @@ function renderSetup(key = activeSetupKey) {
       ? `Current 12 equipped relics are already optimal (${liveRelicRow.impact}).`
       : `Remove: ${liveRelicRow.remove || 'None'} • Equip: ${liveRelicRow.equipArr?.join(', ') || liveRelicRow.equip || 'None'}`)
     : cfg.relicsNote;
+  const setupDiscs = S.apotheosis?.disciplines || {};
+  const setupMaxDisc = 50 + 15 * (S.apotheosis?.paragon_level || 0);
+  const setupDiscStr = [['0', 'Berserker'], ['1', 'Elementalist'], ['2', 'Pioneer'], ['3', 'Druid']]
+    .map(([id, nm]) => `${nm} ${setupDiscs[id]?.level?.level ?? 0}/${setupMaxDisc}`)
+    .join(' • ');
   html += `<div class="card"><h2>Relics & Apotheosis</h2>
     <p style="font-size:0.88rem;color:var(--text);margin-top:0;"><strong>Mausoleum Relics (${S.current_loadout.relics_equipped.length}/12 equipped):</strong> ${escapeHtml(liveRelicHtml)}</p>
-    <p style="font-size:0.88rem;color:var(--text);"><strong>Apotheosis (Maxed at Paragon ${S.apotheosis.paragon_level}):</strong> All 4 disciplines are <code>perma_active</code> and all skills are at max level for your current Paragon level (${S.apotheosis.unspent_points.toLocaleString()} overflow points cannot be spent).</p>
+    <p style="font-size:0.88rem;color:var(--text);"><strong>Apotheosis (Maxed at Paragon ${S.apotheosis.paragon_level}):</strong> All 4 disciplines are <code>perma_active</code> and all skills are at max level for your current Paragon level (${S.apotheosis.unspent_points.toLocaleString()} overflow points cannot be spent).<br><span class="meta">${setupDiscStr}</span></p>
   </div>`;
 
   if (cfg.boons) {
@@ -995,14 +1016,26 @@ function renderCharacter() {
   const activeHeroes = S.current_loadout?.heroes_active || [];
   const activePetsCount = S.current_loadout?.pets_active?.length || 0;
   const totalStatsCount = Object.values(CHARACTER_BASELINE_DEFAULT).reduce((acc, arr) => acc + arr.length, 0);
+  const hiFloor = prog.celestium_tower?.highest_cleared_floor || prog.celestium_tower?.current_floor || 0;
+  const paragonLvl = S.apotheosis?.paragon_level || 0;
+  const curMaxParagon = 5 + Math.floor(hiFloor / 200);
+  const curMaxApo = 75 + 15 * paragonLvl;
+  const curMaxTrans = 50 + 6 * (prog.apotheosis_lvl || 0);
+  const curMaxAsc = 30 * ((prog.transcendence_lvl || 0) + 1);
+  const maxDiscLvl = 50 + 15 * paragonLvl;
+  const discs = S.apotheosis?.disciplines || {};
+  const discSummary = [['0', 'Berserker'], ['1', 'Elementalist'], ['2', 'Pioneer'], ['3', 'Druid']]
+    .map(([id, nm]) => `${nm} ${discs[id]?.level?.level ?? 0}/${maxDiscLvl}`)
+    .join(' • ');
   const charInfoCardHtml = `
     <div class="card char-info-card">
       <h2>Character Info <span class="count">In-Game Profile • ${totalStatsCount} Tracked Stats</span></h2>
       <div class="char-info-grid">
         <div class="char-info-box">
           <div class="char-info-label">Fame Rank &amp; Title</div>
-          <div class="char-info-val" style="color:var(--accent);">Lv. ${fameLvl} — ${escapeHtml(fameTitle)}</div>
-          <div class="meta">Ascension ${(prog.ascension_lvl || 0).toLocaleString()} • Transcendence ${(prog.transcendence_lvl || 0).toLocaleString()} • Apotheosis ${(prog.apotheosis_lvl || 0).toLocaleString()}</div>
+          <div class="char-info-val" style="color:var(--accent);">Lv. ${fameLvl}/24 — ${escapeHtml(fameTitle)}</div>
+          <div class="meta">Ascension ${(prog.ascension_lvl || 0).toLocaleString()}/${curMaxAsc.toLocaleString()} • Transcendence ${(prog.transcendence_lvl || 0).toLocaleString()}/${curMaxTrans.toLocaleString()} • Apotheosis ${(prog.apotheosis_lvl || 0).toLocaleString()}/${curMaxApo.toLocaleString()} • Paragon ${paragonLvl}/${curMaxParagon}</div>
+          <div class="meta">${discSummary}</div>
         </div>
         <div class="char-info-box">
           <div class="char-info-label">Active Heroes (${activeHeroes.length}/4)</div>
@@ -1017,7 +1050,7 @@ function renderCharacter() {
         <div class="char-info-box">
           <div class="char-info-label">World &amp; Celestium</div>
           <div class="char-info-val">WT ${prog.world_tier || 0} • ${escapeHtml(MAP_NAMES[prog.map_id] || `Map ${prog.map_id || '?'}`)}</div>
-          <div class="meta">Divinity Lv.${prog.divinity_01?.level || 0} (Rank ${prog.divinity_01?.rank || 0}) • Floor ${(prog.celestium_tower?.current_floor || 0).toLocaleString()} (Best ${(prog.celestium_tower?.highest_cleared_floor || 0).toLocaleString()}, Favour ${prog.celestium_tower?.favour_level || 0}/40)</div>
+          <div class="meta">Divinity Lv.${prog.divinity_01?.level || 0}/1,200 (Rank ${prog.divinity_01?.rank || 0}/8) • Floor ${(prog.celestium_tower?.current_floor || 0).toLocaleString()}/2,400 (Best ${(prog.celestium_tower?.highest_cleared_floor || 0).toLocaleString()}, Favour ${prog.celestium_tower?.favour_level || 0}/40)</div>
         </div>
       </div>
       <div class="char-formula-bar">

@@ -744,7 +744,7 @@ function computeMultiConditionRows(conds) {
       active: currentHeroSet.has(h.id)
     }));
   const gemUpgrades = top12Gems
-    .filter(g => g._craftable || (g.level || 0) < 100 || (g.rarity || 0) < 6)
+    .filter(g => g._craftable || (g.level || 0) < 350 || (g.rarity || 0) < 6)
     .map(g => ({
       gem_id: g.gem_id, name: g.name, craftable: !!g._craftable, can_craft_now: !!g.can_craft_now,
       level: g.level || 0, rarity: g.rarity || 0, equipped: currentGemSet.has(g.gem_id)
