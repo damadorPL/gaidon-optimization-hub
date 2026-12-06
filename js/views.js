@@ -1359,9 +1359,10 @@ function renderUpgrades() {
               <tbody>
                 ${heroUpg.map(h => {
                   const needs = [];
+                  const maxR = h.maxRarity ?? 4;
                   if (h.unowned) needs.push('Unlock Hero');
                   else {
-                    if (h.rarity < 5) needs.push(`Rarity R${h.rarity}→R5`);
+                    if (h.rarity < maxR) needs.push(`Rarity R${h.rarity}→R${maxR}`);
                     if (h.corruption < 650) needs.push(`Corr ${h.corruption}→650`);
                   }
                   return `<tr>
@@ -1372,7 +1373,7 @@ function renderUpgrades() {
                 }).join('')}
               </tbody>
             </table>
-          </div>` : '<p class="meta">All Top 8 Heroes are maxed at R5 • Corruption 650.</p>'}
+          </div>` : '<p class="meta">All Top 8 Heroes are at their current max in-game Rarity • Corruption 650.</p>'}
       </div>
     </div>
     <div class="grid">

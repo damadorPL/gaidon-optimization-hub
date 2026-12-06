@@ -401,18 +401,18 @@ const PET_POOL = [
 ];
 
 const HERO_POOL = [
-  { id: '03', name: 'Seraphine', tags: ['ATTACK','CRIT_RATE'] },
-  { id: '04', name: 'Valor', tags: ['ATTACK','CRIT_DAMAGE'] },
-  { id: '05', name: 'Shadowstrike', tags: ['ATTACK'] },
-  { id: '06', name: 'Whisperblade', tags: ['ATTACK'] },
-  { id: '07', name: 'Raven', tags: ['ATTACK','GOLD_BONUS'] },
-  { id: '02', name: 'Mystia', tags: ['ATTACK','XP_BONUS'] },
-  { id: '08', name: 'Ser Galahad', tags: ['ATTACK','XP_BONUS'] },
-  { id: '09', name: 'Thron Stoneforge', tags: ['ATTACK','LOOM_OUTPUT_BONUS'] },
-  { id: '10', name: 'Eva Frostbinder', tags: ['ATTACK'] },
-  { id: '11', name: 'Zephyr', tags: ['ATTACK','CORRUPTED_HERO_STAT_BONUS'] },
-  { id: '14', name: 'Drakulya', tags: ['ATTACK(t1)','ELEMENT_SHADOW_DAMAGE','KILL_COUNT_BONUS'] },
-  { id: '17', name: 'Overclocked Titan', tags: ['ATTACK_SPEED'] }
+  { id: '03', name: 'Seraphine', maxRarity: 4, tags: ['ATTACK','CRIT_RATE'] },
+  { id: '04', name: 'Valor', maxRarity: 4, tags: ['ATTACK','CRIT_DAMAGE'] },
+  { id: '05', name: 'Shadowstrike', maxRarity: 4, tags: ['ATTACK'] },
+  { id: '06', name: 'Whisperblade', maxRarity: 4, tags: ['ATTACK'] },
+  { id: '07', name: 'Raven', maxRarity: 4, tags: ['ATTACK','GOLD_BONUS'] },
+  { id: '02', name: 'Mystia', maxRarity: 4, tags: ['ATTACK','XP_BONUS'] },
+  { id: '08', name: 'Ser Galahad', maxRarity: 4, tags: ['ATTACK','XP_BONUS'] },
+  { id: '09', name: 'Thron Stoneforge', maxRarity: 4, tags: ['ATTACK','LOOM_OUTPUT_BONUS'] },
+  { id: '10', name: 'Eva Frostbinder', maxRarity: 4, tags: ['ATTACK'] },
+  { id: '11', name: 'Zephyr', maxRarity: 4, tags: ['ATTACK','CORRUPTED_HERO_STAT_BONUS'] },
+  { id: '14', name: 'Drakulya', maxRarity: 1, tags: ['ATTACK(t1)','ELEMENT_SHADOW_DAMAGE','KILL_COUNT_BONUS'] },
+  { id: '17', name: 'Overclocked Titan', maxRarity: 1, tags: ['ATTACK_SPEED'] }
 ];
 
 let selectedConditions = (() => {

@@ -336,7 +336,8 @@ function computeMultiConditionRows(conds) {
   const curHeroArr = S.current_loadout.heroes_active.map(h => h.name);
   const dropHero = S.current_loadout.heroes_active.filter(h => !wantHero.has(h.id)).map(h => h.name);
   const addHero = top8Heroes.filter(h => !currentHeroSet.has(h.id)).map(h => {
-    const tag = h._unowned ? ' [UNOWNED]' : (upgradeMode !== 'current' && h._info && h._info.rarity < 5 ? ` [R${h._info.rarity}→R5]` : '');
+    const maxR = h.maxRarity ?? 4;
+    const tag = h._unowned ? ' [UNOWNED]' : (upgradeMode !== 'current' && h._info && h._info.rarity < maxR ? ` [R${h._info.rarity}→R${maxR}]` : '');
     return `${h.name}${tag} (${h.tags.map(formatStat).join(', ')})`;
   });
   const heroGained = top8Heroes.filter(h => !currentHeroSet.has(h.id)).flatMap(h => h.tags);
@@ -729,10 +730,13 @@ function computeMultiConditionRows(conds) {
       active: currentPetSet.has(p.id)
     }));
   const heroUpgrades = top8Heroes
-    .filter(h => h._unowned || (h._info && (h._info.rarity < 5 || h._info.corruption < 650)))
+    .filter(h => {
+      const maxR = h.maxRarity ?? 4;
+      return h._unowned || (h._info && (h._info.rarity < maxR || h._info.corruption < 650));
+    })
     .map(h => ({
       id: h.id, name: h.name, unowned: !!h._unowned,
-      rarity: h._info?.rarity ?? 0, corruption: h._info?.corruption ?? 0,
+      rarity: h._info?.rarity ?? 0, maxRarity: h.maxRarity ?? 4, corruption: h._info?.corruption ?? 0,
       active: currentHeroSet.has(h.id)
     }));
   const gemUpgrades = top12Gems
