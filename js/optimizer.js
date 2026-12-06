@@ -224,18 +224,27 @@ function computeMultiConditionRows(conds) {
   // Step 1: Score all owned Essences -> top 9
   const top9Ess = scoreTopEssences(conds);
   const wantEss = new Set(top9Ess.map(e => e.id));
+  const essColMap = Object.fromEntries((S.owned_inventory?.essences || []).map(e => [e.id, e]));
   const curEssArr = S.current_loadout.essences_empowered.map(e => e.name);
-  const dropEss = S.current_loadout.essences_empowered.filter(e => !wantEss.has(e.essence_id)).map(e => e.name);
-  const addEss = top9Ess.filter(e => !currentEssSet.has(e.id)).map(e => `${e.name}${e._unowned ? ' [UNOWNED]' : ''} (${e.stats.map(formatStat).join(', ')})`);
-  const essGained = top9Ess.filter(e => !currentEssSet.has(e.id)).flatMap(e => e.stats);
-  const essLost = S.current_loadout.essences_empowered.filter(e => !wantEss.has(e.essence_id))
-    .flatMap(e => (S.owned_inventory.essences.find(x => x.id === e.essence_id)?.stats || []));
+  const dropEssObjs = S.current_loadout.essences_empowered.filter(e => !wantEss.has(e.essence_id));
+  const dropEss = dropEssObjs.map(e => e.name);
+  const addEssObjs = top9Ess.filter(e => !currentEssSet.has(e.id));
+  const addEss = addEssObjs.map(e => `${e.name}${e._unowned ? ' [UNOWNED]' : ''} (${e.stats.map(formatStat).join(', ')})`);
+  const essGained = addEssObjs.flatMap(e => e.stats);
+  const essLost = dropEssObjs
+    .flatMap(e => (essColMap[e.essence_id]?.stats || []));
+  const essChipHtml = (e, id, cls) => `<span class="chip ${cls}">${fmtRarityHtml(e.name, essColMap[id]?.rarity ?? e.rarity ?? 0)}</span>`;
+  const addEssChipsHtml = addEssObjs.length
+    ? `<div class="chip-list">${addEssObjs.map(e => `<span class="chip chip-add">${fmtRarityHtml(e.name, e.rarity ?? essColMap[e.id]?.rarity ?? 0)}${e._unowned ? ' [UNOWNED]' : ''} <span class="meta">(${e.stats.map(formatStat).join(', ')})</span></span>`).join('')}</div>`
+    : '';
   rows.push({
     step: 'Step 1', id: `ess-${keyTag}`, system: 'Empowered Essences (9)',
     current: curEssArr.join(', '), currentArr: curEssArr,
+    currentHtml: `<div class="chip-list">${S.current_loadout.essences_empowered.map(e => essChipHtml(e, e.essence_id, 'chip-muted')).join('')}</div>`,
     remove: fmtList(dropEss), removeArr: dropEss,
+    removeHtml: dropEssObjs.length ? `<div class="chip-list">${dropEssObjs.map(e => essChipHtml(e, e.essence_id, 'chip-drop')).join('')}</div>` : null,
     equip: fmtList(addEss), equipArr: addEss,
-    equipHtml: addEss.length ? renderChips(addEss, 'chip-add') + buildStatDeltaHtml(essGained, essLost) : null,
+    equipHtml: addEss.length ? addEssChipsHtml + buildStatDeltaHtml(essGained, essLost) : null,
     status: addEss.length === 0 ? 'OPTIMAL' : 'CHANGE',
     impact: addEss.length === 0 ? 'Already Optimal — all 9 best Essences active' : `${addEss.length} swap(s): ${summarizeTagDelta(essGained, essLost)} — Helps: multiplies separate Attack/Crit/All-Ele buckets`
   });
@@ -257,9 +266,12 @@ function computeMultiConditionRows(conds) {
   }).sort((a, b) => (b.sc - a.sc) || (Number(currentGemSet.has(b.gem_id)) - Number(currentGemSet.has(a.gem_id))));
   const top12Gems = gemScored.slice(0, 12);
   const wantGem = new Set(top12Gems.map(g => g.gem_id));
+  const gemColMap = Object.fromEntries((S.owned_inventory?.gems || []).map(g => [g.gem_id, g]));
   const curGemArr = S.current_loadout.gems_equipped.map(g => g.name);
-  const dropGem = S.current_loadout.gems_equipped.filter(g => !wantGem.has(g.gem_id)).map(g => g.name);
-  const addGem = top12Gems.filter(g => !currentGemSet.has(g.gem_id)).map(g => {
+  const dropGemObjs = S.current_loadout.gems_equipped.filter(g => !wantGem.has(g.gem_id));
+  const dropGem = dropGemObjs.map(g => g.name);
+  const addGemObjs = top12Gems.filter(g => !currentGemSet.has(g.gem_id));
+  const addGem = addGemObjs.map(g => {
     const tag = g._craftable
       ? (g.can_craft_now ? ' [CRAFT READY]' : ' [CRAFT LOCKED]')
       : (upgradeMode !== 'current' && ((g.level || 0) < 350 || (g.rarity || 0) < 6) ? ` [Lvl ${g.level || 1} R${g.rarity || 0}→Max]` : '');
@@ -279,7 +291,16 @@ function computeMultiConditionRows(conds) {
   const gemLost = S.current_loadout.gems_equipped.filter(g => !wantGem.has(g.gem_id))
     .flatMap(g => (S.owned_inventory.gems.find(x => x.gem_id === g.gem_id)?.stats || []));
   const gemEquipPlain = fmtList(addGem) + (optimalCraftTargets.length ? ` | Craft for Optimal: ${optimalCraftTargets.map(g => g.name).join(', ')}` : '');
-  const gemEquipHtml = renderChips(addGem, 'chip-add') + (optimalCraftTargets.length
+  const gemChipHtml = (g, cls) => `<span class="chip ${cls}">${fmtRarityHtml(g.name, gemColMap[g.gem_id]?.rarity ?? g.rarity ?? 0)}</span>`;
+  const addGemChipsHtml = addGemObjs.length
+    ? `<div class="chip-list">${addGemObjs.map(g => {
+        const tag = g._craftable
+          ? (g.can_craft_now ? ' [CRAFT READY]' : ' [CRAFT LOCKED]')
+          : (upgradeMode !== 'current' && ((g.level || 0) < 350 || (g.rarity || 0) < 6) ? ` [Lvl ${g.level || 1} R${g.rarity || 0}→Max]` : '');
+        return `<span class="chip chip-add">${fmtRarityHtml(g.name, g.rarity ?? gemColMap[g.gem_id]?.rarity ?? 0)}${tag} <span class="meta">(${g.stats.map(formatStat).join(', ')})</span></span>`;
+      }).join('')}</div>`
+    : '';
+  const gemEquipHtml = addGemChipsHtml + (optimalCraftTargets.length
     ? `<div class="chip-list" style="margin-top:6px;">${optimalCraftTargets.map(g =>
         `<span class="badge bucket">CRAFT FOR OPTIMAL: ${g.name} ${g.can_craft_now ? '(READY)' : '(NEED PREREQ)'}</span>`
       ).join('')}</div>`
@@ -288,7 +309,9 @@ function computeMultiConditionRows(conds) {
   rows.push({
     step: 'Step 2', id: `gem-${keyTag}`, system: 'Active Gems (12)',
     current: curGemArr.join(', '), currentArr: curGemArr,
+    currentHtml: `<div class="chip-list">${S.current_loadout.gems_equipped.map(g => gemChipHtml(g, 'chip-muted')).join('')}</div>`,
     remove: fmtList(dropGem), removeArr: dropGem,
+    removeHtml: dropGemObjs.length ? `<div class="chip-list">${dropGemObjs.map(g => gemChipHtml(g, 'chip-drop')).join('')}</div>` : null,
     equip: gemEquipPlain, equipHtml: gemEquipHtml,
     status: (addGem.length === 0 && optimalCraftTargets.length === 0) ? 'OPTIMAL' : 'CHANGE',
     impact: (addGem.length === 0 && optimalCraftTargets.length === 0) ? 'Already Optimal — all 12 best Gems equipped' : (() => {
@@ -300,21 +323,33 @@ function computeMultiConditionRows(conds) {
   // Step 3: Score Pets -> top 14
   const top14Pets = scoreTopPets(conds);
   const wantPet = new Set(top14Pets.map(p => p.id));
+  const pCol = S.owned_inventory?.pets_collected || {};
   const curPetArr = S.current_loadout.pets_active.map(p => p.name);
-  const dropPet = S.current_loadout.pets_active.filter(p => !wantPet.has(p.id)).map(p => p.name);
-  const addPet = top14Pets.filter(p => !currentPetSet.has(p.id)).map(p => {
+  const dropPetObjs = S.current_loadout.pets_active.filter(p => !wantPet.has(p.id));
+  const dropPet = dropPetObjs.map(p => p.name);
+  const addPetObjs = top14Pets.filter(p => !currentPetSet.has(p.id));
+  const addPet = addPetObjs.map(p => {
     const tag = p._unowned ? ' [UNOWNED]' : (upgradeMode !== 'current' && p._info && (p._info.rarity < 5 || p._info.level < 200) ? ` [R${p._info.rarity} Lvl ${p._info.level}→Max]` : '');
     return `${p.name}${tag} (${p.tags.slice(0,2).map(formatStat).join(', ')})`;
   });
-  const petGained = top14Pets.filter(p => !currentPetSet.has(p.id)).flatMap(p => p.tags);
-  const petLost = S.current_loadout.pets_active.filter(p => !wantPet.has(p.id))
+  const petGained = addPetObjs.flatMap(p => p.tags);
+  const petLost = dropPetObjs
     .flatMap(p => (PET_POOL.find(x => x.id === p.id)?.tags || []));
+  const petChipHtml = (p, cls) => `<span class="chip ${cls}">${fmtRarityHtml(p.name, pCol[p.id]?.rarity ?? p.rarity ?? 0, true)}</span>`;
+  const addPetChipsHtml = addPetObjs.length
+    ? `<div class="chip-list">${addPetObjs.map(p => {
+        const tag = p._unowned ? ' [UNOWNED]' : (upgradeMode !== 'current' && p._info && (p._info.rarity < 5 || p._info.level < 200) ? ` [R${p._info.rarity} Lvl ${p._info.level}→Max]` : '');
+        return `<span class="chip chip-add">${fmtRarityHtml(p.name, p._info?.rarity ?? 0, true)}${tag} <span class="meta">(${p.tags.slice(0,2).map(formatStat).join(', ')})</span></span>`;
+      }).join('')}</div>`
+    : '';
   rows.push({
     step: 'Step 3', id: `pet-${keyTag}`, system: 'Active Pets (14)',
     current: curPetArr.join(', '), currentArr: curPetArr,
+    currentHtml: `<div class="chip-list">${S.current_loadout.pets_active.map(p => petChipHtml(p, 'chip-muted')).join('')}</div>`,
     remove: fmtList(dropPet), removeArr: dropPet,
+    removeHtml: dropPetObjs.length ? `<div class="chip-list">${dropPetObjs.map(p => petChipHtml(p, 'chip-drop')).join('')}</div>` : null,
     equip: fmtList(addPet), equipArr: addPet,
-    equipHtml: addPet.length ? renderChips(addPet, 'chip-add') + buildStatDeltaHtml(petGained, petLost) : null,
+    equipHtml: addPet.length ? addPetChipsHtml + buildStatDeltaHtml(petGained, petLost) : null,
     status: addPet.length === 0 ? 'OPTIMAL' : 'CHANGE',
     impact: addPet.length === 0 ? 'Already Optimal — all 14 best Pets active' : `${addPet.length} swap(s): ${summarizeTagDelta(petGained, petLost)} — Helps: boosts multi-crits & All-Element damage vs utility pets`
   });
@@ -334,21 +369,33 @@ function computeMultiConditionRows(conds) {
   const top8Heroes = heroScored.slice(0, 8);
   const wantHero = new Set(top8Heroes.map(h => h.id));
   const curHeroArr = S.current_loadout.heroes_active.map(h => h.name);
-  const dropHero = S.current_loadout.heroes_active.filter(h => !wantHero.has(h.id)).map(h => h.name);
-  const addHero = top8Heroes.filter(h => !currentHeroSet.has(h.id)).map(h => {
+  const dropHeroObjs = S.current_loadout.heroes_active.filter(h => !wantHero.has(h.id));
+  const dropHero = dropHeroObjs.map(h => h.name);
+  const addHeroObjs = top8Heroes.filter(h => !currentHeroSet.has(h.id));
+  const addHero = addHeroObjs.map(h => {
     const maxR = h.maxRarity ?? 4;
     const tag = h._unowned ? ' [UNOWNED]' : (upgradeMode !== 'current' && h._info && h._info.rarity < maxR ? ` [R${h._info.rarity}→R${maxR}]` : '');
     return `${h.name}${tag} (${h.tags.map(formatStat).join(', ')})`;
   });
-  const heroGained = top8Heroes.filter(h => !currentHeroSet.has(h.id)).flatMap(h => h.tags);
-  const heroLost = S.current_loadout.heroes_active.filter(h => !wantHero.has(h.id))
+  const heroGained = addHeroObjs.flatMap(h => h.tags);
+  const heroLost = dropHeroObjs
     .flatMap(h => (HERO_POOL.find(x => x.id === h.id)?.tags || []));
+  const heroChipHtml = (h, cls) => `<span class="chip ${cls}">${fmtRarityHtml(h.name, hCol?.[h.id]?.rarity ?? h.rarity ?? 0)}</span>`;
+  const addHeroChipsHtml = addHeroObjs.length
+    ? `<div class="chip-list">${addHeroObjs.map(h => {
+        const maxR = h.maxRarity ?? 4;
+        const tag = h._unowned ? ' [UNOWNED]' : (upgradeMode !== 'current' && h._info && h._info.rarity < maxR ? ` [R${h._info.rarity}→R${maxR}]` : '');
+        return `<span class="chip chip-add">${fmtRarityHtml(h.name, h._info?.rarity ?? 0)}${tag} <span class="meta">(${h.tags.map(formatStat).join(', ')})</span></span>`;
+      }).join('')}</div>`
+    : '';
   rows.push({
     step: 'Step 4', id: `hero-${keyTag}`, system: 'Active Heroes (8)',
     current: curHeroArr.join(', '), currentArr: curHeroArr,
+    currentHtml: `<div class="chip-list">${S.current_loadout.heroes_active.map(h => heroChipHtml(h, 'chip-muted')).join('')}</div>`,
     remove: fmtList(dropHero), removeArr: dropHero,
+    removeHtml: dropHeroObjs.length ? `<div class="chip-list">${dropHeroObjs.map(h => heroChipHtml(h, 'chip-drop')).join('')}</div>` : null,
     equip: fmtList(addHero), equipArr: addHero,
-    equipHtml: addHero.length ? renderChips(addHero, 'chip-add') + buildStatDeltaHtml(heroGained, heroLost) : null,
+    equipHtml: addHero.length ? addHeroChipsHtml + buildStatDeltaHtml(heroGained, heroLost) : null,
     status: addHero.length === 0 ? 'OPTIMAL' : 'CHANGE',
     impact: addHero.length === 0 ? 'Already Optimal — all 8 best Heroes active' : `${addHero.length} swap(s): ${summarizeTagDelta(heroGained, heroLost)} — Helps: swaps XP/Loom heroes for Attack Speed & raw Attack`
   });
@@ -426,8 +473,10 @@ function computeMultiConditionRows(conds) {
     if (top12Relics.length >= 12) break;
   }
   const wantRelic = new Set(top12Relics.map(r => r.instance_id));
-  const dropRelic = S.current_loadout.relics_equipped.filter(r => !wantRelic.has(r.instance_id)).map(fmtRelic);
-  const addRelic = top12Relics.filter(r => !currentRelicSet.has(r.instance_id)).map(r => {
+  const dropRelicObjs = S.current_loadout.relics_equipped.filter(r => !wantRelic.has(r.instance_id));
+  const dropRelic = dropRelicObjs.map(fmtRelic);
+  const addRelicObjs = top12Relics.filter(r => !currentRelicSet.has(r.instance_id));
+  const addRelic = addRelicObjs.map(r => {
     if (!r._unowned) return fmtRelic(r);
     const afName = r.affix && r.affix !== 'NONE' ? r.affix[0] + r.affix.slice(1).toLowerCase() : 'None';
     const sfName = r.suffix && r.suffix !== 'NONE' ? r.suffix[0] + r.suffix.slice(1).toLowerCase() : 'None';
@@ -536,9 +585,12 @@ function computeMultiConditionRows(conds) {
   for (const [k, v] of Object.entries(netStatDelta)) {
     postAllSourcesCounts[k] = Math.max(0, (postAllSourcesCounts[k] || 0) + v);
   }
+  const addRelicChipsHtml = addRelicObjs.length
+    ? `<div class="chip-list">${addRelicObjs.map((r, i) => `<span class="chip chip-add">${r._unowned ? escapeHtml(addRelic[i]) : fmtRelicHtml(r)}</span>`).join('')}</div>`
+    : '';
   const relicEquipHtml = relicOptimal
     ? null
-    : renderChips(addRelic, 'chip-add') +
+    : addRelicChipsHtml +
       relicSwapDeltaHtml +
       `<div>
         <div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Affixes</span></div>
@@ -550,8 +602,11 @@ function computeMultiConditionRows(conds) {
 
   rows.push({
     step: 'Step 5', id: `relic-${keyTag}`, system: 'Mausoleum Relics (12)',
-    current: `${S.current_loadout.relics_equipped.length} equipped`, currentArr: S.current_loadout.relics_equipped.map(fmtRelic),
+    current: `${S.current_loadout.relics_equipped.length} equipped`,
+    currentArr: S.current_loadout.relics_equipped.map(fmtRelic),
+    currentHtml: `<div class="chip-list">${S.current_loadout.relics_equipped.map(r => `<span class="chip chip-muted">${fmtRelicHtml(r)}</span>`).join('')}</div>`,
     remove: fmtList(dropRelic), removeArr: dropRelic,
+    removeHtml: dropRelicObjs.length ? `<div class="chip-list">${dropRelicObjs.map(r => `<span class="chip chip-drop">${fmtRelicHtml(r)}</span>`).join('')}</div>` : null,
     equip: relicEquipPlain, equipArr: relicOptimal ? ['None'] : addRelic, equipHtml: relicEquipHtml,
     status: relicOptimal ? 'OPTIMAL' : 'CHANGE',
     impact: relicOptimal ? 'Already Optimal — best 12 Relics & legal Affixes/Suffixes' : `${addRelic.length} relic swap(s) • ${perRelicRolls.length} relic(s) have better legal Affix/Suffix rolls — Helps: adds Soulcraft Attack/Crit/Boss stats`
@@ -678,54 +733,6 @@ function computeMultiConditionRows(conds) {
     equipHtml: boonEquipHtml,
     status: boonStatus,
     impact: boonImpact
-  });
-
-  // Step 7: Score all missing Craftable Gems against checked conditions
-  const missingCraftGems = (S.crafting_status?.craftable_gems || [])
-    .filter(g => !g.owned)
-    .map(g => {
-      let sc = g.stats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
-      if (['27','30'].includes(g.gem_id) && (conds.has('hero_dps') || conds.has('doomed_spire') || conds.has('boss_dmg'))) sc += 14;
-      if (g.gem_id === '31' && (conds.has('boss_dmg') || conds.has('doomed_spire') || conds.has('hero_dps'))) sc += 12;
-      if (['38','39'].includes(g.gem_id) && (conds.has('hero_dps') || conds.has('doomed_spire'))) sc += 10;
-      if (g.gem_id === '06' && conds.has('medallion_xp')) sc += 16;
-      if (g.gem_id === '04' && conds.has('corruption')) sc += 14;
-      if (g.gem_id === '07' && conds.has('gold_loom')) sc += 14;
-      if (g.can_craft_now && sc > 0) sc += 3;
-      return { ...g, sc };
-    })
-    .filter(g => g.sc > 0)
-    .sort((a, b) => b.sc - a.sc);
-
-  const topCraftPlain = missingCraftGems.slice(0, 8).map(g => {
-    const tag = g.can_craft_now
-      ? '[CRAFT NOW]'
-      : `[Need: ${g.mats.filter(m => !m.ok).map(m => m.name).join(' + ') || 'Recipe/Lvl'}]`;
-    const setNote = g.set_name ? ` • ${g.set_name}` : '';
-    return `${g.name} (${g.stats.map(formatStat).join(', ')}${setNote}) ${tag}`;
-  });
-  const topCraftHtml = missingCraftGems.slice(0, 8).map(g => {
-    const isSetCore = ['27','30','31','38','39'].includes(g.gem_id);
-    const statusBadge = g.can_craft_now
-      ? '<span class="badge equip">CRAFT NOW</span>'
-      : `<span class="badge drop">Need: ${g.mats.filter(m => !m.ok).map(m => m.name).join(' + ') || 'Recipe/Lvl'}</span>`;
-    const setBadge = g.set_name ? ` <span class="badge ${isSetCore ? 'bucket' : 'keep'}">${g.set_name}</span>` : '';
-    return `<div style="margin-bottom:5px;"><strong>${g.name}</strong> <span class="meta">(${g.stats.map(formatStat).join(', ')})</span> ${setBadge} ${statusBadge}</div>`;
-  }).join('');
-
-  rows.push({
-    step: 'Step 7', id: `craft-${keyTag}`, system: 'Gems to Craft (Gemcutter)',
-    current: `${S.owned_inventory.gems.length} owned • ${missingCraftGems.length} relevant missing`,
-    remove: 'None',
-    equip: topCraftPlain.length ? topCraftPlain.join(' | ') : 'All relevant gems for selected conditions are already owned',
-    equipHtml: topCraftHtml || 'All relevant gems for selected conditions are already owned',
-    status: topCraftPlain.length ? 'CHANGE' : 'OPTIMAL',
-    impact: topCraftPlain.length === 0 ? 'All relevant gems for selected conditions already owned' : (() => {
-      const ready = missingCraftGems.filter(g => g.can_craft_now).length;
-      const needPrereq = missingCraftGems.length - ready;
-      const topNames = missingCraftGems.slice(0, 3).map(g => g.name).join(', ');
-      return `${ready} ready to craft now • ${needPrereq} need prerequisite gem/recipe — Top targets: ${topNames}`;
-    })()
   });
 
   rows.statSummary = { overallStatCounts, netStatDelta, bucketCounts, bucketDelta, statSystemSources };

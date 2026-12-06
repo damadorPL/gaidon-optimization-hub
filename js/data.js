@@ -10,11 +10,41 @@ const RELIC_NAMES = {
   '21': 'Celestial Arbiter', '22': "Winter's Embrace"
 };
 
+const RELIC_RARITY_COLORS = {
+  0: '#ffffff', 1: '#17b850', 2: '#1a87e3', 3: '#e518dd',
+  4: '#fda417', 5: '#f21645', 6: '#d1e210', 7: '#33eaff', 8: '#c77dff'
+};
+
+const PET_TIER_COLORS = {
+  0: '#f3f3f3', 1: '#dc2626', 2: '#b413ae', 3: '#ff7800', 4: '#e4113e', 5: '#ff0036'
+};
+
+function fmtRarityHtml(name, rarity, isPet = false) {
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const map = isPet ? PET_TIER_COLORS : RELIC_RARITY_COLORS;
+  const col = map[rarity ?? 0] || '#ffffff';
+  return `<span style="color:${col};">${esc(name)}</span>`;
+}
+
 function fmtRelic(r) {
   const base = RELIC_NAMES[r.relic_id] || `Relic ${r.relic_id}`;
   const af = r.affix && r.affix !== 'NONE' ? `${r.affix[0] + r.affix.slice(1).toLowerCase()} ` : '';
   const sf = r.suffix && r.suffix !== 'NONE' ? ` of ${r.suffix[0] + r.suffix.slice(1).toLowerCase()}` : '';
   return `${af}${base}${sf} (T${r.tier} F${r.floor})`;
+}
+
+function fmtRelicHtml(r) {
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const base = RELIC_NAMES[r.relic_id] || `Relic ${r.relic_id}`;
+  const af = r.affix && r.affix !== 'NONE' ? `${r.affix[0] + r.affix.slice(1).toLowerCase()}` : '';
+  const sf = r.suffix && r.suffix !== 'NONE' ? `of ${r.suffix[0] + r.suffix.slice(1).toLowerCase()}` : '';
+  const rarCol = RELIC_RARITY_COLORS[r.rarity ?? 0] || '#ffffff';
+  const parts = [];
+  if (af) parts.push(`<span style="color:#d4943c;">${esc(af)}</span>`);
+  parts.push(`<span style="color:${rarCol};">${esc(base)}</span>`);
+  if (sf) parts.push(`<span style="color:#8a7fc8;">${esc(sf)}</span>`);
+  parts.push(`<span class="meta">(T${r.tier} F${r.floor})</span>`);
+  return parts.join(' ');
 }
 
 const MAP_NAMES = {

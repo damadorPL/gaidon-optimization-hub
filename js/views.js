@@ -1,8 +1,11 @@
 function initHeader() {
   const p = S.progression;
   const ct = p.celestium_tower || {};
+  const DIV_RANK_MAX_LVL = { 0: 100, 1: 200, 2: 300, 3: 400, 4: 500, 5: 600, 6: 800, 7: 1000, 8: 1200 };
+  const divMaxLvl = DIV_RANK_MAX_LVL[p.divinity_01?.rank ?? 0] || 600;
+  const favStr = ct.favour_level !== undefined ? ` • Favour ${ct.favour_level}/40` : '';
   const floorStr = ct.current_floor ? ` • Trial Floor ${ct.current_floor.toLocaleString()}/2,400` : '';
-  const metaText = `Save ${S.save_version} • ${MAP_NAMES[p.map_id] || ("Map " + p.map_id)} • World Tier ${p.world_tier} • Zarethion, The God-Scaled (Lvl ${p.divinity_01.level}, Rank ${p.divinity_01.rank}${floorStr})`;
+  const metaText = `Save ${S.save_version} • ${MAP_NAMES[p.map_id] || ("Map " + p.map_id)} • World Tier ${p.world_tier} • Zarethion, The God-Scaled (Lvl ${p.divinity_01.level}/${divMaxLvl}, Rank ${p.divinity_01.rank}/5${favStr}${floorStr})`;
   const syncHtml = liveSyncState.status
     ? `<span class="live-sync-ind ${liveSyncState.cls}"><span class="live-sync-dot"></span>${escapeHtml(liveSyncState.status)}</span>`
     : '';
@@ -494,16 +497,17 @@ function renderSheet() {
               checked ? 'row-applied' : '',
               isCollapsible && !isExpanded ? 'row-optimal-collapsed' : ''
             ].filter(Boolean).join(' ');
+            const curChipsHtml = r.currentHtml || renderChips(r.currentArr || r.current, 'chip-muted');
             const currentCellHtml = isCollapsible
-              ? `<button type="button" class="opt-collapse-toggle" data-id="${r.id}" data-count="${curArr.length}" aria-expanded="${isExpanded}"><span class="opt-collapse-chevron">${isExpanded ? '▾' : '▸'}</span> ${isExpanded ? `Hide ${curArr.length} items` : `${curArr.length} optimal items`}</button><div class="opt-collapsible-chips">${renderChips(r.currentArr || r.current, 'chip-muted')}</div>`
-              : renderChips(r.currentArr || r.current, 'chip-muted');
+              ? `<button type="button" class="opt-collapse-toggle" data-id="${r.id}" data-count="${curArr.length}" aria-expanded="${isExpanded}"><span class="opt-collapse-chevron">${isExpanded ? '▾' : '▸'}</span> ${isExpanded ? `Hide ${curArr.length} items` : `${curArr.length} optimal items`}</button><div class="opt-collapsible-chips">${curChipsHtml}</div>`
+              : curChipsHtml;
             return `<tr data-status="${effStatus.toLowerCase()}" class="${rowCls}">
               <td><input type="checkbox" class="apply-chk" data-id="${r.id}" ${checked ? 'checked' : ''} /></td>
               <td><span class="badge bucket">${r.step}</span></td>
               <td><strong>${r.system}</strong></td>
               <td>${badge}</td>
               <td>${currentCellHtml}</td>
-              <td>${renderChips(r.removeArr || r.remove, 'chip-drop')}</td>
+              <td>${r.removeHtml || renderChips(r.removeArr || r.remove, 'chip-drop')}</td>
               <td>${r.equipHtml || renderChips(r.equipArr || r.equip, 'chip-add')}</td>
               <td class="meta">${r.impact}</td>
             </tr>`;
@@ -1047,14 +1051,14 @@ function renderCharacter() {
             ${activeHeroes.map(h => {
               const info = S.owned_inventory?.heroes_collected?.[h.id];
               const corr = info?.corruption ? ` • Corr ${info.corruption}` : '';
-              return `<span class="chip chip-muted">${escapeHtml(h.name)} (R${h.rarity ?? info?.rarity ?? 0}${corr})</span>`;
+              return `<span class="chip chip-muted">${fmtRarityHtml(h.name, h.rarity ?? info?.rarity ?? 0)} (R${h.rarity ?? info?.rarity ?? 0}${corr})</span>`;
             }).join('') || '<span class="meta">None equipped</span>'}
           </div>
         </div>
         <div class="char-info-box">
           <div class="char-info-label">World &amp; Celestium</div>
           <div class="char-info-val">WT ${prog.world_tier || 0} • ${escapeHtml(MAP_NAMES[prog.map_id] || `Map ${prog.map_id || '?'}`)}</div>
-          <div class="meta">Divinity Lv.${prog.divinity_01?.level || 0}/600 (Rank ${prog.divinity_01?.rank || 0}/5) • Floor ${(prog.celestium_tower?.current_floor || 0).toLocaleString()}/2,400 (Best ${(prog.celestium_tower?.highest_cleared_floor || 0).toLocaleString()}, Favour ${prog.celestium_tower?.favour_level || 0}/40)</div>
+          <div class="meta">Divinity Lv.${prog.divinity_01?.level || 0}/${({ 0: 100, 1: 200, 2: 300, 3: 400, 4: 500, 5: 600, 6: 800, 7: 1000, 8: 1200 })[prog.divinity_01?.rank ?? 0] || 600} (Rank ${prog.divinity_01?.rank || 0}/5) • Floor ${(prog.celestium_tower?.current_floor || 0).toLocaleString()}/2,400 (Best ${(prog.celestium_tower?.highest_cleared_floor || 0).toLocaleString()}, Favour ${prog.celestium_tower?.favour_level || 0}/40)</div>
         </div>
       </div>
       <div class="char-formula-bar">
@@ -1346,7 +1350,7 @@ function renderUpgrades() {
             <tbody>
               ${list.map((x, i) => `<tr>
                 <td><span class="badge bucket">#${i + 1}</span></td>
-                <td><strong>${escapeHtml(fmtRelic(x.r))}</strong></td>
+                <td><strong>${fmtRelicHtml(x.r)}</strong></td>
                 <td class="meta">R${x.r.rarity} • T${x.r.tier} • F${x.r.floor}</td>
                 <td><div class="chip-list">${x.needs.filter(n => !n.startsWith('Total:')).map(n => `<span class="chip ${n.includes('LOCKED') ? 'chip-drop' : 'chip-add'}">${escapeHtml(n)}</span>`).join('')}</div></td>
                 <td><strong>${x.fragCost > 0 ? x.fragCost.toLocaleString() : '0'}</strong></td>
@@ -1375,7 +1379,7 @@ function renderUpgrades() {
                     if (p.corruption < 650) needs.push(`Corr ${p.corruption}→650`);
                   }
                   return `<tr>
-                    <td><strong>${escapeHtml(p.name)}</strong></td>
+                    <td><strong>${fmtRarityHtml(p.name, p.rarity, true)}</strong></td>
                     <td><span class="badge ${p.active ? 'keep' : 'equip'}">${p.active ? 'ACTIVE' : (p.unowned ? 'UNOWNED' : 'BAG')}</span></td>
                     <td><div class="chip-list">${needs.map(n => `<span class="chip chip-add">${n}</span>`).join('')}</div></td>
                   </tr>`;
@@ -1403,7 +1407,7 @@ function renderUpgrades() {
                     if (h.corruption < 650) needs.push(`Corr ${h.corruption}→650`);
                   }
                   return `<tr>
-                    <td><strong>${escapeHtml(h.name)}</strong></td>
+                    <td><strong>${fmtRarityHtml(h.name, h.rarity)}</strong></td>
                     <td><span class="badge ${h.active ? 'keep' : 'equip'}">${h.active ? 'ACTIVE' : (h.unowned ? 'UNOWNED' : 'BAG')}</span></td>
                     <td><div class="chip-list">${needs.map(n => `<span class="chip chip-add">${n}</span>`).join('')}</div></td>
                   </tr>`;
@@ -1423,7 +1427,7 @@ function renderUpgrades() {
       <div class="card">
         <h2>Gems Leveling &amp; Crafting <span class="count">${gemUpg.length} Top-12 • ${craftable.length} unowned</span></h2>
         ${gemUpg.length
-          ? `<div class="chip-list" style="margin-bottom:8px;">${gemUpg.map(g => `<span class="chip ${g.craftable && !g.can_craft_now ? 'chip-muted' : 'chip-add'}">${escapeHtml(g.name)} (${g.craftable ? (g.can_craft_now ? 'CRAFT READY' : 'NEED PREREQ') : `Lvl ${g.level} R${g.rarity}`})</span>`).join('')}</div>`
+          ? `<div class="chip-list" style="margin-bottom:8px;">${gemUpg.map(g => `<span class="chip ${g.craftable && !g.can_craft_now ? 'chip-muted' : 'chip-add'}">${fmtRarityHtml(g.name, g.rarity)} (${g.craftable ? (g.can_craft_now ? 'CRAFT READY' : 'NEED PREREQ') : `Lvl ${g.level} R${g.rarity}`})</span>`).join('')}</div>`
           : '<p class="meta">All Top 12 Gems are owned and leveled.</p>'}
         ${craftable.length
           ? `<div class="sub-header"><span class="badge bucket">All Unowned Craftable (${craftable.length})</span></div><div class="chip-list">${craftable.map(g => `<span class="chip ${g.can_craft_now ? 'chip-add' : 'chip-muted'}">${escapeHtml(g.name)} (${g.can_craft_now ? 'READY' : 'NEED PREREQ'})</span>`).join('')}</div>`
