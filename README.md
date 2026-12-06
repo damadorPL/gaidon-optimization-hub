@@ -2,11 +2,40 @@
 
 All-in-one companion and optimization dashboard for **Gaiadon: Eternal Quest** (`v0.9.8950 EA`), built from decoded game tables and live `savedata.bin` decryption.
 
-## Quick Start
+## Setup
 
-1. Run `start_hub.bat` (or `node sync_save.js --serve` from this directory).
+### Prerequisites
+- **[Node.js](https://nodejs.org/)** (v18+ LTS recommended). No `npm install` or external dependencies are required — `sync_save.js` uses only built-in Node.js modules (`fs`, `os`, `path`, `crypto`, `http`).
+  - Verify installation:
+    ```bash
+    node -v
+    ```
+- **Game Save File (`savedata.bin`)** *(for live auto-sync)*:
+  - **Windows**: `%APPDATA%\Godot\app_userdata\Gaiadon- Eternal Quest\savedata.bin`
+  - **macOS**: `~/Library/Application Support/Godot/app_userdata/Gaiadon- Eternal Quest/savedata.bin`
+  - **Linux**: `~/.local/share/Godot/app_userdata/Gaiadon- Eternal Quest/savedata.bin` (or `$XDG_DATA_HOME/...`)
+  - *(No local save file? You can still start the server and use **Load JSON Save** in the UI.)*
+
+### Running the Hub
+
+1. **Windows**: Run `start_hub.bat` (opens `http://127.0.0.1:8765/` and starts the server), **or**
+   **Cross-platform (CLI)**:
+   ```bash
+   node sync_save.js --serve
+   ```
 2. Open `http://127.0.0.1:8765` in your browser.
-3. The hub watches your live Godot save (`%APPDATA%\Godot\app_userdata\Gaiadon- Eternal Quest\savedata.bin`), decrypts it, updates `data/savedata_summary.json` and `data/bundle.js`, and pushes live updates via SSE (`/api/events`). You can also use **Load JSON Save** in the UI.
+3. Click **Reload Live Save** in the UI (or let the file watcher auto-sync when `savedata.bin` changes) to decrypt your save, generate `data/savedata_summary.json` and `data/bundle.js`, and push live updates via SSE (`/api/events`).
+
+> **Other CLI modes:**
+> - `node sync_save.js` — One-off sync from `savedata.bin` without starting the HTTP server.
+> - `node sync_save.js --from-json` — Rebuild `data/savedata_summary.json` and `data/bundle.js` from an existing `data/savedata.json`.
+
+## Known Game Bugs (`v0.9.8950 EA`)
+
+Verified in `game_src/` and modeled in the hub:
+
+- **Celestium Trials Boon Curse Bug (`Celestium.gd:112`)**: `enemy_stats.clear()` executes inside the `for boon in boons.boons` loop, so only the highest-numbered leveled boon keeps its enemy curse penalty (e.g., leveling Boon `10` wipes Boons `07`/`08`/`09` curses, and putting `>= 1` point into Boon `11` clears all enemy curse penalties). You can toggle **Live v0.9.8950 Curse Bug** on the **Optimal Floor Farm** tab to compare live vs. intended curse behavior.
+- **Relic Floor Upgrade Cap Mismatch (`Mausoleum.gd:720` vs `:727`)**: `can_upgrade_relic_floor` checks `get_max_floor_for_tier(hiTier)` (e.g., `2,200` at T13), whereas `floor_up_relic` only checks `is_relic_max_floor` (`2,400`), allowing relic floor upgrades past the nominal tier floor cap up to `2,400`.
 
 ## Features
 
