@@ -60,11 +60,11 @@ function renderFarmFloor() {
               const isWorthPush = !bp.unlocked && bp.survives && bp.pctVsBest > 0.05;
               const badgeCls = bp.step === 0 ? 'keep' : (!bp.survives || !bp.unlocked ? 'drop' : 'bucket');
               const lockTag = !bp.unlocked
-                ? ` <span class="badge drop" style="font-size:0.65rem;">LOCKED</span>${isWorthPush ? ` <span class="badge keep" style="font-size:0.65rem;" title="Survivable once unlocked (+${bp.pctVsBest.toFixed(1)}% XP/s vs current Best)">WORTH PUSHING</span>` : ''}`
+                ? `<span class="badge drop" style="font-size:0.65rem;white-space:nowrap;">LOCKED</span>${isWorthPush ? `<span class="badge keep" style="font-size:0.65rem;white-space:nowrap;" title="Survivable once unlocked (+${bp.pctVsBest.toFixed(1)}% XP/s vs current Best)">WORTH PUSHING</span>` : ''}`
                 : '';
               return `<tr>
                 <td><span class="badge ${badgeCls}">${lbl}</span></td>
-                <td><strong>F${bp.fl.toLocaleString()}</strong>${lockTag}</td>
+                <td><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;"><strong style="white-space:nowrap;">F${bp.fl.toLocaleString()}</strong>${lockTag}</div></td>
                 <td title="Floor: ${bp.floorXp} + Affix avg: +${bp.affixXp.toFixed(2)}">${bp.baseXp.toFixed(1)}</td>
                 <td>+${fmtInGameVal(opt.favourBonusPct, true)}${weeklyEventActive ? ' ×2' : ''}</td>
                 <td>${bp.kps.toFixed(2)} (${Math.round(bp.kps * 60)} KPM)</td>
