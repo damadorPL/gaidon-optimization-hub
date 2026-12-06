@@ -13,8 +13,9 @@ function renderFarmFloor() {
     ? `${empInfo.total.toFixed(1)}× (1.5 + ${empInfo.empowerBonus.toFixed(1)} Lv.${S.trials_boons?.empower?.level || 0} + ${empInfo.archonBonus} Archon 2-pc)`
     : `${empInfo.total.toFixed(1)}× (1.5 + ${empInfo.empowerBonus.toFixed(1)} Lv.${S.trials_boons?.empower?.level || 0})`;
 
-  const pureOpt = computeOptimalFarmFloor(new Set(['favour_xp']), buildStance, liveCurseBugMode);
-  const hybridOpt = computeOptimalFarmFloor(new Set(['favour_xp', 'divinity_dps']), buildStance, liveCurseBugMode);
+  const pushWorth = computePushWorthiness(buildStance, liveCurseBugMode);
+  const pureOpt = pushWorth.pureOpt;
+  const hybridOpt = pushWorth.hybridOpt;
   const doomedOpt = computeDoomedSpireOptimalLevel();
 
   const renderBpCard = (title, opt, desc) => {
@@ -22,8 +23,8 @@ function renderFarmFloor() {
     const c = cs.curses || { hp: 0, shield: 0, atk: 0, atkSpd: 0 };
     const curseLine = `Active Curses (${opt.useLiveCurseBug ? 'v0.9.8950 Bug' : 'Intended'}): HP <strong>+${Math.round(c.hp)}%</strong> • Shield <strong>+${Math.round(c.shield)}%</strong> • Atk <strong>+${Math.round(c.atk)}%</strong> • Atk Spd <strong>+${c.atkSpd.toFixed(1)}%</strong>`;
     const pushNote = opt.bestUncapped && opt.bestUncapped.fl > opt.best.fl
-      ? `<div class="meta" style="margin-top:4px;color:var(--accent);">Higher locked floor viable once unlocked: <strong>F${opt.bestUncapped.fl.toLocaleString()}</strong> (${fmtInGameVal(opt.bestUncapped.xpPerSec, false)} XP/s • ${opt.bestUncapped.survLabel})</div>`
-      : '';
+      ? `<div class="meta" style="margin-top:4px;color:var(--accent);">Worth Pushing: <strong>F${opt.bestUncapped.fl.toLocaleString()}</strong> viable once unlocked (<strong>+${opt.pushGainPct.toFixed(1)}% XP/s</strong> • ${fmtInGameVal(opt.bestUncapped.xpPerSec, false)} XP/s • ${opt.bestUncapped.survLabel})</div>`
+      : `<div class="meta" style="margin-top:4px;color:var(--green);">At true uncapped XP/s peak (<strong>F${opt.best.fl.toLocaleString()}</strong>)</div>`;
     return `
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
@@ -131,14 +132,40 @@ function renderFarmFloor() {
     </div>`;
   };
 
+  const renderPushBanner = () => {
+    const pw = pushWorth;
+    const badgeCls = pw.status === 'WORTH_PUSHING' ? 'keep' : (pw.status === 'CAPPED' ? 'drop' : 'bucket');
+    const pureMsg = pw.pureHasGain
+      ? `Pure Favour XP: <strong style="color:var(--accent);">F${pw.pureOpt.bestUncapped.fl.toLocaleString()}</strong> (<strong>+${pw.pureOpt.pushGainPct.toFixed(1)}% XP/s</strong>)`
+      : `Pure Favour XP: <strong>At Peak</strong> (F${pw.pureOpt.best.fl.toLocaleString()})`;
+    const hybridMsg = pw.hybridHasGain
+      ? `Hybrid: <strong style="color:var(--accent);">F${pw.hybridOpt.bestUncapped.fl.toLocaleString()}</strong> (<strong>+${pw.hybridOpt.pushGainPct.toFixed(1)}% XP/s</strong>)`
+      : `Hybrid: <strong>At Peak</strong> (F${pw.hybridOpt.best.fl.toLocaleString()})`;
+    const gateMsg = pw.nextGate
+      ? (pw.reachesNextGate
+          ? `Relic Gate: <strong style="color:var(--green);">T${pw.nextGate[0]} @ F${pw.nextGate[1].toLocaleString()} reachable</strong> (Push ceiling <strong>F${pw.pushMaxFl.toLocaleString()}</strong>)`
+          : `Relic Gate: T${pw.nextGate[0]} @ F${pw.nextGate[1].toLocaleString()} (Push ceiling <strong>F${pw.pushMaxFl.toLocaleString()}</strong>)`)
+      : `Relic Gate: <strong>Max T14 unlocked</strong> (Push ceiling <strong>F${pw.pushMaxFl.toLocaleString()}</strong>)`;
+    return `
+    <div class="alert-banner" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div>
+        <strong>Push Detection (vs Unlocked F${pw.maxUnlocked.toLocaleString()}):</strong>
+        ${pureMsg} • ${hybridMsg} • ${gateMsg}
+      </div>
+      <span class="badge ${badgeCls}">${pw.label}</span>
+    </div>`;
+  };
+
   const modeRows = ['survivability', 'balanced', 'glass_cannon'].map(st => {
     const p = computeOptimalFarmFloor(new Set(['favour_xp']), st, liveCurseBugMode);
     const h = computeOptimalFarmFloor(new Set(['favour_xp', 'divinity_dps']), st, liveCurseBugMode);
     const label = st === 'survivability' ? 'Survivability' : (st === 'balanced' ? 'Balanced' : 'Glass Cannon');
+    const pPush = p.bestUncapped && p.bestUncapped.fl > p.best.fl ? ` <span class="meta" style="color:var(--accent);">(Push → F${p.bestUncapped.fl.toLocaleString()} +${p.pushGainPct.toFixed(1)}%)</span>` : '';
+    const hPush = h.bestUncapped && h.bestUncapped.fl > h.best.fl ? ` <span class="meta" style="color:var(--accent);">(Push → F${h.bestUncapped.fl.toLocaleString()} +${h.pushGainPct.toFixed(1)}%)</span>` : '';
     return `<tr>
       <td><strong>${label}${st === buildStance ? ' ★' : ''}</strong></td>
-      <td><strong>F${p.best.fl.toLocaleString()}</strong> (${fmtInGameVal(p.best.xpPerSec, false)} XP/s • ${p.best.kps.toFixed(2)} KPS • ${p.best.survLabel})</td>
-      <td><strong>F${h.best.fl.toLocaleString()}</strong> (${fmtInGameVal(h.best.xpPerSec, false)} XP/s • ${h.best.kps.toFixed(2)} KPS • ${h.best.survLabel})</td>
+      <td><strong>F${p.best.fl.toLocaleString()}</strong> (${fmtInGameVal(p.best.xpPerSec, false)} XP/s • ${p.best.kps.toFixed(2)} KPS • ${p.best.survLabel})${pPush}</td>
+      <td><strong>F${h.best.fl.toLocaleString()}</strong> (${fmtInGameVal(h.best.xpPerSec, false)} XP/s • ${h.best.kps.toFixed(2)} KPS • ${h.best.survLabel})${hPush}</td>
     </tr>`;
   }).join('');
 
@@ -156,6 +183,7 @@ function renderFarmFloor() {
       Empowered Strength <strong>${empStrDesc}</strong> •
       Curse Model: <strong>${liveCurseBugMode ? 'Live v0.9.8950 Bug (Celestium.gd:112)' : 'Intended (All Curses Active)'}</strong>.
     </div>
+    ${renderPushBanner()}
     <div class="step-box" style="margin-bottom:16px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">

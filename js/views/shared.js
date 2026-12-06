@@ -55,7 +55,7 @@ function renderReadinessPanel(conds) {
   const curFavPct = Math.round(15 * bLvl('06') * fEmp('06') + 3 * (bLvl('07') * fEmp('07') + bLvl('08') * fEmp('08') + bLvl('09') * fEmp('09') + bLvl('10') * fEmp('10')));
   const curCurses = ['07', '08', '09', '10'].filter(id => bLvl(id) > 0).length;
   const unlockedEmpCount = Object.values(tb.empowered_slots || {}).filter(v => v && v.unlocked).length;
-  const pushCfg = getTargetBoonsConfig(new Set(['divinity_dps', 'floor_2400']), buildStance, tb.total || 90);
+  const pushCfg = getTargetBoonsConfig(new Set(['divinity_dps', 'floor_2400']), buildStance, tb.total || 90, liveCurseBugMode);
   const pushTargetEmp = (pushCfg.empPriority || []).slice(0, unlockedEmpCount);
   const trialsReady = Boolean(pushCfg.tgtMap) && curCurses === 0 &&
     Object.entries(pushCfg.tgtMap).every(([id, tgt]) => bLvl(id) >= tgt) &&
@@ -205,6 +205,10 @@ function renderPresetBoxHtml(rightHtml = '', footerHtml = '') {
             <input type="checkbox" id="chk-weekly-event" ${weeklyEventActive ? 'checked' : ''} />
             <span>Weekly Event (2×)</span>
           </label>
+          <label class="preset-pill ${liveCurseBugMode ? 'active' : ''}" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;" title="v0.9.8950 EA engine quirk (Celestium.gd:112): enemy_stats.clear() runs inside the boon loop, so only the highest-numbered leveled boon applies its enemy penalty (e.g. Boon 10 wipes 07/08/09; Boon 11 >= 1 wipes all curses). OFF = intended curse penalties.">
+            <input type="checkbox" id="chk-live-curse-bug-shared" ${liveCurseBugMode ? 'checked' : ''} />
+            <span>Live v0.9.8950 Curse Bug</span>
+          </label>
           <div class="stance-toggle">
             <span class="meta" style="padding:0 6px;font-size:0.75rem;" title="Controls whether optimizer scores only owned items, currently reachable upgrades, or all theoretical max-potential items">Projection:</span>
             <button class="stance-btn upgrade-mode-btn ${upgradeMode === 'current' ? 'active' : ''}" data-upmode="current" title="Score only currently owned items at their current tier/floor/rarity">Current</button>
@@ -248,6 +252,10 @@ function renderPresetBoxHtml(rightHtml = '', footerHtml = '') {
 function bindPresetBoxEvents(onUpdate) {
   document.getElementById('chk-weekly-event').addEventListener('change', e => {
     saveWeeklyEvent(e.target.checked);
+    onUpdate();
+  });
+  document.getElementById('chk-live-curse-bug-shared').addEventListener('change', e => {
+    saveLiveCurseBugMode(e.target.checked);
     onUpdate();
   });
   document.querySelectorAll('.upgrade-mode-btn').forEach(btn => {

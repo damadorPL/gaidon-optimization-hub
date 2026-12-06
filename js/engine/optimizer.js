@@ -573,7 +573,7 @@ function buildBoonStep(conds, keyTag) {
     curBoonsArr.push(`Emp Slot ${slotId}: ${_OPT_BOON_NAMES[info.boon] || info.boon || 'Empty'}`);
   });
 
-  let { tgtMap, empPriority, boonImpact } = getTargetBoonsConfig(conds, buildStance, totalPts || 90);
+  let { tgtMap, empPriority, boonImpact } = getTargetBoonsConfig(conds, buildStance, totalPts || 90, liveCurseBugMode);
   const boonRemoveArr = [];
   let boonBisArr = [];
   let boonEquipHtml = null;
@@ -614,7 +614,9 @@ function buildBoonStep(conds, keyTag) {
       const dCrit = Math.round((effTgt('03') - effCur('03')) * 2);
       const dDr = Math.round((effTgt('05') - effCur('05')) * 3);
       const dFav = Math.round((effTgt('06') - effCur('06')) * 15 + ((effTgt('07') + effTgt('08') + effTgt('09') + effTgt('10')) - (effCur('07') + effCur('08') + effCur('09') + effCur('10'))) * 3);
-      const dHpCurse = Math.round((effTgt('07') - effCur('07')) * 10);
+      const curHpCurseWiped = liveCurseBugMode && ['08', '09', '10', '11'].some(id => bLvl(id) > 0);
+      const tgtHpCurseWiped = liveCurseBugMode && ['08', '09', '10', '11'].some(id => (tgtMap[id] || 0) > 0);
+      const dHpCurse = Math.round(((tgtHpCurseWiped ? 0 : effTgt('07')) - (curHpCurseWiped ? 0 : effCur('07'))) * 10);
       const dDisc = Math.round(effTgt('11') - effCur('11'));
       if (dAtk !== 0) dParts.push(`Divinity Atk ${dAtk > 0 ? '+' : ''}${dAtk}%`);
       if (dHp !== 0) dParts.push(`Divinity HP ${dHp > 0 ? '+' : ''}${dHp}%`);
@@ -628,13 +630,21 @@ function buildBoonStep(conds, keyTag) {
       boonImpact = dParts.join(' • ') || 'Reallocate Boon points';
     }
 
+    const isCurseWiped = (id, getLvl) => {
+      if (!liveCurseBugMode) return false;
+      const idx = ['07', '08', '09', '10'].indexOf(id);
+      if (idx < 0) return false;
+      return ['08', '09', '10', '11'].slice(idx).some(hi => getLvl(hi) > 0);
+    };
     const curBoonTotals = {}, tgtBoonTotals = {}, isGoodStat = {}, isPctStat = {};
     for (const [id, effs] of Object.entries(_OPT_BOON_STAT_EFFECTS)) {
       const c = bLvl(id) * (curEmpRaw.has(id) ? empMult : 1);
       const t = (tgtMap[id] || 0) * (targetEmp.includes(id) ? empMult : 1);
+      const cCurse = isCurseWiped(id, bLvl) ? 0 : c;
+      const tCurse = isCurseWiped(id, k => tgtMap[k] || 0) ? 0 : t;
       for (const [st, perLvl, goodPos, isPct] of effs) {
-        curBoonTotals[st] = (curBoonTotals[st] || 0) + c * perLvl;
-        tgtBoonTotals[st] = (tgtBoonTotals[st] || 0) + t * perLvl;
+        curBoonTotals[st] = (curBoonTotals[st] || 0) + (goodPos ? c : cCurse) * perLvl;
+        tgtBoonTotals[st] = (tgtBoonTotals[st] || 0) + (goodPos ? t : tCurse) * perLvl;
         isGoodStat[st] = goodPos;
         isPctStat[st] = isPct;
       }
@@ -695,7 +705,7 @@ function buildBoonStep(conds, keyTag) {
 
 function computeMultiConditionRows(conds) {
   if (conds.size === 0) conds = new Set(['hero_dps']);
-  const keyTag = [...conds].sort().join('+') + ':' + buildStance + (upgradeMode !== 'current' ? ':' + upgradeMode : '');
+  const keyTag = [...conds].sort().join('+') + ':' + buildStance + (upgradeMode !== 'current' ? ':' + upgradeMode : '') + (liveCurseBugMode ? ':cursebug' : '');
   const tracker = createStatBucketTracker();
 
   const essRow = buildEssenceStep(conds, keyTag, tracker);

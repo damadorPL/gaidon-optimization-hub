@@ -164,7 +164,7 @@ function allocateBoons(steps, totalPts) {
   return map;
 }
 
-function getTargetBoonsConfig(conds, stance = buildStance, totalPts = S.trials_boons?.total || 90) {
+function getTargetBoonsConfig(conds, stance = buildStance, totalPts = S.trials_boons?.total || 90, useLiveCurseBug = liveCurseBugMode) {
   let tgtMap = null;
   let empPriority = [];
   let boonImpact = 'Only affects Celestium Trials';
@@ -194,22 +194,25 @@ function getTargetBoonsConfig(conds, stance = buildStance, totalPts = S.trials_b
         : 'Survivability Relic Drops: Empowered Divine Discovery (11) + Divine Vitality (02) + Celestial Armor (05)';
     }
   } else if ((conds.has('divinity_dps') || conds.has('floor_2400')) && conds.has('favour_xp')) {
+    const tail = useLiveCurseBug
+      ? [['11',1],['07',15],['08',15],['09',15],['10',15],['11',15]]
+      : [['07',15],['08',15],['09',15],['10',15]];
     if (stance === 'glass_cannon') {
-      tgtMap = allocateBoons([['04',20],['03',15],['06',15],['01',20],['07',10],['08',10],['07',15],['08',15],['09',15],['10',15],['11',15],['05',15],['02',20]], totalPts);
+      tgtMap = allocateBoons([['04',20],['03',15],['06',15],['01',20],...(useLiveCurseBug ? [['11',1]] : [['07',10],['08',10]]),['07',15],['08',15],['09',15],['10',15],['11',15],['05',15],['02',20]], totalPts);
       empPriority = ['04', '06', '03', '01'];
       boonImpact = 'Glass Cannon: Max Divinity Crit Dmg/Rate (04/03) + Favour XP (06)';
     } else if (stance === 'balanced') {
       tgtMap = drOvercapped
-        ? allocateBoons([['05',15],['06',15],['04',20],['03',15],['02',15],['01',20],['02',20],['07',15],['08',15],['09',15],['10',15]], totalPts)
-        : allocateBoons([['04',20],['03',15],['06',15],['02',15],['01',20],['02',20],['07',15],['05',15],['08',15],['09',15],['10',15]], totalPts);
+        ? allocateBoons([['05',15],['06',15],['04',20],['03',15],['02',15],['01',20],['02',20],...tail], totalPts)
+        : allocateBoons([['04',20],['03',15],['06',15],['02',15],['01',20],['02',20],...(useLiveCurseBug ? [['11',1]] : [['07',15]]),['05',15],['07',15],['08',15],['09',15],['10',15]], totalPts);
       empPriority = drOvercapped ? ['05', '06', '04', '03'] : ['04', '06', '02', '03'];
       boonImpact = drOvercapped
         ? 'Balanced: Empowered 05 (DR→HP Mult Overcap) + 06 Favour XP + 04 Crit Dmg (37×)'
         : 'Balanced: Empowered 04 Crit Dmg + 06 Favour XP + 02 Divine Vitality';
     } else {
       tgtMap = drOvercapped
-        ? allocateBoons([['05',15],['02',20],['06',15],['04',20],['03',15],['01',20],['07',15],['08',15],['09',15],['10',15]], totalPts)
-        : allocateBoons([['02',20],['05',15],['06',15],['04',20],['03',15],['01',20],['07',15],['08',15],['09',15],['10',15]], totalPts);
+        ? allocateBoons([['05',15],['02',20],['06',15],['04',20],['03',15],['01',20],...tail], totalPts)
+        : allocateBoons([['02',20],['05',15],['06',15],['04',20],['03',15],['01',20],...tail], totalPts);
       empPriority = drOvercapped ? ['05', '02', '06', '04'] : ['02', '06', '04', '05'];
       boonImpact = drOvercapped
         ? 'Survivability: Empowered Celestial Armor (05 DR→HP Mult) × Empowered Divine Vitality (02) + Favour XP'
@@ -242,22 +245,28 @@ function getTargetBoonsConfig(conds, stance = buildStance, totalPts = S.trials_b
         : 'Survivability Favour XP (Max Curses + Divine Vitality HP to tank Curses 09/10)';
     }
   } else if (conds.has('divinity_dps') || conds.has('floor_2400')) {
+    const pushTail = useLiveCurseBug
+      ? [['11',15],['06',15],['07',15],['08',15],['09',15],['10',15]]
+      : [['11',15],['06',15]];
     if (stance === 'glass_cannon') {
-      tgtMap = allocateBoons([['04',20],['03',15],['01',20],['05',15],['02',20],['11',15],['06',15],['07',15],['08',15],['09',15],['10',15]], totalPts);
+      tgtMap = allocateBoons([['04',20],['03',15],['01',20],['05',15],['02',20],...pushTail], totalPts);
       empPriority = ['04', '03', '01', '05'];
       boonImpact = 'Glass Cannon Floor Push: Pure Divinity CritDmg/Crit/Atk Empowered (04/03/01)';
     } else if (stance === 'balanced') {
-      tgtMap = allocateBoons([['05',15],['04',20],['03',15],['02',20],['01',20],['11',15],['06',15],['07',15],['08',15],['09',15],['10',15]], totalPts);
+      tgtMap = allocateBoons([['05',15],['04',20],['03',15],['02',20],['01',20],...pushTail], totalPts);
       empPriority = drOvercapped ? ['05', '04', '03', '02'] : ['04', '02', '03', '05'];
       boonImpact = drOvercapped
         ? 'Balanced Floor Push: Empowered 05 Celestial Armor (DR→HP Mult) + 04/03 Divinity Crit'
         : 'Balanced Floor Push: Empowered 04/02/03 + Celestial Armor';
     } else {
-      tgtMap = allocateBoons([['05',15],['02',20],['04',20],['03',15],['01',20],['11',15],['06',15],['07',15],['08',15],['09',15],['10',15]], totalPts);
+      tgtMap = allocateBoons([['05',15],['02',20],['04',20],['03',15],['01',20],...pushTail], totalPts);
       empPriority = drOvercapped ? ['05', '02', '04', '03'] : ['02', '05', '04', '03'];
       boonImpact = drOvercapped
         ? 'Survivability Floor Push: Zero curses + Empowered 05 (DR→HP Mult Overcap) × Empowered 02 (Max HP)'
         : 'Survivability Floor Push: Zero curses + Empowered Divine Vitality + Celestial Armor + Heavenly Wrath';
+    }
+    if (useLiveCurseBug && (tgtMap['11'] || 0) >= 1) {
+      boonImpact += ' (Curse Bug ON: Boon 11 ≥ 1 wipes all curses)';
     }
   }
   return { tgtMap, empPriority, boonImpact };
@@ -286,7 +295,7 @@ function computeOptimalFarmFloor(conds, stance = buildStance, useLiveCurseBug = 
   const base = computeLiveCelestiumBaseline();
   const empMult = base.empStr;
   const unlockedEmpCount = Object.values(tb.empowered_slots || {}).filter(v => v && v.unlocked).length;
-  const { tgtMap, empPriority } = getTargetBoonsConfig(conds, stance);
+  const { tgtMap, empPriority } = getTargetBoonsConfig(conds, stance, S.trials_boons?.total || 90, useLiveCurseBug);
   const boonMap = tgtMap || Object.fromEntries(Object.entries(tb.boons || {}).map(([k, v]) => [k, v?.level || 0]));
   const empSet = tgtMap
     ? new Set(empPriority.filter(id => (boonMap[id] || 0) > 0).slice(0, unlockedEmpCount))
@@ -388,6 +397,7 @@ function computeOptimalFarmFloor(conds, stance = buildStance, useLiveCurseBug = 
   const candidates = [];
   let best = null;
   let bestUncapped = null;
+  let maxSurvivable = null;
   for (let fl = 50; fl <= 2400; fl += 50) {
     const lvl = 1 + Math.floor((fl - 1) * 1.2); // Celestium.gd:221
     const waveCount = waveCountForFloor(fl);
@@ -422,6 +432,7 @@ function computeOptimalFarmFloor(conds, stance = buildStance, useLiveCurseBug = 
     const row = { fl, lvl, baseXp, floorXp: 1 + Math.floor(fl / 50), affixXp: afx.expFavourXp, survRatio, survives, unlocked, survLabel, hitsToKill, kps, xpPerSec };
     candidates.push(row);
 
+    if (row.survives) maxSurvivable = row;
     if (!bestUncapped || row.xpPerSec > bestUncapped.xpPerSec) bestUncapped = row;
     if (unlocked && (!best || row.xpPerSec > best.xpPerSec)) best = row;
   }
@@ -437,9 +448,15 @@ function computeOptimalFarmFloor(conds, stance = buildStance, useLiveCurseBug = 
     breakpoints.push({ ...r, step, pctVsBest });
   }
 
+  const pushGainPct = (bestUncapped && bestUncapped.fl > best.fl && best.xpPerSec > 0)
+    ? (((bestUncapped.xpPerSec - best.xpPerSec) / best.xpPerSec) * 100)
+    : 0;
+
   return {
     best,
     bestUncapped,
+    maxSurvivable,
+    pushGainPct,
     maxUnlockedFloor,
     breakpoints,
     favourBonusPct: targetStats.favourTotalPct,
@@ -449,6 +466,60 @@ function computeOptimalFarmFloor(conds, stance = buildStance, useLiveCurseBug = 
     useLiveCurseBug,
     hasFullCelestiumData: base.hasFullCelestiumData,
     combatStats: targetStats
+  };
+}
+
+/**
+ * Evaluates whether pushing Celestium floor past maxUnlockedFloor is worthwhile
+ * across Favour XP (Pure & Hybrid) and Floor Push / Relic Tier gates.
+ */
+function computePushWorthiness(stance = buildStance, useLiveCurseBug = liveCurseBugMode) {
+  const pureOpt = computeOptimalFarmFloor(new Set(['favour_xp']), stance, useLiveCurseBug);
+  const hybridOpt = computeOptimalFarmFloor(new Set(['favour_xp', 'divinity_dps']), stance, useLiveCurseBug);
+  const pushOpt = computeOptimalFarmFloor(new Set(['divinity_dps', 'floor_2400']), stance, useLiveCurseBug);
+  const maxUnlocked = pureOpt.maxUnlockedFloor;
+
+  const RELIC_TIER_GATES = [
+    [14, 2200], [13, 1800], [12, 1500], [11, 1300], [10, 1100],
+    [9, 900], [8, 700], [7, 500], [6, 350], [5, 250]
+  ];
+  const pushMaxFl = pushOpt.maxSurvivable ? pushOpt.maxSurvivable.fl : 0;
+  const nextGate = [...RELIC_TIER_GATES].reverse().find(([, gateFl]) => gateFl > maxUnlocked);
+  const reachesNextGate = Boolean(nextGate && pushMaxFl >= nextGate[1]);
+
+  const pureHasGain = pureOpt.bestUncapped && pureOpt.bestUncapped.fl > pureOpt.best.fl && pureOpt.pushGainPct > 0.05;
+  const hybridHasGain = hybridOpt.bestUncapped && hybridOpt.bestUncapped.fl > hybridOpt.best.fl && hybridOpt.pushGainPct > 0.05;
+  const canPushHigher = pushMaxFl > maxUnlocked && maxUnlocked < 2400;
+
+  let status = 'AT_PEAK';
+  let label = 'At Optimal / No Push Gain';
+  if (maxUnlocked >= 2400) {
+    status = 'MAXED';
+    label = 'F2,400 Maxed';
+  } else if (pureHasGain || hybridHasGain || reachesNextGate) {
+    status = 'WORTH_PUSHING';
+    label = 'Worth Pushing';
+  } else if (canPushHigher) {
+    status = 'OPTIONAL_PUSH';
+    label = 'Optional Floor Push';
+  } else {
+    status = 'CAPPED';
+    label = 'Push Capped (Need Stats)';
+  }
+
+  return {
+    status,
+    label,
+    maxUnlocked,
+    pureOpt,
+    hybridOpt,
+    pushOpt,
+    pushMaxFl,
+    nextGate,
+    reachesNextGate,
+    pureHasGain,
+    hybridHasGain,
+    canPushHigher
   };
 }
 
