@@ -16,14 +16,12 @@ function initHeader() {
   const maxDiscLvl = 50 + 15 * paragonLvl;
   const discs = S.apotheosis?.disciplines || {};
   const discLvl = id => discs[id]?.level?.level ?? 0;
-  const unspentBoons = (S.trials_boons.total || 0) - (S.trials_boons.spent || 0);
   const pillsRow1 = [
     { label: 'Ascension', val: `${p.ascension_lvl.toLocaleString()}/${curMaxAsc.toLocaleString()}` },
     { label: 'Transcendence', val: `${p.transcendence_lvl.toLocaleString()}/${curMaxTrans.toLocaleString()}` },
     { label: 'Apotheosis', val: `${p.apotheosis_lvl}/${curMaxApo}${p.apotheosis_lvl >= curMaxApo ? ' (Max)' : ''}` },
     { label: 'Paragon', val: `${paragonLvl}/${curMaxParagon}` },
-    { label: 'Relic Frags', val: (p.relic_fragments || 0).toLocaleString() },
-    { label: 'Unspent Boon Pts', val: unspentBoons, warn: unspentBoons > 0 }
+    { label: 'Relic Frags', val: (p.relic_fragments || 0).toLocaleString() }
   ];
   const pillsRow2 = [
     { label: 'Berserker', val: `${discLvl('0')}/${maxDiscLvl}` },
