@@ -107,6 +107,7 @@ function computeLiveCelestiumBaseline() {
   const g44AtkMod = g44 ? (10 + 0.5 * ((g44.level || 1) - 1)) * ((g44.rarity ?? 0) + 1) : 0; // gems.gd:211-213
   const g44FavMod = g44 ? (10 + 1.1 * ((g44.level || 1) - 1)) * ((g44.rarity ?? 0) + 1) : 0;
   const g45HpMod = g45 ? (10 + 0.5 * ((g45.level || 1) - 1)) * ((g45.rarity ?? 0) + 1) : 0;
+  const g45EmpXpPct = g45 ? (1 + 0.3 * ((g45.level || 1) - 1)) * ((g45.rarity ?? 0) + 1) : 0;
   const archonFavMod = (g44 && g45) ? 500 * (Math.min(g44.rarity ?? 0, g45.rarity ?? 0) + 1) : 0; // gems.gd:258
 
   const favStats = S.progression?.celestium_tower?.favour_stats || {};
@@ -145,7 +146,8 @@ function computeLiveCelestiumBaseline() {
     divRegenRaw: 3 + (R['DIVINITY_LIFESTEAL(BASE)'] || 0),
     divRegenPct: Math.min(25, 3 + (R['DIVINITY_LIFESTEAL(BASE)'] || 0)), // game_data.gd:548, constants.gd:959
     favourBase: (R['FAVOUR_XP_BONUS(BASE)'] || 0) + essVal('30'),
-    favourMod: (R['FAVOUR_XP_BONUS(MODIFIER)'] || 0) + g44FavMod + archonFavMod
+    favourMod: (R['FAVOUR_XP_BONUS(MODIFIER)'] || 0) + g44FavMod + archonFavMod,
+    empBoonXpPct: g45EmpXpPct
   };
 }
 
@@ -281,7 +283,21 @@ function getTargetBoonsConfig(conds, stance = buildStance, totalPts = S.trials_b
  *  - enemy_manager.gd (wave count 2..7, 0.8s wave spawn delay, enemy atk spd 0.9/s, normal waves unshielded unless Ironbound)
  *  - Optional useLiveCurseBug toggle models Celestium.gd:112 where enemy_stats.clear() runs inside the boon loop.
  */
-function computeOptimalFarmFloor(conds, stance = buildStance, useLiveCurseBug = liveCurseBugMode) {
+const _OTHER_AFFIX_WEIGHTS = [3, 8, 8, 8, 2, 6]; // sum = 35; EMPOWERED = 3; total = 38 (celestium_data.gd:239-347)
+
+function _probEmpoweredInKDraws(k, mask = 0, remOtherSum = 35) {
+  if (k <= 0) return 0;
+  const tot = remOtherSum + 3;
+  let prob = 3 / tot;
+  for (let i = 0; i < _OTHER_AFFIX_WEIGHTS.length; i++) {
+    if (mask & (1 << i)) continue;
+    const w = _OTHER_AFFIX_WEIGHTS[i];
+    prob += (w / tot) * _probEmpoweredInKDraws(k - 1, mask | (1 << i), remOtherSum - w);
+  }
+  return prob;
+}
+
+function createCelestiumFloorEvaluator(boonMap, empSet, useLiveCurseBug = liveCurseBugMode) {
   const ct = S.progression.celestium_tower || {};
   const tb = S.trials_boons || {};
   const hiCleared = ct.highest_cleared_floor || ct.current_floor || 1;
@@ -294,12 +310,8 @@ function computeOptimalFarmFloor(conds, stance = buildStance, useLiveCurseBug = 
 
   const base = computeLiveCelestiumBaseline();
   const empMult = base.empStr;
-  const unlockedEmpCount = Object.values(tb.empowered_slots || {}).filter(v => v && v.unlocked).length;
-  const { tgtMap, empPriority } = getTargetBoonsConfig(conds, stance, S.trials_boons?.total || 90, useLiveCurseBug);
-  const boonMap = tgtMap || Object.fromEntries(Object.entries(tb.boons || {}).map(([k, v]) => [k, v?.level || 0]));
-  const empSet = tgtMap
-    ? new Set(empPriority.filter(id => (boonMap[id] || 0) > 0).slice(0, unlockedEmpCount))
-    : new Set(tb.empowered || []);
+  const empXpMult = 1 + (base.empBoonXpPct || 0) / 100;
+  const boonsUnlocked = !tb.locked;
 
   // Compute exact enemy curse modifiers (either intended sum OR live v0.9.8950 Celestium.gd:112 loop-clear bug)
   const evalCursePenalties = (bMap, eSet) => {
@@ -364,7 +376,7 @@ function computeOptimalFarmFloor(conds, stance = buildStance, useLiveCurseBug = 
     };
   };
 
-  // Expected enemy affix count & Favour XP bonus at floor fl (Celestium.gd:368-461, celestium_data.gd:219-236)
+  // Expected enemy affix count, Favour XP bonus, and EMPOWERED spawn chance at floor fl (Celestium.gd:368-461, celestium_data.gd:219-236)
   const expectedAffixInfo = fl => {
     let maxAfx = 1, p = 0.10;
     if (fl >= 1600) { maxAfx = 5; p = 0.55; }
@@ -374,13 +386,26 @@ function computeOptimalFarmFloor(conds, stance = buildStance, useLiveCurseBug = 
     else if (fl >= 50) { maxAfx = 2; p = 0.15; }
     // Loop breaks on first failure (Celestium.gd:379) -> E[count] = sum_{k=1..maxAfx} p^k
     let expCount = 0, pk = p;
-    for (let k = 1; k <= maxAfx; k++) { expCount += pk; pk *= p; }
+    let pEmpowered = 0;
+    for (let k = 1; k <= maxAfx; k++) {
+      expCount += pk;
+      const pExactK = k < maxAfx ? pk * (1 - p) : pk;
+      pEmpowered += pExactK * _probEmpoweredInKDraws(k);
+      pk *= p;
+    }
     const fb = Math.min(fl * 0.03, 25.0);
     const weights = [60, 40, 30 + fb, 20 + 0.5 * fb, 12 + 0.25 * fb, 8, 5];
     let wSum = 0, rSum = 0;
     for (let i = 0; i < weights.length; i++) { wSum += weights[i]; rSum += weights[i] * (i + 1); }
     const meanTier = rSum / wSum;
-    return { expCount, expFavourXp: expCount * meanTier };
+    return {
+      maxAfx,
+      rollChancePct: p * 100,
+      expCount,
+      meanTier,
+      expFavourXp: expCount * meanTier,
+      pEmpowered: boonsUnlocked ? pEmpowered : 0
+    };
   };
 
   // Normal enemy rank weighted multipliers (celestium_data.gd:4-6)
@@ -394,11 +419,7 @@ function computeOptimalFarmFloor(conds, stance = buildStance, useLiveCurseBug = 
   const weeklyMult = weeklyEventActive ? 2 : 1;
   const effAtkSpd = Math.max(1.0, targetStats.totAtkSpd);
 
-  const candidates = [];
-  let best = null;
-  let bestUncapped = null;
-  let maxSurvivable = null;
-  for (let fl = 50; fl <= 2400; fl += 50) {
+  const evaluateFloor = fl => {
     const lvl = 1 + Math.floor((fl - 1) * 1.2); // Celestium.gd:221
     const waveCount = waveCountForFloor(fl);
     const afx = expectedAffixInfo(fl);
@@ -415,26 +436,65 @@ function computeOptimalFarmFloor(conds, stance = buildStance, useLiveCurseBug = 
 
     const eAtk = 35 * Math.pow(1.01, lvl) * rankMods.atk * (1 + targetStats.curses.atk / 100);
     const dmgTakenPerHit = eAtk * (1 - targetStats.drCapped / 100);
-    const waveIncomingDps = waveCount * dmgTakenPerHit * 0.9 * (1 + targetStats.curses.atkSpd / 100); // enemy_manager.gd:468
+    const enemyAtkSpd = 0.9 * (1 + targetStats.curses.atkSpd / 100); // enemy_manager.gd:468
+    const waveClearTime = 0.8 + (waveCount * effHits) / effAtkSpd;
+    let totalWaveHits = 0;
+    for (let i = 0; i < waveCount; i++) {
+      const tAlive = ((i + 1) * effHits) / effAtkSpd;
+      totalWaveHits += 1 + Math.floor(tAlive * enemyAtkSpd); // hell_enemy.gd:98 attacks on spawn
+    }
+    const avgAffixAtkMult = 1 + 3.5 * afx.pEmpowered + afx.expCount * (2.5 * (8 / 38) + 0.8 * (3 / 38));
+    const waveIncomingDps = (totalWaveHits * dmgTakenPerHit * avgAffixAtkMult) / waveClearTime;
     const regenPerSec = targetStats.totHp * (targetStats.divRegenPct / 100); // divinity.gd:331-333
     const sustainRatio = waveIncomingDps > 0 ? (regenPerSec / waveIncomingDps) : 99;
-    // Burst guard: must survive at least 3 simultaneous wave volleys to avoid deaths on Berserker/Bomber/Empowered affixes
-    const burstRatio = (waveCount * dmgTakenPerHit) > 0 ? (targetStats.totHp / (waveCount * dmgTakenPerHit) / 3.0) : 99;
+    const burstRatio = (waveCount * dmgTakenPerHit * avgAffixAtkMult) > 0 ? (targetStats.totHp / (waveCount * dmgTakenPerHit * avgAffixAtkMult)) : 99;
     const survRatio = Math.min(sustainRatio, burstRatio);
     const survives = survRatio >= 1.0;
+    const survPct = survRatio >= 1.5
+      ? 100
+      : (survRatio >= 1.0 ? Math.round(75 + (survRatio - 1.0) * 50) : Math.max(0, Math.round(survRatio * 75)));
     const unlocked = fl <= maxUnlockedFloor;
     const survLabel = !survives
-      ? `Dies ${survRatio.toFixed(2)}×`
-      : (survRatio >= 1.25 ? `Safe ${survRatio.toFixed(1)}×` : `Tight ${survRatio.toFixed(2)}×`);
+      ? `Dies ${survPct}% (${survRatio.toFixed(2)}×)`
+      : (survRatio >= 1.25 ? `Safe ${survPct}% (${survRatio.toFixed(1)}×)` : `Tight ${survPct}% (${survRatio.toFixed(2)}×)`);
 
     const kps = survives ? (1 / (spawnDelayForFloor(fl) + effHits / effAtkSpd)) : 0;
     const xpPerSec = baseXp * targetStats.favourMult * kps * weeklyMult;
-    const row = { fl, lvl, baseXp, floorXp: 1 + Math.floor(fl / 50), affixXp: afx.expFavourXp, survRatio, survives, unlocked, survLabel, hitsToKill, kps, xpPerSec };
+    const empXpPerKill = afx.pEmpowered * afx.meanTier * empXpMult;
+    const empXpPerSec = empXpPerKill * kps;
+    return {
+      fl, lvl, waveCount, baseXp, floorXp: 1 + Math.floor(fl / 50), affixXp: afx.expFavourXp,
+      affixRollChancePct: afx.rollChancePct, affixMaxCount: afx.maxAfx, empSpawnPct: afx.pEmpowered * 100,
+      empXpPerKill, empXpPerSec, empXpPerHr: empXpPerSec * 3600,
+      survRatio, survives, unlocked, survLabel, hitsToKill, kps, xpPerSec
+    };
+  };
+
+  return { base, maxUnlockedFloor, targetStats, empMult, empXpMult, evaluateFloor };
+}
+
+function computeOptimalFarmFloor(conds, stance = buildStance, useLiveCurseBug = liveCurseBugMode) {
+  const tb = S.trials_boons || {};
+  const unlockedEmpCount = Object.values(tb.empowered_slots || {}).filter(v => v && v.unlocked).length;
+  const { tgtMap, empPriority } = getTargetBoonsConfig(conds, stance, S.trials_boons?.total || 90, useLiveCurseBug);
+  const boonMap = tgtMap || Object.fromEntries(Object.entries(tb.boons || {}).map(([k, v]) => [k, v?.level || 0]));
+  const empSet = tgtMap
+    ? new Set(empPriority.filter(id => (boonMap[id] || 0) > 0).slice(0, unlockedEmpCount))
+    : new Set(tb.empowered || []);
+
+  const sim = createCelestiumFloorEvaluator(boonMap, empSet, useLiveCurseBug);
+
+  const candidates = [];
+  let best = null;
+  let bestUncapped = null;
+  let maxSurvivable = null;
+  for (let fl = 50; fl <= 2400; fl += 50) {
+    const row = sim.evaluateFloor(fl);
     candidates.push(row);
 
     if (row.survives) maxSurvivable = row;
     if (!bestUncapped || row.xpPerSec > bestUncapped.xpPerSec) bestUncapped = row;
-    if (unlocked && (!best || row.xpPerSec > best.xpPerSec)) best = row;
+    if (row.unlocked && (!best || row.xpPerSec > best.xpPerSec)) best = row;
   }
   if (!best) best = candidates[0];
 
@@ -457,15 +517,46 @@ function computeOptimalFarmFloor(conds, stance = buildStance, useLiveCurseBug = 
     bestUncapped,
     maxSurvivable,
     pushGainPct,
-    maxUnlockedFloor,
+    maxUnlockedFloor: sim.maxUnlockedFloor,
     breakpoints,
-    favourBonusPct: targetStats.favourTotalPct,
-    boonFavourPct: targetStats.boonFavourPct,
-    favourMult: targetStats.favourMult,
-    empStr: empMult,
+    favourBonusPct: sim.targetStats.favourTotalPct,
+    boonFavourPct: sim.targetStats.boonFavourPct,
+    favourMult: sim.targetStats.favourMult,
+    empStr: sim.empMult,
     useLiveCurseBug,
-    hasFullCelestiumData: base.hasFullCelestiumData,
-    combatStats: targetStats
+    hasFullCelestiumData: sim.base.hasFullCelestiumData,
+    combatStats: sim.targetStats
+  };
+}
+
+function computeCurrentFloorSteps(useLiveCurseBug = liveCurseBugMode) {
+  const ct = S.progression.celestium_tower || {};
+  const tb = S.trials_boons || {};
+  const curFloor = Math.max(1, Math.min(2400, ct.current_floor || ct.highest_cleared_floor || 1));
+  const boonMap = Object.fromEntries(Object.entries(tb.boons || {}).map(([k, v]) => [k, v?.level || 0]));
+  const empSet = new Set(tb.empowered || []);
+  const sim = createCelestiumFloorEvaluator(boonMap, empSet, useLiveCurseBug);
+
+  const curRow = sim.evaluateFloor(curFloor);
+  const rows = [];
+  for (let offset = -50; offset <= 50; offset += 10) {
+    const fl = curFloor + offset;
+    if (fl < 1 || fl > 2400) continue;
+    const r = sim.evaluateFloor(fl);
+    const pctVsCur = curRow.xpPerSec > 0 ? (((r.xpPerSec - curRow.xpPerSec) / curRow.xpPerSec) * 100) : 0;
+    rows.push({ ...r, offset, pctVsCur });
+  }
+
+  return {
+    curFloor,
+    curRow,
+    rows,
+    empSet,
+    empBoonXpPct: sim.base.empBoonXpPct || 0,
+    favourBonusPct: sim.targetStats.favourTotalPct,
+    boonFavourPct: sim.targetStats.boonFavourPct,
+    combatStats: sim.targetStats,
+    useLiveCurseBug
   };
 }
 

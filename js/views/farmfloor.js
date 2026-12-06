@@ -16,6 +16,7 @@ function renderFarmFloor() {
   const pushWorth = computePushWorthiness(buildStance, liveCurseBugMode);
   const pureOpt = pushWorth.pureOpt;
   const hybridOpt = pushWorth.hybridOpt;
+  const curSteps = computeCurrentFloorSteps(liveCurseBugMode);
   const doomedOpt = computeDoomedSpireOptimalLevel();
 
   const renderBpCard = (title, opt, desc) => {
@@ -43,7 +44,6 @@ function renderFarmFloor() {
         <table>
           <thead>
             <tr>
-              <th>Step</th>
               <th>Floor</th>
               <th title="1 + floor(Fl/50) + expected enemy affix rarity bonus (Celestium.gd:259-265)">Base XP</th>
               <th title="Total FAVOUR_XP_BONUS attribute (Relics/Essence 30 BASE × Gem 44/Archon/Boons MODIFIER)">Favour Total</th>
@@ -70,6 +70,63 @@ function renderFarmFloor() {
                 <td>${bp.kps.toFixed(2)} (${Math.round(bp.kps * 60)} KPM)</td>
                 <td><strong style="color:${bp.step === 0 ? 'var(--green)' : (isWorthPush ? 'var(--accent)' : (!bp.survives || !bp.unlocked ? 'var(--red)' : 'var(--text)'))};">${fmtInGameVal(bp.xpPerSec, false)}</strong></td>
                 <td><span class="chip ${bp.survives ? (bp.survRatio >= 1.25 ? 'chip-add' : 'chip-muted') : 'chip-drop'}" style="white-space:nowrap;">${bp.survLabel}</span></td>
+                <td class="meta" style="white-space:nowrap;">${pctStr}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  };
+
+  const renderCurrentFloorCard = () => {
+    const cs = curSteps.combatStats;
+    const c = cs.curses || { hp: 0, shield: 0, atk: 0, atkSpd: 0 };
+    const tb = S.trials_boons || {};
+    const empLvl = tb.empower?.level || 0;
+    const empList = Array.from(curSteps.empSet || []);
+    const empNames = empList.length
+      ? empList.map(id => T.boons?.[id]?.name || `Boon ${id}`).join(', ')
+      : 'None';
+    const curseLine = `Active Curses (${curSteps.useLiveCurseBug ? 'v0.9.8950 Bug' : 'Intended'}): HP <strong>+${Math.round(c.hp)}%</strong> • Shield <strong>+${Math.round(c.shield)}%</strong> • Atk <strong>+${Math.round(c.atk)}%</strong> • Atk Spd <strong>+${c.atkSpd.toFixed(1)}%</strong>`;
+    return `
+    <div class="card" style="margin-top:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0;">Current Floor Farming</h2>
+          <div class="meta">Uses your <strong>actual equipped Boons</strong> (${tb.spent || 0}/${tb.total || 0} pts • Empowered: ${empNames}) &amp; actual farming floor <strong>F${curSteps.curFloor.toLocaleString()}</strong></div>
+          <div class="meta">Empower Boon Lv.<strong>${empLvl}/50</strong> (+${curSteps.empBoonXpPct.toFixed(1)}% Empower XP from Astral Heart) • Favour Total <strong>+${fmtInGameVal(curSteps.favourBonusPct, true)}%</strong>${weeklyEventActive ? ' ×2 Weekly' : ''}</div>
+          <div class="meta">${curseLine}</div>
+        </div>
+        <span class="badge keep" title="Your actual current Celestium farming floor from live save">Current: F${curSteps.curFloor.toLocaleString()}</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Floor</th>
+              <th title="Sequential per-affix roll chance and max affixes per normal enemy (Celestium.gd:368-396, celestium_data.gd:229-236)">Affix Spawn</th>
+              <th title="Exact probability per normal enemy of rolling the EMPOWERED affix (weight 3/38)">Emp. Spawn</th>
+              <th>KPS (KPM)</th>
+              <th title="Projected Favour XP/sec using your current equipped Boons and Favour Total">Favour XP / sec</th>
+              <th title="Projected Empower Boon XP/hr from EMPOWERED affix kills: KPS × Emp. Spawn × Avg Rarity Tier × Empower XP Bonus">Empower XP / hr</th>
+              <th>Survivability</th>
+              <th>vs Current</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${curSteps.rows.map(r => {
+              const pctStr = r.offset === 0 ? '0%' : `${r.pctVsCur >= 0 ? '+' : ''}${r.pctVsCur.toFixed(1)}%`;
+              const curTag = r.offset === 0 ? `<span class="badge keep" style="font-size:0.65rem;white-space:nowrap;">CURRENT</span>` : '';
+              const lockTag = !r.unlocked ? `<span class="badge drop" style="font-size:0.65rem;white-space:nowrap;">LOCKED</span>` : '';
+              return `<tr>
+                <td><div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;"><strong style="white-space:nowrap;">F${r.fl.toLocaleString()}</strong>${curTag}${lockTag}</div></td>
+                <td>${r.affixRollChancePct.toFixed(0)}% (×${r.affixMaxCount})</td>
+                <td><strong>${r.empSpawnPct.toFixed(2)}%</strong></td>
+                <td>${r.kps.toFixed(2)} (${Math.round(r.kps * 60)} KPM)</td>
+                <td title="Base XP: ${r.baseXp.toFixed(1)} (Floor ${r.floorXp} + Affix +${r.affixXp.toFixed(2)})"><strong style="color:${r.offset === 0 ? 'var(--green)' : (!r.survives || !r.unlocked ? 'var(--red)' : 'var(--text)')};">${fmtInGameVal(r.xpPerSec, false)}</strong></td>
+                <td title="${r.empXpPerSec.toFixed(4)} Empower XP/s (${r.empXpPerKill.toFixed(4)} avg/kill)">${fmtInGameVal(r.empXpPerHr, false)}/hr</td>
+                <td><span class="chip ${r.survives ? (r.survRatio >= 1.25 ? 'chip-add' : 'chip-muted') : 'chip-drop'}" style="white-space:nowrap;">${r.survLabel}</span></td>
                 <td class="meta" style="white-space:nowrap;">${pctStr}</td>
               </tr>`;
             }).join('')}
@@ -215,6 +272,7 @@ function renderFarmFloor() {
       ${renderBpCard('Max Favour XP (Pure)', pureOpt, 'Sacred Devotion + 4 Curses • Maximum Favour XP/sec')}
       ${renderBpCard('Max Favour XP + Divinity DPS', hybridOpt, 'Sacred Devotion + DR Overcap / Divinity DPS • Higher floor push')}
     </div>
+    ${renderCurrentFloorCard()}
     ${renderDoomedSpireCard()}
     <div class="card" style="margin-top:16px;">
       <h2 style="margin-top:0;">All Modes Comparison</h2>
