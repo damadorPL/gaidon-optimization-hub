@@ -1448,3 +1448,122 @@ function renderUpgrades() {
 
   bindPresetBoxEvents(renderUpgrades);
 }
+
+function renderGuide() {
+  const p = S.progression || {};
+  const ct = p.celestium_tower || {};
+  const hiFloor = ct.highest_cleared_floor || ct.current_floor || 0;
+  const paragonLvl = S.apotheosis?.paragon_level || 0;
+  const curMaxParagon = 5 + Math.floor(hiFloor / 200);
+  const curMaxApo = 75 + 15 * paragonLvl;
+  const curMaxDisc = 50 + 15 * paragonLvl;
+  const curMaxTrans = 50 + 6 * (p.apotheosis_lvl || 0);
+  const curMaxAsc = 30 * ((p.transcendence_lvl || 0) + 1);
+  const empLvl = S.trials_boons?.empower?.level || 0;
+  const empMult = (1.5 + 0.5 * empLvl).toFixed(1);
+
+  document.getElementById('app-content').innerHTML = `
+    <div class="alert-banner" style="margin-bottom:16px;">
+      <strong>How to Use This Hub:</strong>
+      1) Pick your goal &amp; stance (<strong>Survivability / Balanced / Glass Cannon</strong>) in <strong>Optimization Sheet</strong> →
+      2) Check fragment costs &amp; relic rolls in <strong>Upgrade Progress</strong> →
+      3) Pick your Celestium floor in <strong>Optimal Farm Floor</strong> →
+      4) Inspect exact 8-bucket math &amp; overcaps in <strong>Character Stats</strong>.
+    </div>
+
+    <div class="grid" style="margin-bottom:16px;">
+      <div class="card">
+        <h2>1. The 8-Bucket Stat System <span class="count">Attribute.gd</span></h2>
+        <div class="char-formula-bar" style="margin:0 0 12px 0;">
+          <code>Total = Primary × (1 + Bonus%) × Multiplier × (1 + Mastery%) × (1 + Apotheosis%) × (1 + Gemcraft%) × (1 + Taverncraft%) × (1 + Soulcraft%)</code>
+        </div>
+        <p class="meta" style="margin-top:0;">Every bucket multiplies the others. Adding +100% to an empty bucket gives <strong>2.0×</strong> total, whereas adding +100% to a bucket already at 1,000% only gives <strong>~1.09×</strong>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Bucket</th><th>Primary Sources</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td><strong>Primary</strong></td><td class="meta">Base stats, Relics, Heroes, Trials Boons, Achievements</td></tr>
+              <tr><td>2</td><td><strong>Bonus</strong></td><td class="meta">Essences, Pets, Medallions, Equipment</td></tr>
+              <tr><td>3</td><td><strong>Multiplier</strong></td><td class="meta">Multiplier Essences (Aegaryn, Valhalla), Pets, Divinity DR Overcap</td></tr>
+              <tr><td>4</td><td><strong>Mastery</strong></td><td class="meta">Khael'dar Fury, Legacy Gems, Pet Overcaps (Atk Spd / Enemy HP)</td></tr>
+              <tr><td>5</td><td><strong>Apotheosis</strong></td><td class="meta">Berserker, Elementalist, Pioneer, Druid skill trees</td></tr>
+              <tr><td>6</td><td><strong>Gemcraft</strong></td><td class="meta">Myrralin Power, Gemcraft Pets (157/164/167/168), Gem Levels</td></tr>
+              <tr><td>7</td><td><strong>Taverncraft</strong></td><td class="meta">Tavern / Hero &amp; Mastery synergies</td></tr>
+              <tr><td>8</td><td><strong>Soulcraft</strong></td><td class="meta">Relic Affixes/Suffixes &amp; Soulcraft Gems (Primal Convergence, etc.)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Caps &amp; Overcap Conversions <span class="count">constants.gd</span></h2>
+        <p class="meta" style="margin-top:0;">Several capped stats convert excess points directly into another stat instead of wasting them:</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Stat</th><th>Cap</th><th>Overcap Target</th><th>Ratio</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Attack Speed</strong></td><td>11/s</td><td>Attack (Mastery)</td><td class="meta">+100% per 1/s</td></tr>
+              <tr><td><strong>Enemy HP Reduction</strong></td><td>50%</td><td>Attack (Mastery)</td><td class="meta">+0.8% per 1%</td></tr>
+              <tr><td><strong>Gold Crit Rate</strong></td><td>30%</td><td>Pet Card Quantity (Bonus)</td><td class="meta">+2.5 per 1%</td></tr>
+              <tr><td><strong>Champion Chance</strong></td><td>10%</td><td>Incursion Titan Streak Reduc.</td><td class="meta">0.05 per 1%</td></tr>
+              <tr><td><strong>Divinity Dmg Reduction</strong></td><td>60%</td><td>Divinity HP (Multiplier)</td><td class="meta">+0.01× per 1%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="sub-section" style="margin-top:12px;">
+          <div class="sub-header"><span class="badge bucket">Multi-Crit (Crit Rate &gt; 100%)</span></div>
+          <p class="meta" style="margin:4px 0 0 0;">Above 100% Crit Rate, every 100% guarantees an extra crit hit multiplier per attack (<code>floor(Crit / 100)</code> guaranteed + remainder chance for <code>+1</code>).</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-bottom:16px;">
+      <div class="card">
+        <h2>3. Progression Chain &amp; Live Caps <span class="count">Your Save</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>System</th><th>In-Game Cap Formula</th><th>Your Current</th><th>Abs. Max</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Paragon</strong></td><td class="meta">5 + floor(Best Trial Floor / 200)</td><td><strong>${paragonLvl} / ${curMaxParagon}</strong></td><td class="meta">17 (F2,400)</td></tr>
+              <tr><td><strong>Apotheosis</strong></td><td class="meta">75 + 15 × Paragon</td><td><strong>${p.apotheosis_lvl || 0} / ${curMaxApo}</strong></td><td class="meta">330</td></tr>
+              <tr><td><strong>Disciplines (4)</strong></td><td class="meta">50 + 15 × Paragon</td><td><strong>Max ${curMaxDisc}</strong></td><td class="meta">305</td></tr>
+              <tr><td><strong>Transcendence</strong></td><td class="meta">50 + 6 × Apotheosis</td><td><strong>${(p.transcendence_lvl || 0).toLocaleString()} / ${curMaxTrans.toLocaleString()}</strong></td><td class="meta">2,030</td></tr>
+              <tr><td><strong>Ascension</strong></td><td class="meta">30 × (Transcendence + 1)</td><td><strong>${(p.ascension_lvl || 0).toLocaleString()} / ${curMaxAsc.toLocaleString()}</strong></td><td class="meta">60,930 (at T2,030)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4. Celestium Trials &amp; Optimal Floor <span class="count">Celestium.gd</span></h2>
+        <ul class="slot-list">
+          <li class="slot-item"><div><strong>Zarethion (Divinity 01)</strong><div class="meta">Rank 4 Virtue max Lv.500 • Rank 5 Dominion max Lv.600 • Atk Spd cap 8.0/s • DR cap 60%</div></div><span class="badge keep">Lv.${p.divinity_01?.level || 0} R${p.divinity_01?.rank || 0}</span></li>
+          <li class="slot-item"><div><strong>Favour &amp; Boons</strong><div class="meta">3 Boon pts per Favour level (max Lv.40 = 120 pts) • Base XP = 1 + floor(Floor / 50)</div></div><span class="badge bucket">Favour ${ct.favour_level || 0}/40</span></li>
+          <li class="slot-item"><div><strong>Empowered Boons</strong><div class="meta">Multiplies Boon stats &amp; Curse penalties by 1.5 + 0.5 × Empower Lv (max Lv.50 = 26.5×)</div></div><span class="badge equip">${empMult}× (Lv.${empLvl})</span></li>
+          <li class="slot-item"><div><strong>Enemy &amp; Wave Scaling</strong><div class="meta">HP ×1.018^1.2/floor (+2.16%) • Atk ×1.01^1.2/floor (+1.20%) • Wave spawn delay 0.8s / min(7, 2 + floor((Fl−1)/100)) (~161 KPM 1-shot cap at F501+)</div></div></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>5. Relics, Pets, Heroes &amp; Gems <span class="count">In-Game Caps &amp; Colors</span></h2>
+        <ul class="slot-list">
+          <li class="slot-item"><div><strong>Relics (Mausoleum)</strong><div class="meta">Max T14 / F2,400 / R6 Divine • Tier: 30×tier² • Floor: floor(f×0.5) • Affix: 20k / Suffix: 25k • Secondary base stats unlock at T5+</div></div><div class="chip-list">${fmtRelicHtml({ relic_id: '01', affix: 'EMPOWERED', suffix: 'SLAUGHTER', rarity: 6, tier: 14, floor: 2400 })}</div></li>
+          <li class="slot-item"><div><strong>Pets</strong><div class="meta">Max T5 (Titan) • Lv.200 • Corr 650 • Passive pet stats apply from bag without equipping</div></div><div class="chip-list"><span class="chip chip-muted">${fmtRarityHtml('Titan Pet', 5, true)}</span><span class="chip chip-muted">${fmtRarityHtml('Demon', 4, true)}</span><span class="chip chip-muted">${fmtRarityHtml('Fiend', 3, true)}</span></div></li>
+          <li class="slot-item"><div><strong>Heroes</strong><div class="meta">8 active slots (1 base + 7 Fame) • Corr 650 • Max obtainable: R4 (01–11), R1 (14/17), R0 (16), R5 (Festival passives 12,13,15,18,19,20)</div></div></li>
+          <li class="slot-item"><div><strong>Gems</strong><div class="meta">Max R6 (Divine) • Max Lv. 50 × (Rarity + 1) = 350 at Divine</div></div><div class="chip-list"><span class="chip chip-muted">${fmtRarityHtml('Divine Gem', 6)}</span><span class="chip chip-muted">${fmtRarityHtml('Mythic', 5)}</span><span class="chip chip-muted">${fmtRarityHtml('Legendary', 4)}</span></div></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>6. Farming Quick Reference <span class="count">enemy_data.gd</span></h2>
+        <ul class="slot-list">
+          <li class="slot-item"><div><strong>Festival Tokens</strong><div class="meta">Farm Normal Maps 54–57 (14 enemies/spawn) at WT 69 for +14 WT bonus/drop (Celestium gives 0 WT bonus). Stacks with Merlin/Venus/Fallen Reclaimed (500% cap), Druid Skill 6 (50% 2× cap), and Mothership Buff 02 (2×).</div></div><span class="badge keep">WT 69 (+14)</span></li>
+          <li class="slot-item"><div><strong>Favour XP</strong><div class="meta">Run the highest floor where you 1-shot (~161 KPM) with Sacred Devotion (06) + Curses (07–10) that you safely survive. Use Optimal Farm Floor tab to compare exact XP/sec.</div></div><span class="badge bucket">Celestium</span></li>
+          <li class="slot-item"><div><strong>Live Save Sync</strong><div class="meta">Start via <code>start_hub.bat</code> to auto-watch <code>savedata.bin</code> (GDEC AES-256-CFB) and push live updates without refreshing.</div></div><span class="badge equip">SSE Live</span></li>
+        </ul>
+      </div>
+    </div>
+  `;
+}

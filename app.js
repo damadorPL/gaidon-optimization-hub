@@ -11,6 +11,7 @@ document.getElementById('tabs').addEventListener('click', e => {
   else if (tab === 'upgrades') renderUpgrades();
   else if (tab === 'calc') renderCalc();
   else if (tab === 'craft') renderCraft();
+  else if (tab === 'guide') renderGuide();
   else renderSetup();
 });
 
@@ -23,6 +24,7 @@ function refreshActiveTab() {
   else if (active === 'upgrades') renderUpgrades();
   else if (active === 'calc') renderCalc();
   else if (active === 'craft') renderCraft();
+  else if (active === 'guide') renderGuide();
   else renderSetup();
 }
 
