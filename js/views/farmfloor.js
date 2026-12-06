@@ -25,12 +25,14 @@ function renderFarmFloor() {
     const pushNote = opt.bestUncapped && opt.bestUncapped.fl > opt.best.fl
       ? `<div class="meta" style="margin-top:4px;color:var(--accent);">Worth Pushing: <strong>F${opt.bestUncapped.fl.toLocaleString()}</strong> viable once unlocked (<strong>+${opt.pushGainPct.toFixed(1)}% XP/s</strong> • ${fmtInGameVal(opt.bestUncapped.xpPerSec, false)} XP/s • ${opt.bestUncapped.survLabel})</div>`
       : `<div class="meta" style="margin-top:4px;color:var(--green);">At true uncapped XP/s peak (<strong>F${opt.best.fl.toLocaleString()}</strong>)</div>`;
+    const baseXpDesc = 'Base XP = <strong>1 + floor(Floor / 50)</strong> + <strong>Expected Affix Bonus</strong> (includes floor scaling + sequential 1–5 enemy affix roll chance [10%–55% by floor] × floor-weighted rarity tier [1–7]; multiplied by Favour Total × KPS × Weekly 2× for XP/sec)';
     return `
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <div>
           <h2 style="margin:0;">${title}</h2>
           <div class="meta">${desc}</div>
+          <div class="meta">${baseXpDesc}</div>
           <div class="meta">Projected Zarethion: HP <strong>${fmtInGameVal(cs.totHp, false)}</strong> (DR Overcap <strong>${cs.drOvercapHpMult.toFixed(2)}×</strong> • Regen ${cs.divRegenPct}%/s) • Hit Dmg <strong>${fmtInGameVal(cs.avgHitDmg, false)}</strong> • Boon Favour <strong>+${Math.round(opt.boonFavourPct).toLocaleString()}%</strong></div>
           <div class="meta">${curseLine}</div>
           ${pushNote}
@@ -55,15 +57,18 @@ function renderFarmFloor() {
             ${opt.breakpoints.map(bp => {
               const lbl = bp.step === 0 ? 'BEST' : (bp.step > 0 ? `+${bp.step}` : `${bp.step}`);
               const pctStr = bp.step === 0 ? '0%' : `${bp.pctVsBest >= 0 ? '+' : ''}${bp.pctVsBest.toFixed(1)}%`;
+              const isWorthPush = !bp.unlocked && bp.survives && bp.pctVsBest > 0.05;
               const badgeCls = bp.step === 0 ? 'keep' : (!bp.survives || !bp.unlocked ? 'drop' : 'bucket');
-              const lockTag = !bp.unlocked ? ' <span class="badge drop" style="font-size:0.65rem;">LOCKED</span>' : '';
+              const lockTag = !bp.unlocked
+                ? ` <span class="badge drop" style="font-size:0.65rem;">LOCKED</span>${isWorthPush ? ` <span class="badge keep" style="font-size:0.65rem;" title="Survivable once unlocked (+${bp.pctVsBest.toFixed(1)}% XP/s vs current Best)">WORTH PUSHING</span>` : ''}`
+                : '';
               return `<tr>
                 <td><span class="badge ${badgeCls}">${lbl}</span></td>
                 <td><strong>F${bp.fl.toLocaleString()}</strong>${lockTag}</td>
                 <td title="Floor: ${bp.floorXp} + Affix avg: +${bp.affixXp.toFixed(2)}">${bp.baseXp.toFixed(1)}</td>
                 <td>+${fmtInGameVal(opt.favourBonusPct, true)}${weeklyEventActive ? ' ×2' : ''}</td>
                 <td>${bp.kps.toFixed(2)} (${Math.round(bp.kps * 60)} KPM)</td>
-                <td><strong style="color:${bp.step === 0 ? 'var(--green)' : (!bp.survives || !bp.unlocked ? 'var(--red)' : 'var(--text)')};">${fmtInGameVal(bp.xpPerSec, false)}</strong></td>
+                <td><strong style="color:${bp.step === 0 ? 'var(--green)' : (isWorthPush ? 'var(--accent)' : (!bp.survives || !bp.unlocked ? 'var(--red)' : 'var(--text)'))};">${fmtInGameVal(bp.xpPerSec, false)}</strong></td>
                 <td><span class="chip ${bp.survives ? (bp.survRatio >= 1.25 ? 'chip-add' : 'chip-muted') : 'chip-drop'}">${bp.survLabel}</span></td>
                 <td class="meta">${pctStr}</td>
               </tr>`;
