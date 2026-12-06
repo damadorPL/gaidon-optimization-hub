@@ -576,7 +576,7 @@ function computeMultiConditionRows(conds) {
     curBoonsArr.push(`Emp Slot ${slotId}: ${boonNames[info.boon] || info.boon || 'Empty'}`);
   });
 
-  let { tgtMap, empPriority, boonImpact } = getTargetBoonsConfig(conds, buildStance);
+  let { tgtMap, empPriority, boonImpact } = getTargetBoonsConfig(conds, buildStance, totalPts || 90);
 
   let boonRemoveArr = [];
   let boonBisArr = [];
@@ -606,13 +606,17 @@ function computeMultiConditionRows(conds) {
     } else {
       const dParts = [];
       const dAtk = (tgtMap['01'] || 0) - bLvl('01');
+      const dHp = (tgtMap['02'] || 0) - bLvl('02');
       const dCritDmg = (tgtMap['04'] || 0) - bLvl('04');
       const dCrit = (tgtMap['03'] || 0) - bLvl('03');
+      const dDr = (tgtMap['05'] || 0) - bLvl('05');
       const dFav = ((tgtMap['06'] || 0) - bLvl('06')) * 15 + (((tgtMap['07']||0)+(tgtMap['08']||0)+(tgtMap['09']||0)+(tgtMap['10']||0)) - (bLvl('07')+bLvl('08')+bLvl('09')+bLvl('10'))) * 3;
       const dHpCurse = ((tgtMap['07'] || 0) - bLvl('07')) * 10;
       if (dAtk !== 0) dParts.push(`Divinity Atk ${dAtk > 0 ? '+' : ''}${dAtk * 10}%`);
+      if (dHp !== 0) dParts.push(`Divinity HP ${dHp > 0 ? '+' : ''}${dHp * 10}%`);
       if (dCritDmg !== 0) dParts.push(`Divinity Crit Dmg ${dCritDmg > 0 ? '+' : ''}${dCritDmg * 10}%`);
       if (dCrit !== 0) dParts.push(`Divinity Crit ${dCrit > 0 ? '+' : ''}${dCrit * 2}%`);
+      if (dDr !== 0) dParts.push(`Divinity DR ${dDr > 0 ? '+' : ''}${dDr * 3}%`);
       if (dFav !== 0) dParts.push(`Favour XP ${dFav > 0 ? '+' : ''}${dFav}%`);
       if (dHpCurse !== 0) dParts.push(`Enemy HP ${dHpCurse > 0 ? '+' : ''}${dHpCurse}%`);
       if (!allEmpMatch) dParts.push(`Empowered slots updated`);
@@ -749,49 +753,64 @@ function computeMultiConditionRows(conds) {
   return rows;
 }
 
-function getTargetBoonsConfig(conds, stance = buildStance) {
+function allocateBoons(steps, totalPts) {
+  const map = {};
+  let rem = Math.max(0, totalPts || 0);
+  for (const [id, cap] of steps) {
+    if (rem <= 0) break;
+    const cur = map[id] || 0;
+    const add = Math.min(rem, Math.max(0, cap - cur));
+    if (add > 0) {
+      map[id] = cur + add;
+      rem -= add;
+    }
+  }
+  return map;
+}
+
+function getTargetBoonsConfig(conds, stance = buildStance, totalPts = S.trials_boons?.total || 90) {
   let tgtMap = null;
   let empPriority = [];
   let boonImpact = 'Only affects Celestium Trials';
   if ((conds.has('divinity_dps') || conds.has('floor_2400')) && conds.has('favour_xp')) {
     if (stance === 'glass_cannon') {
-      tgtMap = { '01':20, '04':20, '03':15, '06':15, '07':10, '08':10 };
+      tgtMap = allocateBoons([['01',20],['04',20],['03',15],['06',15],['07',10],['08',10],['07',15],['08',15],['09',15],['10',15],['11',15],['02',20]], totalPts);
       empPriority = ['01', '06', '04', '03'];
       boonImpact = 'Glass Cannon: Max Divinity DPS + Favour XP';
     } else if (stance === 'balanced') {
-      tgtMap = { '01':18, '04':17, '03':15, '02':15, '06':15, '07':10 };
+      tgtMap = allocateBoons([['01',18],['04',17],['03',15],['02',15],['06',15],['07',10],['01',20],['04',20],['02',20],['07',15],['05',15],['08',15],['09',15],['10',15]], totalPts);
       empPriority = ['01', '06', '02', '04'];
       boonImpact = 'Balanced: Divinity DPS + Divine Vitality + Favour XP';
     } else {
-      tgtMap = { '01':15, '04':15, '02':20, '05':15, '06':15, '07':10 };
+      tgtMap = allocateBoons([['01',15],['04',15],['02',20],['05',15],['06',15],['07',10],['01',20],['04',20],['03',15],['07',15],['08',15],['09',15],['10',15]], totalPts);
       empPriority = ['02', '06', '01', '05'];
       boonImpact = 'Survivability: Empowered Divine Vitality + Celestial Armor + Favour XP';
     }
   } else if (conds.has('favour_xp')) {
     if (stance === 'glass_cannon') {
-      tgtMap = { '06':15, '07':15, '08':15, '09':15, '10':15, '01':15 };
+      tgtMap = allocateBoons([['06',15],['07',15],['08',15],['09',15],['10',15],['01',20],['04',20],['03',15],['02',20],['11',15]], totalPts);
       empPriority = ['06', '01', '07', '04'];
       boonImpact = 'Glass Cannon Favour XP (+405% Favour XP + Divine Power 01)';
     } else if (stance === 'balanced') {
-      tgtMap = { '06':15, '07':15, '08':15, '09':15, '10':15, '01':7, '02':8 };
+      tgtMap = allocateBoons([['06',15],['07',15],['08',15],['09',15],['10',15],['02',8],['01',7],['02',15],['01',15],['04',20],['03',15],['02',20],['01',20],['05',15]], totalPts);
       empPriority = ['06', '02', '01', '07'];
       boonImpact = 'Balanced Favour XP (+405% Favour XP + split Divine Power 01 & Divine Vitality 02)';
     } else {
-      tgtMap = { '06':15, '07':15, '08':15, '09':15, '10':15, '02':15 };
+      tgtMap = allocateBoons([['06',15],['07',15],['08',15],['09',15],['10',15],['02',20],['05',15],['01',20],['04',20],['03',15],['11',15]], totalPts);
       empPriority = ['06', '02', '07', '05'];
       boonImpact = 'Survivability Favour XP (+405% Favour XP + Divine Vitality HP to tank Curses 09/10)';
     }
   } else if (conds.has('divinity_dps') || conds.has('floor_2400')) {
     if (stance === 'glass_cannon') {
-      tgtMap = { '01':20, '03':15, '04':20, '02':20, '11':15 };
+      tgtMap = allocateBoons([['01',20],['03',15],['04',20],['02',20],['11',15],['05',15],['06',15],['07',15],['08',15],['09',15],['10',15]], totalPts);
       empPriority = ['01', '04', '03', '02'];
       boonImpact = 'Glass Cannon Floor Push: Pure Divinity Atk/Crit/CritDmg Empowered (01/04/03)';
     } else if (stance === 'balanced') {
-      tgtMap = { '01':20, '03':15, '04':20, '02':20, '05':15 };
+      tgtMap = allocateBoons([['01',20],['03',15],['04',20],['02',20],['05',15],['11',15],['06',15],['07',15],['08',15],['09',15],['10',15]], totalPts);
       empPriority = ['01', '04', '02', '05'];
       boonImpact = 'Balanced Floor Push: Empowered 01/04/02 + Celestial Armor';
     } else {
-      tgtMap = { '01':20, '03':15, '04':20, '02':20, '05':15 };
+      tgtMap = allocateBoons([['01',20],['03',15],['04',20],['02',20],['05',15],['11',15],['06',15],['07',15],['08',15],['09',15],['10',15]], totalPts);
       empPriority = ['01', '02', '04', '05'];
       boonImpact = 'Survivability Floor Push: Zero curses + Empowered Divine Vitality (25%/s regen) + Celestial Armor';
     }
