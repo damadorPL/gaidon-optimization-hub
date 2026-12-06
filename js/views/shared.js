@@ -72,27 +72,29 @@ function renderReadinessPanel(conds) {
 
   const hasCombatCond = conds.has('hero_dps') || conds.has('doomed_spire') || conds.has('boss_dmg') || conds.has('divinity_dps') || conds.has('floor_2400');
   const dpsGain = computeProjectedDpsGain(conds);
+  const bannerIsOptimal = hasCombatCond ? dpsGain.isOptimal : dpsGain.swapCount === 0;
+  const bannerFactors = hasCombatCond ? dpsGain.factors : dpsGain.swapFactors;
   const multStr = !hasCombatCond
-    ? (dpsGain.isOptimal ? 'Optimal' : `${dpsGain.factors.length} Swap(s)`)
-    : (dpsGain.isOptimal
+    ? (bannerIsOptimal ? 'Optimal' : `${dpsGain.swapCount} Swap(s)`)
+    : (bannerIsOptimal
       ? '1.0× (Optimal)'
       : `~${dpsGain.mult >= 100 ? Math.round(dpsGain.mult).toLocaleString() : dpsGain.mult.toFixed(1)}×`);
   const dpsBannerTitle = hasCombatCond
     ? 'Projected Combat DPS Gain (8-Bucket Formula • attribute.gdc)'
     : 'Selected Farming / Progression Preset Status';
   const dpsBannerHtml = `
-    <div class="dps-banner ${dpsGain.isOptimal ? '' : 'pending'}">
+    <div class="dps-banner ${bannerIsOptimal ? '' : 'pending'}">
       <div>
         <div class="step-num" style="margin-bottom:4px;">${dpsBannerTitle}</div>
         <div style="font-size:0.84rem;color:var(--text);">
-          ${dpsGain.isOptimal
+          ${bannerIsOptimal
             ? 'All proposed Essences &amp; Pets for your selected conditions are already active.'
             : (hasCombatCond
               ? 'Estimated multiplicative Attack × Crit boost from proposed Essence &amp; Pet swaps:'
               : 'Proposed Essence &amp; Pet swaps to maximize your selected farming/progression goals:')}
         </div>
-        ${dpsGain.factors.length
-          ? `<div class="chip-list" style="margin-top:6px;">${dpsGain.factors.map(f => `<span class="chip chip-add">${escapeHtml(f)}</span>`).join('')}</div>`
+        ${bannerFactors.length
+          ? `<div class="chip-list" style="margin-top:6px;">${bannerFactors.map(f => `<span class="chip chip-add">${escapeHtml(f)}</span>`).join('')}</div>`
           : ''}
       </div>
       <div class="dps-banner-mult">${multStr}</div>
@@ -128,9 +130,13 @@ function renderReadinessPanel(conds) {
   const festivalTargeting = conds.has('festival_tokens');
   const goalCardTitle = festivalTargeting ? 'Festival Token Farm (WT 69 • 14-Spawn) ★' : 'Selected Preset & Account Goals';
   const goalCardStatus = festivalTargeting
-    ? (onFastMap && dpsGain.isOptimal ? `OPTIMAL — Map ${mapId} (${MAP_NAMES[mapId] || mapId}) WT ${S.progression.world_tier}/69` : `Missing ${!onFastMap ? 'Map 54–57 WT 69' : `~${fmtMult(dpsGain.mult)} DPS`}`)
-    : (dpsGain.isOptimal ? `Preset Optimal (1.0×) • WT ${S.progression.world_tier}/69` : `Missing ~${fmtMult(dpsGain.mult)} for Preset`);
-  const goalCardOk = festivalTargeting ? (onFastMap && dpsGain.isOptimal) : dpsGain.isOptimal;
+    ? (onFastMap && bannerIsOptimal
+      ? `OPTIMAL — Map ${mapId} (${MAP_NAMES[mapId] || mapId}) WT ${S.progression.world_tier}/69`
+      : `Missing ${!onFastMap ? 'Map 54–57 WT 69' : (hasCombatCond ? `~${fmtMult(dpsGain.mult)} DPS` : `${dpsGain.swapCount} Swap(s)`)}`)
+    : (bannerIsOptimal
+      ? `Preset Optimal (${hasCombatCond ? '1.0×' : 'Ready'}) • WT ${S.progression.world_tier}/69`
+      : (hasCombatCond ? `Missing ~${fmtMult(dpsGain.mult)} for Preset` : `${dpsGain.swapCount} Essence/Pet Swap(s) for Preset`));
+  const goalCardOk = festivalTargeting ? (onFastMap && bannerIsOptimal) : bannerIsOptimal;
   const goalCardDetail = festivalTargeting
     ? `Now: Map ${mapId} (${MAP_NAMES[mapId] || mapId}) WT ${S.progression.world_tier}/69 (14 spawn, +14 WT69/drop). Passive Heroes (Merlin/Venus/Fallen Reclaimed R5) + Druid's Bounty (50% 2x cap) active • ${weeklyEventActive ? 'Weekly Event (2× Festival Tokens) ON' : 'Weekly Event (2×) OFF'}.`
     : `Map ${mapId} • WT ${S.progression.world_tier}/69 • Loadout: ${S.current_loadout.essences_empowered.length}/9 Ess, ${S.current_loadout.gems_equipped.length}/12 Gems, ${S.current_loadout.pets_active.length}/14 Pets, ${S.current_loadout.relics_equipped.length}/12 Relics • Paragon ${S.apotheosis.paragon_level} • Craftable Gems: ${readyCraftCount} ready (${missingCraftCount} unowned)`;

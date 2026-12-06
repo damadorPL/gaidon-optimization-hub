@@ -202,8 +202,18 @@ function summarizeTagDelta(gainedTags, lostTags) {
 
 function computeProjectedDpsGain(conds) {
   const effectiveConds = conds && conds.size ? conds : new Set(['hero_dps']);
-  const wantEss = new Set(scoreTopEssences(effectiveConds).map(e => e.id));
-  const wantPet = new Set(scoreTopPets(effectiveConds).map(p => p.id));
+  const topEss = scoreTopEssences(effectiveConds);
+  const topPet = scoreTopPets(effectiveConds);
+  const wantEss = new Set(topEss.map(e => e.id));
+  const wantPet = new Set(topPet.map(p => p.id));
+
+  const addEss = topEss.filter(e => !currentEssSet.has(e.id));
+  const addPet = topPet.filter(p => !currentPetSet.has(p.id));
+  const swapCount = addEss.length + addPet.length;
+  const swapFactors = [
+    ...addEss.map(e => `+Ess: ${e.name} (${e.stats.slice(0, 2).map(formatStat).join(', ')})`),
+    ...addPet.map(p => `+Pet: ${p.name} (${p.tags.slice(0, 2).map(formatStat).join(', ')})`)
+  ];
 
   const factors = [];
   let mult = 1;
@@ -268,6 +278,6 @@ function computeProjectedDpsGain(conds) {
     }
   }
 
-  return { mult, factors, isOptimal: factors.length === 0 };
+  return { mult, factors, isOptimal: factors.length === 0, swapCount, swapFactors };
 }
 
