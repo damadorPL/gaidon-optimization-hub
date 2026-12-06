@@ -96,36 +96,46 @@ function renderSetup(key = activeSetupKey) {
   html += `<div class="grid">`;
 
   // Essences
+  const essRarityMap = Object.fromEntries((S.owned_inventory?.essences || []).map(e => [e.id, e.rarity ?? 0]));
   html += `<div class="card"><h2>Empowered Essences <span class="count">9 slots</span></h2><ul class="slot-list">`;
   for (const e of cfg.essences) {
     const isKeep = currentEssSet.has(e.id);
     const cnt = essCountMap[e.id];
     const cntStr = cnt ? ` • ${fmtCount(cnt)} owned` : '';
-    html += `<li class="slot-item"><div><strong>${e.name}</strong><div class="meta">${e.note}${cntStr}</div></div><span class="badge ${isKeep ? 'keep' : 'equip'}">${isKeep ? 'KEEP' : 'EQUIP'}</span></li>`;
+    const eName = essRarityMap[e.id] !== undefined ? fmtRarityHtml(e.name, essRarityMap[e.id]) : escapeHtml(e.name);
+    html += `<li class="slot-item"><div><strong>${eName}</strong><div class="meta">${e.note}${cntStr}</div></div><span class="badge ${isKeep ? 'keep' : 'equip'}">${isKeep ? 'KEEP' : 'EQUIP'}</span></li>`;
   }
   html += `</ul></div>`;
 
   // Gems
+  const gemRarityMap = Object.fromEntries((S.owned_inventory?.gems || []).map(g => [g.gem_id, g.rarity ?? 0]));
   html += `<div class="card"><h2>Equipped Gems <span class="count">12 slots</span></h2><ul class="slot-list">`;
   for (const g of cfg.gems) {
     const isKeep = currentGemSet.has(g.id);
-    html += `<li class="slot-item"><div><strong>${g.name}</strong><div class="meta">${g.note}</div></div><span class="badge ${isKeep ? 'keep' : 'equip'}">${isKeep ? 'KEEP' : 'EQUIP'}</span></li>`;
+    const gName = gemRarityMap[g.id] !== undefined ? fmtRarityHtml(g.name, gemRarityMap[g.id]) : escapeHtml(g.name);
+    html += `<li class="slot-item"><div><strong>${gName}</strong><div class="meta">${g.note}</div></div><span class="badge ${isKeep ? 'keep' : 'equip'}">${isKeep ? 'KEEP' : 'EQUIP'}</span></li>`;
   }
   html += `</ul></div>`;
 
   // Pets
+  const petColMap = S.owned_inventory?.pets_collected || {};
   html += `<div class="card"><h2>Active Pets <span class="count">14 slots</span></h2><ul class="slot-list">`;
   for (const pid of cfg.pets) {
     const isKeep = currentPetSet.has(pid);
-    html += `<li class="slot-item"><div><strong>${PET_NOTES[pid] || pid}</strong></div><span class="badge ${isKeep ? 'keep' : 'equip'}">${isKeep ? 'KEEP' : 'EQUIP'}</span></li>`;
+    const pLabel = PET_NOTES[pid] || pid;
+    const pName = petColMap[pid] ? fmtRarityHtml(pLabel, petColMap[pid].rarity ?? 0, true) : escapeHtml(pLabel);
+    html += `<li class="slot-item"><div><strong>${pName}</strong></div><span class="badge ${isKeep ? 'keep' : 'equip'}">${isKeep ? 'KEEP' : 'EQUIP'}</span></li>`;
   }
   html += `</ul></div>`;
 
   // Heroes
+  const heroColMap = S.owned_inventory?.heroes_collected || {};
   html += `<div class="card"><h2>Active Heroes <span class="count">8 slots (12,13,15,18,19,20 passive)</span></h2><ul class="slot-list">`;
   for (const hid of cfg.heroes) {
     const isKeep = currentHeroSet.has(hid);
-    html += `<li class="slot-item"><div><strong>${T.hero_names[hid] || hid}</strong></div><span class="badge ${isKeep ? 'keep' : 'equip'}">${isKeep ? 'KEEP' : 'EQUIP'}</span></li>`;
+    const hLabel = T.hero_names[hid] || hid;
+    const hName = heroColMap[hid] ? fmtRarityHtml(hLabel, heroColMap[hid].rarity ?? 0) : escapeHtml(hLabel);
+    html += `<li class="slot-item"><div><strong>${hName}</strong></div><span class="badge ${isKeep ? 'keep' : 'equip'}">${isKeep ? 'KEEP' : 'EQUIP'}</span></li>`;
   }
   html += `</ul></div>`;
 
@@ -611,7 +621,7 @@ function renderCalc() {
           ${S.owned_inventory.relics.map(r => `
             <li class="slot-item">
               <div>
-                <strong>${fmtRelic(r)}</strong> <span class="meta">(R${r.rarity})</span>
+                <strong>${fmtRelicHtml(r)}</strong> <span class="meta">(R${r.rarity})</span>
                 <div class="meta">Base: ${r.base_stats.map(formatStat).join(', ')}</div>
                 <div class="meta">Affix ${r.affix}: ${r.affix_stats.map(formatStat).join(', ') || 'None'} | Suffix ${r.suffix}: ${r.suffix_stats.map(formatStat).join(', ') || 'None'}</div>
               </div>
