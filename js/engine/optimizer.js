@@ -175,7 +175,8 @@ function buildGemStep(conds, keyTag, tracker) {
   const gemPool = [...S.owned_inventory.gems, ...craftableUnowned];
   const gemSetBonus = computeGemSetBonusMap(conds);
   const gemScored = gemPool.map(g => {
-    const sc = g.stats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0) + (gemSetBonus[g.gem_id] || 0);
+    let sc = g.stats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0) + (gemSetBonus[g.gem_id] || 0);
+    if (upgradeMode === 'current' && !g._craftable && sc > 0) sc += (g.rarity || 0) * 0.25 + (g.level || 0) * 0.005;
     return { ...g, sc };
   }).sort((a, b) => (b.sc - a.sc) || (Number(currentGemSet.has(b.gem_id)) - Number(currentGemSet.has(a.gem_id))));
   const top12Gems = gemScored.slice(0, 12);
@@ -328,7 +329,7 @@ function buildRelicStep(conds, keyTag, tracker) {
   const hiCleared = S.progression?.celestium_tower?.highest_cleared_floor || 0;
   const hiTier = getTierFromFloor(hiCleared);
   const possibleTier = Math.min(14, hiTier + 1); // Mausoleum.gd:687
-  const possibleFloor = possibleTier >= 14 ? 2400 : (_OPT_RELIC_TIER_DROP_FLOOR[possibleTier + 1] || 2400); // Target F2400 at possibleTier 14 (restores a968e76)
+  const possibleFloor = hiTier >= 14 ? 2400 : (_OPT_RELIC_TIER_DROP_FLOOR[hiTier + 1] || 2400); // Mausoleum.gd:720,810-812
 
   const bestInPool = (poolNames, statMap, tier = 14) => {
     let best = null;
@@ -345,7 +346,7 @@ function buildRelicStep(conds, keyTag, tracker) {
     '22': ['DIVINITY_ATTACK(MODIFIER)', 'DIVINITY_HP(MODIFIER)', 'DIVINITY_CRIT(BASE)', 'FAVOUR_XP_BONUS(MODIFIER)']
   };
   const extraRelics = upgradeMode === 'max_potential'
-    ? Object.keys(T.relic_pools || {}).filter(rid => !ownedRelicIds.has(rid)).map(rid => {
+    ? Object.keys(T.relic_pools || {}).filter(rid => !ownedRelicIds.has(rid) && rid !== '22').map(rid => { // Relic 22 min_floor=2500 is unreachable in F2,400 cap (relics_data.gd:463)
         const pool = T.relic_pools[rid];
         const bestAf = bestInPool(pool?.affixes, T.relic_affixes, 14);
         const bestSf = bestInPool(pool?.suffixes, T.relic_suffixes, 14);
@@ -369,8 +370,9 @@ function buildRelicStep(conds, keyTag, tracker) {
       const bestSf = bestInPool(pool.suffixes, T.relic_suffixes, projT);
       const activeBase = getRelicBaseStatsForTier(r.relic_id, r.base_stats, projT);
       const maxStats = [...activeBase, ...(bestAf?.stats || r.affix_stats), ...(bestSf?.stats || r.suffix_stats)];
+      const projR = upgradeMode === 'max_potential' ? 6 : (r.rarity || 0);
       sc = maxStats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0) * (1 + (corrMult - 1) * 0.35);
-      sc += 6 * 6 + projT * 2 + projF * 0.003;
+      sc += projR * 6 + projT * 2 + projF * 0.003;
     } else {
       const allStats = getRelicActiveStats(r, r.tier);
       sc = allStats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0) * (1 + (corrMult - 1) * 0.35);
@@ -473,11 +475,13 @@ function buildRelicStep(conds, keyTag, tracker) {
     return sum;
   };
   const ownedFrags = S.progression?.relic_fragments || 0;
-  const targetTierCap = upgradeMode === 'max_potential' ? 14 : possibleTier;
-  const targetFloorCap = upgradeMode === 'max_potential' ? 2400 : possibleFloor;
+  const targetTierCap = upgradeMode === 'max_potential' ? 14 : (upgradeMode === 'reachable' ? possibleTier : 0);
+  const targetFloorCap = upgradeMode === 'max_potential' ? 2400 : (upgradeMode === 'reachable' ? possibleFloor : 0);
 
   const upgradePriorities = top12Relics
-    .filter(r => !r._unowned && (r.rarity < 6 || r.tier < 14 || r.floor < 2400 || rollByRelicId.has(r.instance_id)))
+    .filter(r => !r._unowned && (upgradeMode === 'current'
+      ? rollByRelicId.has(r.instance_id)
+      : (r.rarity < 6 || r.tier < targetTierCap || r.floor < targetFloorCap || rollByRelicId.has(r.instance_id))))
     .map(r => {
       const needs = [];
       const needsHtml = [];
@@ -486,21 +490,23 @@ function buildRelicStep(conds, keyTag, tracker) {
         needsHtml.push(html);
       };
       let fragCost = 0;
-      if (r.rarity < 6) addNeed(`Rarity R${r.rarity}→R6 (Kills)`);
-      if (r.tier < targetTierCap) {
-        const tc = tierCostRange(r.tier, targetTierCap);
-        fragCost += tc;
-        addNeed(`Tier T${r.tier}→T${targetTierCap} (${tc.toLocaleString()} frags)`);
+      if (upgradeMode !== 'current') {
+        if (r.rarity < 6) addNeed(`Rarity R${r.rarity}→R6 (Kills)`);
+        if (r.tier < targetTierCap) {
+          const tc = tierCostRange(r.tier, targetTierCap);
+          fragCost += tc;
+          addNeed(`Tier T${r.tier}→T${targetTierCap} (${tc.toLocaleString()} frags)`);
+        }
+        const nextLockedTier = Math.max(r.tier, targetTierCap);
+        if (nextLockedTier < 14) addNeed(`Tier T${nextLockedTier}/T14 [LOCKED: Clear F${_OPT_RELIC_TIER_DROP_FLOOR[nextLockedTier] || 2200}]`);
+        if (r.floor < targetFloorCap) {
+          const fc = floorCostRange(r.floor, targetFloorCap);
+          fragCost += fc;
+          addNeed(`Floor ${r.floor}→${targetFloorCap} (${fc.toLocaleString()} frags)`);
+        }
+        const nextLockedFloor = Math.max(r.floor, targetFloorCap);
+        if (nextLockedFloor < 2400) addNeed(`Floor ${nextLockedFloor}/2400 [LOCKED: Clear F${possibleFloor}]`);
       }
-      const nextLockedTier = Math.max(r.tier, targetTierCap);
-      if (nextLockedTier < 14) addNeed(`Tier T${nextLockedTier}/T14 [LOCKED: Clear F${_OPT_RELIC_TIER_DROP_FLOOR[nextLockedTier] || 2200}]`);
-      if (r.floor < targetFloorCap) {
-        const fc = floorCostRange(r.floor, targetFloorCap);
-        fragCost += fc;
-        addNeed(`Floor ${r.floor}→${targetFloorCap} (${fc.toLocaleString()} frags)`);
-      }
-      const nextLockedFloor = Math.max(r.floor, targetFloorCap);
-      if (nextLockedFloor < 2400) addNeed(`Floor ${nextLockedFloor}/2400 [LOCKED: Clear F${possibleFloor}]`);
       const rollInfo = rollByRelicId.get(r.instance_id);
       if (rollInfo) {
         rollInfo.steps.forEach((step, idx) => addNeed(step, rollInfo.stepsHtml[idx]));

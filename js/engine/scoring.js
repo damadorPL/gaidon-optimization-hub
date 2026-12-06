@@ -169,6 +169,9 @@ function scoreTopEssences(conds) {
   return [...S.owned_inventory.essences, ...extra].map(e => {
     let sc = e.stats.reduce((sum, st) => sum + scoreStatTag(st, conds), 0);
     if ((conds.has('hero_dps') || conds.has('doomed_spire') || conds.has('boss_dmg')) && ['25','07','02'].includes(e.id)) sc += 4;
+    if (upgradeMode === 'current' && !e._unowned && sc > 0) {
+      sc += (e.rarity || 0) * 0.25 + Math.log10(Math.max(1, e.count || 1)) * 0.1;
+    }
     return { ...e, sc };
   }).sort((a, b) => (b.sc - a.sc) || (Number(currentEssSet.has(b.id)) - Number(currentEssSet.has(a.id)))).slice(0, 9);
 }
