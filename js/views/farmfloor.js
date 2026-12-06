@@ -111,12 +111,10 @@ function renderFarmFloor() {
               <th title="Projected Favour XP/sec using your current equipped Boons and Favour Total">Favour XP / sec</th>
               <th title="Projected Empower Boon XP/hr from EMPOWERED affix kills: KPS × Emp. Spawn × Avg Rarity Tier × Empower XP Bonus">Empower XP / hr</th>
               <th title="Wave survival chance & margin: min(HP Regen / Wave Incoming DPS, Max HP / Wave Volley) including EMPOWERED/Berserker/Bomber affix spikes">Survivability</th>
-              <th title="Favour XP/sec percentage difference compared to your actual current farming floor">vs Current</th>
             </tr>
           </thead>
           <tbody>
             ${curSteps.rows.map(r => {
-              const pctStr = r.offset === 0 ? '0%' : `${r.pctVsCur >= 0 ? '+' : ''}${r.pctVsCur.toFixed(1)}%`;
               const curTag = r.offset === 0 ? `<span class="badge keep" style="font-size:0.65rem;white-space:nowrap;">CURRENT</span>` : '';
               const lockTag = !r.unlocked ? `<span class="badge drop" style="font-size:0.65rem;white-space:nowrap;">LOCKED</span>` : '';
               return `<tr>
@@ -127,7 +125,6 @@ function renderFarmFloor() {
                 <td title="Base XP: ${r.baseXp.toFixed(1)} (Floor ${r.floorXp} + Affix +${r.affixXp.toFixed(2)})"><strong style="color:${r.offset === 0 ? 'var(--green)' : (!r.survives || !r.unlocked ? 'var(--red)' : 'var(--text)')};">${fmtInGameVal(r.xpPerSec, false)}</strong></td>
                 <td title="${r.empXpPerSec.toFixed(4)} Empower XP/s (${r.empXpPerKill.toFixed(4)} avg/kill)">${fmtInGameVal(r.empXpPerHr, false)}/hr</td>
                 <td><span class="chip ${r.survives ? (r.survRatio >= 1.25 ? 'chip-add' : 'chip-muted') : 'chip-drop'}" style="white-space:nowrap;">${r.survLabel}</span></td>
-                <td class="meta" style="white-space:nowrap;">${pctStr}</td>
               </tr>`;
             }).join('')}
           </tbody>
