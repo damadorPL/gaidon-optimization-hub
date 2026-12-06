@@ -148,8 +148,15 @@ function renderReadinessPanel(conds) {
     trialsCardOk = hasArchonEss && hasArchonGems;
     trialsCardStatus = `Favour XP Preset (${hasArchonEss && hasArchonGems ? 'Core Active' : 'Missing Archon'})`;
     const optFarm = computeOptimalFarmFloor(conds, buildStance);
-    trialsCardDetail = `Now: F${curFloor.toLocaleString()} (${(kpm / 60).toFixed(2)} KPS • +${curFavPct}% Boon Favour • ${curCurses} Curses) → Optimal: F${optFarm.best.fl.toLocaleString()} (${optFarm.best.kps.toFixed(2)} KPS • ${fmtInGameVal(optFarm.best.xpPerSec, false)} XP/s • ${optFarm.best.survLabel}) • Favour ${favLvl}/40.`;
+    trialsCardDetail = `Now: F${curFloor.toLocaleString()} (${(kpm / 60).toFixed(2)} KPS • +${curFavPct}% Boon Favour • ${curCurses} Curses) → Optimal: F${optFarm.best.fl.toLocaleString()} (${optFarm.best.kps.toFixed(2)} KPS • ${fmtInGameVal(optFarm.best.xpPerSec, false)} XP/s • ${optFarm.best.survLabel}) • Favour ${favLvl}/40 • Emp. Lv.${tb.empower?.level || 0}/50.`;
   }
+
+  const doomedSim = computeDoomedSpireOptimalLevel();
+  const doomedBestWt = doomedSim.best?.wt ?? 0;
+  const doomedOneShotWt = doomedSim.bestOneShot?.wt;
+  const doomedSimStr = doomedOneShotWt !== undefined && doomedOneShotWt >= 0
+    ? `Best WT ${doomedBestWt} (1-shot ≤ WT ${doomedOneShotWt})`
+    : `Best WT ${doomedBestWt} (${doomedSim.best?.survLabel || 'Check stats'})`;
 
   const mapId = String(S.progression.map_id || '56');
   const onFastMap = ['54', '55', '56', '57'].includes(mapId) && (S.progression.world_tier || 0) >= 69;
@@ -163,31 +170,54 @@ function renderReadinessPanel(conds) {
       ? `Preset Optimal (${hasCombatCond ? '1.0×' : 'Ready'}) • WT ${S.progression.world_tier}/69`
       : (hasCombatCond ? `Missing ~${fmtMult(dpsGain.mult)} for Preset` : `${dpsGain.swapCount} Essence/Pet Swap(s) for Preset`));
   const goalCardOk = festivalTargeting ? (onFastMap && bannerIsOptimal) : bannerIsOptimal;
+  const pProg = S.progression || {};
+  const apoLvl = pProg.apotheosis_lvl || 0;
+  const transLvl = pProg.transcendence_lvl || 0;
+  const ascLvl = pProg.ascension_lvl || 0;
+  const paraLvl = S.apotheosis?.paragon_level || 0;
+  const maxPara = 5 + Math.floor(hiFloor / 200);
+  const maxApo = 75 + 15 * paraLvl;
+  const maxTrans = 50 + 6 * apoLvl;
+  const maxAsc = 30 * (transLvl + 1);
+  const manualActions = [
+    (ascLvl >= maxAsc && transLvl < maxTrans) ? 'Transcend Ready' : null,
+    (transLvl >= maxTrans && apoLvl < maxApo) ? 'Apotheosize Ready' : null,
+    (apoLvl >= maxApo && paraLvl < maxPara) ? 'Awaken Paragon Ready' : null,
+    (S.apotheosis?.unspent_points || 0) > 0 ? `${S.apotheosis.unspent_points} Unspent AP` : null,
+    Math.max(0, (tb.total || 0) - (tb.spent || 0)) > 0 ? `${(tb.total || 0) - (tb.spent || 0)} Unspent Boon pts` : null
+  ].filter(Boolean);
+
   const goalCardDetail = festivalTargeting
     ? `Now: Map ${mapId} (${MAP_NAMES[mapId] || mapId}) WT ${S.progression.world_tier}/69 (14 spawn, +14 WT69/drop). Passive Heroes (Merlin/Venus/Fallen Reclaimed R5) + Druid's Bounty (50% 2x cap) active • ${weeklyEventActive ? 'Weekly Event (2× Festival Tokens) ON' : 'Weekly Event (2×) OFF'}.`
-    : `Map ${mapId} • WT ${S.progression.world_tier}/69 • Loadout: ${S.current_loadout.essences_empowered.length}/9 Ess, ${S.current_loadout.gems_equipped.length}/12 Gems, ${S.current_loadout.pets_active.length}/14 Pets, ${S.current_loadout.relics_equipped.length}/12 Relics • Paragon ${S.apotheosis.paragon_level} • Craftable Gems: ${readyCraftCount} ready (${missingCraftCount} unowned)`;
+    : `Craftable Gems: ${readyCraftCount} ready (${missingCraftCount} unowned) • Relic Frags: ${(pProg.relic_fragments || 0).toLocaleString()} • Manual Steps: ${manualActions.length ? manualActions.join(', ') : 'None pending'}`;
 
-  const onslaughtTiers = (S.progression.onslaught_tiers || []).map(o => o.tier).filter(Boolean);
+  const onslaughtRows = S.progression.onslaught_tiers || [];
+  const onslaughtTiers = onslaughtRows.map(o => o.tier).filter(Boolean);
+  const onslaughtMaxRank = onslaughtRows.reduce((m, o) => Math.max(m, o.rank || 0), 0);
   const onslaughtRange = onslaughtTiers.length
-    ? `Tier ${Math.min(...onslaughtTiers).toLocaleString()}–${Math.max(...onslaughtTiers).toLocaleString()}`
-    : 'Tier 243–2,000';
+    ? `${onslaughtMaxRank ? `Rank ${onslaughtMaxRank} • ` : ''}Tier ${Math.min(...onslaughtTiers).toLocaleString()}–${Math.max(...onslaughtTiers).toLocaleString()}`
+    : 'Not Synced';
   const missingBossParts = [
     !currentEssSet.has('09') ? 'Vyrmor Dominance' : null,
     !currentPetSet.has('86') ? 'Ragnarok' : null,
     !currentGemSet.has('30') ? 'Bossbane' : null
   ].filter(Boolean);
 
+  const trialsCardTitle = (conds.has('favour_xp') && !conds.has('floor_2400'))
+    ? `Celestium Trials — Favour XP (Cur ${curFloor.toLocaleString()} • Best ${hiFloor.toLocaleString()})`
+    : `Trial Floor 2,400 (Cur ${curFloor.toLocaleString()} • Best ${hiFloor.toLocaleString()})`;
+
   const cards = [
     {
       title: `Doomed Spire (Map 58 • Lvl 535k) ${doomedTargeting ? '★' : ''}`,
-      status: doomedReady ? 'TEST PUSH — DPS Active' : `NO — Missing ~${fmtMult(doomedGain.mult)} DPS`,
+      status: doomedReady ? `DPS Active • ${doomedSimStr}` : `NO — Missing ~${fmtMult(doomedGain.mult)} DPS`,
       ok: doomedReady,
       detail: doomedReady
-        ? `Now: Map ${mapId} • WT ${S.progression.world_tier}/69 • 3/3 Atk Buckets • 4/4 Crit Pets active. Add HP/Level if taking heavy hits.`
-        : `Now: Map ${mapId} • WT ${S.progression.world_tier}/69 • ${activeAtkBuckets}/3 Atk Buckets • ${activeCritPets}/4 Crit Pets. Missing: ${doomedGain.factors.slice(0, 3).join(', ') || 'Attack/Crit swaps'}.`
+        ? `${doomedSimStr} • 3/3 Atk Buckets • 4/4 Crit Pets active. Add HP/Level if taking heavy hits.`
+        : `${doomedSimStr} • ${activeAtkBuckets}/3 Atk Buckets • ${activeCritPets}/4 Crit Pets. Missing: ${doomedGain.factors.slice(0, 3).join(', ') || 'Attack/Crit swaps'}.`
     },
     {
-      title: `Trial Floor 2,400 (Cur ${curFloor.toLocaleString()} • Best ${hiFloor.toLocaleString()}) ${trialsTargeting ? '★' : ''}`,
+      title: `${trialsCardTitle} ${trialsTargeting ? '★' : ''}`,
       status: trialsCardStatus,
       ok: trialsCardOk,
       detail: trialsCardDetail

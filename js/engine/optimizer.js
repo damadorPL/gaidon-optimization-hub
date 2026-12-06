@@ -563,14 +563,42 @@ function buildRelicStep(conds, keyTag, tracker) {
   return { row, upgradePriorities, upgradePriorityStrings, perRelicRolls, perRelicRollsHtml, totalRollFrags, ownedFrags, possibleTier, possibleFloor, hiCleared };
 }
 
+const _OPT_BOON_EFFECTS = {
+  '01': { desc: '+10% Divinity Attack / lvl (max 20)', per: 10, unit: '% Div Attack' },
+  '02': { desc: '+10% Divinity HP / lvl (max 20)', per: 10, unit: '% Div HP' },
+  '03': { desc: '+2% Divinity Crit Rate / lvl (max 15)', per: 2, unit: '% Div Crit Rate' },
+  '04': { desc: '+10% Divinity Crit Damage / lvl (max 20)', per: 10, unit: '% Div Crit Dmg' },
+  '05': { desc: '+3% Divinity Dmg Reduction / lvl (max 15; >60% overcaps to HP Mult)', per: 3, unit: '% Div DR' },
+  '06': { desc: '+15% Favour XP / lvl (max 15)', per: 15, unit: '% Favour XP' },
+  '07': { desc: '+3% Favour XP / lvl • Curse: +10% Enemy HP / lvl (max 15)', per: 3, unit: '% Favour XP', cursePer: 10, curseUnit: '% Enemy HP' },
+  '08': { desc: '+3% Favour XP / lvl • Curse: +10% Enemy Shield / lvl (max 15)', per: 3, unit: '% Favour XP', cursePer: 10, curseUnit: '% Enemy Shield' },
+  '09': { desc: '+3% Favour XP / lvl • Curse: +5% Enemy Attack / lvl (max 15)', per: 3, unit: '% Favour XP', cursePer: 5, curseUnit: '% Enemy Atk' },
+  '10': { desc: '+3% Favour XP / lvl • Curse: +1.5% Enemy Atk Spd / lvl (max 15)', per: 3, unit: '% Favour XP', cursePer: 1.5, curseUnit: '% Enemy Atk Spd' },
+  '11': { desc: '+1 Relic Dropped Floor / lvl (max 15; >=1 wipes lower curses under Live Bug)', per: 1, unit: ' Relic Dropped Floor' }
+};
+
 function buildBoonStep(conds, keyTag) {
   const tb = S.trials_boons || {};
   const totalPts = tb.total || 0;
   const spentPts = tb.spent || 0;
   const bLvl = id => tb.boons?.[id]?.level || 0;
+  const empMult = getEmpoweredBoonStrength().total;
   const empSlotEntries = Object.entries(tb.empowered_slots || {}).sort((a, b) => a[0].localeCompare(b[0]));
   const unlockedEmpSlots = empSlotEntries.filter(([, v]) => v && v.unlocked);
   const unlockedEmpCount = unlockedEmpSlots.length;
+  const curEmpRawSet = new Set(tb.empowered || []);
+
+  const boonTip = (id, lvl, isEmp) => {
+    const meta = _OPT_BOON_EFFECTS[id];
+    if (!meta) return _OPT_BOON_NAMES[id] || id;
+    const mult = isEmp ? empMult : 1;
+    const totalVal = Math.round(lvl * meta.per * mult * 10) / 10;
+    const curseStr = meta.cursePer ? ` | Curse: +${Math.round(lvl * meta.cursePer * mult * 10) / 10}${meta.curseUnit}` : '';
+    const empStr = isEmp ? ` (${empMult.toFixed(1)}× Empowered)` : '';
+    return lvl > 0
+      ? `Lv.${lvl}${empStr}: +${totalVal}${meta.unit}${curseStr} — ${meta.desc}`
+      : meta.desc;
+  };
 
   const curBoonsArr = Object.entries(_OPT_BOON_NAMES)
     .filter(([id]) => bLvl(id) > 0)
@@ -578,6 +606,17 @@ function buildBoonStep(conds, keyTag) {
   unlockedEmpSlots.forEach(([slotId, info]) => {
     curBoonsArr.push(`Emp Slot ${slotId}: ${_OPT_BOON_NAMES[info.boon] || info.boon || 'Empty'}`);
   });
+  const curBoonsChips = [
+    ...Object.entries(_OPT_BOON_NAMES)
+      .filter(([id]) => bLvl(id) > 0)
+      .map(([id, name]) => `<span class="chip chip-muted" title="${escapeHtml(boonTip(id, bLvl(id), curEmpRawSet.has(id)))}">${escapeHtml(`${name}: ${bLvl(id)}`)}</span>`),
+    ...unlockedEmpSlots.map(([slotId, info]) => {
+      const bId = info.boon;
+      const tip = bId ? boonTip(bId, bLvl(bId), true) : 'Empty Empowered Boon slot';
+      return `<span class="chip chip-muted" title="${escapeHtml(tip)}">${escapeHtml(`Emp Slot ${slotId}: ${_OPT_BOON_NAMES[bId] || bId || 'Empty'}`)}</span>`;
+    })
+  ];
+  const curBoonsHtml = curBoonsChips.length ? `<div class="chip-list">${curBoonsChips.join('')}</div>` : '<span class="meta">None</span>';
 
   let { tgtMap, empPriority, boonImpact } = getTargetBoonsConfig(conds, buildStance, totalPts || 90, liveCurseBugMode);
   const boonRemoveArr = [];
@@ -702,18 +741,25 @@ function buildBoonStep(conds, keyTag) {
 
     const bisBoonsHtml = `<div class="chip-list">${Object.entries(tgtMap).map(([id, tgt]) => {
       const txt = `${_OPT_BOON_NAMES[id]} (${tgt})${bLvl(id) === tgt ? ' ✓' : ''}`;
+      const effTip = boonTip(id, tgt, targetEmp.includes(id));
       const isBugAffected = liveCurseBugMode && (
         (id === '11' && tgt >= 1) ||
         (['07', '08', '09', '10'].includes(id) && tgt > 0 && isCurseWiped(id, k => tgtMap[k] || 0))
       );
       if (isBugAffected) {
-        const tip = id === '11'
+        const bugTip = id === '11'
           ? 'Live Curse Bug: Divine Discovery ≥ 1 wipes all enemy curses (07–10)'
           : 'Live Curse Bug: Enemy curse wiped by a higher-numbered leveled boon';
-        return `<span class="chip chip-bug" title="${tip}">* ${escapeHtml(txt)}</span>`;
+        return `<span class="chip chip-bug" title="${escapeHtml(`${bugTip} | ${effTip}`)}">* ${escapeHtml(txt)}</span>`;
       }
-      return `<span class="chip chip-add">${escapeHtml(txt)}</span>`;
+      return `<span class="chip chip-add" title="${escapeHtml(effTip)}">${escapeHtml(txt)}</span>`;
     }).join('')}</div>`;
+    const bisEmpHtml = targetEmp.length
+      ? `<div class="chip-list">${targetEmp.map(id => {
+          const txt = `${_OPT_BOON_NAMES[id]}${curEmpSet.has(id) ? ' ✓' : ''}`;
+          return `<span class="chip chip-add" title="${escapeHtml(boonTip(id, tgtMap[id] || 0, true))}">${escapeHtml(txt)}</span>`;
+        }).join('')}</div>`
+      : '<span class="meta">None</span>';
     const bugBannerHtml = liveCurseBugMode
       ? `<div style="margin-bottom:8px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;"><span class="badge bug">* LIVE v0.9.8950 CURSE BUG ON</span><span class="meta" style="color:#fde68a;">* = affected by curse-clear bug</span></div>`
       : '';
@@ -724,14 +770,14 @@ function buildBoonStep(conds, keyTag) {
       : bugBannerHtml +
         (needsRespec ? `<div style="margin-bottom:8px;"><span class="badge drop">RESPEC NEEDED</span></div>` : '') +
         `<div class="sub-section"><div class="sub-header"><span class="badge equip">BiS Boons (${totalPts} pts)</span></div>${bisBoonsHtml}</div>` +
-        `<div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Empowered (${unlockedEmpCount})</span></div>${renderChips(bisEmpList, 'chip-add')}</div>` +
+        `<div class="sub-section"><div class="sub-header"><span class="badge bucket">BiS Empowered (${unlockedEmpCount})</span></div>${bisEmpHtml}</div>` +
         boonDeltaHtml;
   }
 
   return {
     step: 'Step 6', id: `boon-${keyTag}`,
     system: `Trials Boons (${spentPts}/${totalPts} pts • ${unlockedEmpCount} Emp)`,
-    current: curBoonsArr.join(', '), currentArr: curBoonsArr,
+    current: curBoonsArr.join(', '), currentArr: curBoonsArr, currentHtml: curBoonsHtml,
     remove: _fmtStepList(boonRemoveArr), removeArr: boonRemoveArr,
     equip: tgtMap ? _fmtStepList(boonBisArr) : 'N/A (no Celestium condition checked)',
     equipArr: tgtMap ? boonBisArr : ['N/A (no Celestium condition checked)'],
