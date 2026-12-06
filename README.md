@@ -18,7 +18,7 @@ All-in-one companion and optimization dashboard for **Gaiadon: Eternal Quest** (
 - **Upgrade Progress (2nd Tab)**: Full Top-12 Relic upgrade roadmap (Rarity, Tier, Floor, fragment costs), Pets Leveling & Corruption (`T5 / Lvl 200 / Corr 650`), Heroes Rarity & Corruption (capped to each hero's actual in-game max obtainable rarity), Proposed Relic Affix/Suffix Rolls, and Gems Leveling & Crafting (`R6 / Lvl 350`).
 - **Character Stats (3rd Tab)**:
   - Tracks **91** in-game stats across **5 collapsible panels** (**Offense**, **Defense**, **Celestium**, **Utility & Progression**, and **Pets**) with editable in-game baselines, **8-Bucket Sources (Active → Next)**, live preset projections, and **Overflow / Multi-Tier** indicators.
-- **Optimal Farm Floor (4th Tab)**: Dedicated Celestium Trials floor optimizer (verified against `Celestium.gd` / `Divinities.gd` / `divinity.gd`) across **`-3..+3`** 50-floor breakpoints with Pure vs Hybrid and All-Modes comparison.
+- **Optimal Floor Farm (4th Tab)**: Dedicated Celestium Trials floor optimizer (verified against `Celestium.gd` / `Divinities.gd` / `divinity.gd`) across **`-3..+3`** 50-floor breakpoints with Pure vs Hybrid and All-Modes comparison, plus Doomed Spire (Map 58) World Tier &amp; map level calculator.
 - **Setup Guides**: Live-save-driven sub-views for Doomed Spire & Bosses, Celestium Trials Floor 2,400 Push, and Campaign / Wave Farming (remembers active tab, preset conditions, mode, and collapsed panels across reloads).
 - **Craftable Gems Tracker**: Owned status, current level/rarity vs Gemcutter level requirements, recipe lock status, and missing materials.
 - **Bucket Lab & Owned Relics Audit**: Interactive 8-bucket formula calculator (`Attribute.gd`, supporting shorthand/scientific notation) and full owned relic breakdown.
@@ -38,7 +38,7 @@ Every stat in **Gaiadon** is computed across 8 multiplicative buckets:
 - **Transcendence**: `50 + 6 × Apotheosis` (max `2,030` at Apo 330; older saves may sit higher from prior patches).
 - **Ascension**: `30 × (Transcendence + 1)`.
 
-### 3. Celestium Trials, Boons & Optimal Farm Floor
+### 3. Celestium Trials, Boons & Optimal Floor Farm
 - **Zarethion (Divinity `01`)**: Rank `4` Virtue caps at Lv. `500`, Rank `5` Dominion caps at Lv. `600`; Divinity Attack Speed is capped at **`8.0/s`** and Divinity DR at **`60%`** (`2%` base + `6%` frozen per DR relic × corruption bonus, scaled by Boon `05` Celestial Armor).
 - **Favour & Boons**: Favour grants **`3` Boon points/level** (max Lv. `40` = `120` pts). Empowered Boons multiply both stat gains and curse penalties by **`1.5 + 0.5 × Empower Level`**.
 - **Floor Scaling**: Enemy HP scales by `1.018^1.2`/floor (`+2.16%/floor`), Enemy Attack by `1.01^1.2`/floor (`+1.20%/floor`), and Base Favour XP is `1 + floor(floor / 50)`. Wave spawn delay is `0.8s / min(7, 2 + floor((floor - 1) / 100))` (~`161 KPM` 1-shot cap at F501+).

@@ -452,3 +452,142 @@ function computeOptimalFarmFloor(conds, stance = buildStance, useLiveCurseBug = 
   };
 }
 
+/**
+ * Calculates optimal Doomed Spire (Map 58) World Tier & Enemy Level from current Hero stats
+ * using exact .gd formulas (location_data.gd, utils.gd, ammo_base.gd, incursion.gd, constants.gd).
+ */
+function computeDoomedSpireOptimalLevel() {
+  let savedRaw = {};
+  try { savedRaw = JSON.parse(localStorage.getItem('gaiadon_char_stats') || '{}'); } catch {}
+
+  const allSchemas = [
+    ...(CHARACTER_BASELINE_DEFAULT.offense || []),
+    ...(CHARACTER_BASELINE_DEFAULT.defense || [])
+  ];
+  const defMap = Object.fromEntries(allSchemas.map(s => [s.key, s.def]));
+  const getStat = key => {
+    const raw = savedRaw[key] ?? defMap[key];
+    const v = parseInGameVal(raw);
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  };
+
+  const attack = Math.max(1, getStat('attack'));
+  const atkSpd = Math.min(11, Math.max(1, getStat('atk_spd') || 1));
+  const critRate = getStat('crit_rate');
+  const critDmg = getStat('crit_dmg');
+  const enemyHpRed = Math.min(50, getStat('enemy_hp_red'));
+  const hp = Math.max(1, getStat('hp'));
+  const dr = Math.min(50, getStat('dr'));
+  const allEleDmg = getStat('all_ele_dmg');
+  const allElePen = getStat('all_ele_pen');
+
+  const elemPairs = [
+    ['fire_dmg', 'fire_pen'],
+    ['water_dmg', 'water_pen'],
+    ['nature_dmg', 'nature_pen'],
+    ['shadow_dmg', 'shadow_pen']
+  ].map(([dk, pk]) => ({ dmg: getStat(dk), pen: getStat(pk) }));
+
+  const critMult = critDmg / 100 + 1;
+  const critFactor = critRate > 100
+    ? critMult * (critRate / 100)
+    : (1 + (critRate / 100) * (critMult - 1));
+
+  const dsInfo = S.doomed_spire_info || {};
+  const baseLvl = Array.isArray(dsInfo.min_lvl)
+    ? dsInfo.min_lvl[0] * Math.pow(10, dsInfo.min_lvl[1])
+    : 535000;
+  const maxWt = dsInfo.max_wt ?? 69;
+  const spawnCount = dsInfo.enemy_spawn_count ?? 3;
+  const spawnDelay = 0.8 / spawnCount + 0.1334;
+
+  const fmtLog10 = logVal => {
+    if (!Number.isFinite(logVal)) return '—';
+    if (logVal < 305) return fmtInGameVal(Math.pow(10, logVal), false);
+    const exp = Math.floor(logVal);
+    const mant = Math.pow(10, logVal - exp);
+    return `${mant.toFixed(2)}e${exp}`;
+  };
+
+  const candidates = [];
+  let best = null;
+  let bestOneShot = null;
+
+  for (let wt = 0; wt <= maxWt; wt++) {
+    const lvl = baseLvl * (1 + wt * 2); // location_data.gd:14 (world_tier_mod_per_level = 200%)
+    const enemyRes = wt * 20; // incursion.gd:262,1020
+    let totalElePct = 0;
+    for (const el of elemPairs) {
+      const totEl = el.dmg + allEleDmg;
+      if (totEl > 0) {
+        const finalRes = enemyRes - (el.pen + allElePen);
+        totalElePct += Math.max(0, totEl - finalRes);
+      }
+    }
+    const effEleMult = totalElePct > 0 ? (totalElePct / 100) : 1;
+    const log10HitDmg = Math.log10(attack) + Math.log10(effEleMult) + Math.log10(critFactor);
+
+    // utils.gd:450-464 (ENEMY_HP in INCURSION mode)
+    const hpModX = lvl < 3.0300001e7 ? 0.07 : 0.02;
+    const hpModY = lvl < 3.0300001e7 ? 2.27 : 2.34;
+    const hpExp = hpModY + Math.max(0.01, lvl / 5e6);
+    const log10RawHp = hpExp * Math.log10(lvl / hpModX);
+    const log10EffHp = log10RawHp + Math.log10(1 - enemyHpRed / 100);
+
+    // utils.gd:466-480 + constants.gd:1186 (ENEMY_ATTACK in INCURSION mode: 2x mod)
+    const atkBonus = (wt >= 10 || lvl > 1e6) ? Math.min(1e11, lvl * 9e-8) : 0;
+    const atkExp = 1.67 + atkBonus;
+    const log10EnemyAtk = atkExp * Math.log10(lvl / 0.33) + Math.log10(2);
+    const log10DmgTaken = log10EnemyAtk + Math.log10(1 - dr / 100);
+
+    const hitsDiff = log10EffHp - log10HitDmg;
+    const hitsToKill = hitsDiff > 300 ? Infinity : Math.pow(10, hitsDiff);
+    const effHits = Math.max(1.0, hitsToKill);
+    const ttk = effHits / atkSpd;
+
+    const survDiff = Math.log10(hp) - log10DmgTaken - Math.log10(spawnCount);
+    const survRatio = survDiff > 300 ? 1e300 : (survDiff < -300 ? 0 : Math.pow(10, survDiff));
+    const survives = survRatio >= 1.0;
+    const oneShot = survives && hitsToKill <= 1.0;
+    const kps = (survives && Number.isFinite(effHits) && ttk <= 60) ? (1 / (spawnDelay + ttk)) : 0;
+    const score = survives ? (1 + wt) * kps : 0;
+
+    const survLabel = !survives
+      ? `Dies ${survRatio.toFixed(2)}×`
+      : (survRatio >= 1.25 ? `Safe ${survRatio >= 100 ? Math.round(survRatio).toLocaleString() : survRatio.toFixed(1)}×` : `Tight ${survRatio.toFixed(2)}×`);
+
+    const row = {
+      wt, lvl, log10EffHp, effHpStr: fmtLog10(log10EffHp),
+      log10HitDmg, hitDmgStr: fmtLog10(log10HitDmg),
+      hitsToKill, effHits, ttk, kps, score, survRatio, survives, oneShot, survLabel
+    };
+    candidates.push(row);
+    if (oneShot) bestOneShot = row;
+    if (survives && (!best || row.score > best.score)) best = row;
+  }
+
+  if (!best) best = candidates[0];
+  const bestIdx = candidates.findIndex(r => r.wt === best.wt);
+  const breakpoints = [];
+  for (let step = -3; step <= 3; step++) {
+    const idx = bestIdx + step;
+    if (idx < 0 || idx >= candidates.length) continue;
+    const r = candidates[idx];
+    const pctVsBest = best.score > 0 ? (((r.score - best.score) / best.score) * 100) : 0;
+    breakpoints.push({ ...r, step, pctVsBest });
+  }
+
+  return {
+    best,
+    bestOneShot,
+    maxWt,
+    breakpoints,
+    heroStats: {
+      attack, atkSpd, critRate, critDmg, enemyHpRed, hp, dr,
+      hitDmgStr: fmtLog10(best.log10HitDmg),
+      dpsStr: fmtLog10(best.log10HitDmg + Math.log10(atkSpd))
+    }
+  };
+}
+
+

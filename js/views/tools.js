@@ -156,7 +156,7 @@ function renderGuide() {
       <strong>How to Use This Hub:</strong>
       1) Pick your goal &amp; stance (<strong>Survivability / Balanced / Glass Cannon</strong>) in <strong>Optimization Sheet</strong> →
       2) Check fragment costs &amp; relic rolls in <strong>Upgrade Progress</strong> →
-      3) Pick your Celestium floor in <strong>Optimal Farm Floor</strong> →
+      3) Pick your Celestium floor in <strong>Optimal Floor Farm</strong> →
       4) Inspect exact 8-bucket math &amp; overcaps in <strong>Character Stats</strong>.
     </div>
 
@@ -249,7 +249,7 @@ function renderGuide() {
         <h2>6. Farming Quick Reference <span class="count">enemy_data.gd</span></h2>
         <ul class="slot-list">
           <li class="slot-item"><div><strong>Festival Tokens</strong><div class="meta">Farm Normal Maps 54–57 (14 enemies/spawn) at WT 69 for +14 WT bonus/drop (Celestium gives 0 WT bonus). Stacks with Merlin/Venus/Fallen Reclaimed (500% cap), Druid Skill 6 (50% 2× cap), and Mothership Buff 02 (2×).</div></div><span class="badge keep">WT 69 (+14)</span></li>
-          <li class="slot-item"><div><strong>Favour XP</strong><div class="meta">Run the highest floor where you 1-shot (~161 KPM) with Sacred Devotion (06) + Curses (07–10) that you safely survive. Use Optimal Farm Floor tab to compare exact XP/sec.</div></div><span class="badge bucket">Celestium</span></li>
+          <li class="slot-item"><div><strong>Favour XP</strong><div class="meta">Run the highest floor where you 1-shot (~161 KPM) with Sacred Devotion (06) + Curses (07–10) that you safely survive. Use Optimal Floor Farm tab to compare exact XP/sec.</div></div><span class="badge bucket">Celestium</span></li>
           <li class="slot-item"><div><strong>Live Save Sync</strong><div class="meta">Start via <code>start_hub.bat</code> to auto-watch <code>savedata.bin</code> (GDEC AES-256-CFB) and push live updates without refreshing.</div></div><span class="badge equip">SSE Live</span></li>
         </ul>
       </div>

@@ -1,4 +1,4 @@
-// Optimal Celestium Farm Floor tab view
+// Optimal Floor Farm tab view (Celestium Trials + Doomed Spire)
 
 function renderFarmFloor() {
   const ct = S.progression.celestium_tower || {};
@@ -15,6 +15,7 @@ function renderFarmFloor() {
 
   const pureOpt = computeOptimalFarmFloor(new Set(['favour_xp']), buildStance, liveCurseBugMode);
   const hybridOpt = computeOptimalFarmFloor(new Set(['favour_xp', 'divinity_dps']), buildStance, liveCurseBugMode);
+  const doomedOpt = computeDoomedSpireOptimalLevel();
 
   const renderBpCard = (title, opt, desc) => {
     const cs = opt.combatStats;
@@ -62,6 +63,64 @@ function renderFarmFloor() {
                 <td>+${fmtInGameVal(opt.favourBonusPct, true)}${weeklyEventActive ? ' ×2' : ''}</td>
                 <td>${bp.kps.toFixed(2)} (${Math.round(bp.kps * 60)} KPM)</td>
                 <td><strong style="color:${bp.step === 0 ? 'var(--green)' : (!bp.survives || !bp.unlocked ? 'var(--red)' : 'var(--text)')};">${fmtInGameVal(bp.xpPerSec, false)}</strong></td>
+                <td><span class="chip ${bp.survives ? (bp.survRatio >= 1.25 ? 'chip-add' : 'chip-muted') : 'chip-drop'}">${bp.survLabel}</span></td>
+                <td class="meta">${pctStr}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  };
+
+  const renderDoomedSpireCard = () => {
+    const hs = doomedOpt.heroStats;
+    const b = doomedOpt.best;
+    const oneShotNote = doomedOpt.bestOneShot && doomedOpt.bestOneShot.wt !== b.wt
+      ? `<div class="meta" style="margin-top:4px;color:var(--accent);">Highest 1-Shot WT: <strong>WT ${doomedOpt.bestOneShot.wt}</strong> (Lvl ${fmtInGameVal(doomedOpt.bestOneShot.lvl, false)})</div>`
+      : '';
+    return `
+    <div class="card" style="margin-top:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0;">Doomed Spire (Map 58 • Water)</h2>
+          <div class="meta">Current Hero Stats (Character Stats baselines) • Base Lvl 535k × (1 + 2×WT)</div>
+          <div class="meta">Hero: HP <strong>${fmtInGameVal(hs.hp, false)}</strong> (DR ${hs.dr}%) • Hit Dmg <strong>${hs.hitDmgStr}</strong> • DPS <strong>${hs.dpsStr}</strong> (${hs.atkSpd}/s) • Enemy HP Red ${hs.enemyHpRed}%</div>
+          ${oneShotNote}
+        </div>
+        <span class="badge keep" title="Highest survivable World Tier maximizing (1 + WT) × KPS across WT 0..${doomedOpt.maxWt}">Best: WT ${b.wt} (Lvl ${fmtInGameVal(b.lvl, false)})</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>WT</th>
+              <th title="535,000 × (1 + 2 × WT) per location_data.gd">Map Level</th>
+              <th title="Effective Normal Enemy HP after Enemy HP Reduction (utils.gd:450)">Enemy HP</th>
+              <th>Hits / TTK</th>
+              <th>KPS (KPM)</th>
+              <th>Survivability</th>
+              <th>vs Best</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${doomedOpt.breakpoints.map(bp => {
+              const lbl = bp.step === 0 ? 'BEST' : (bp.step > 0 ? `+${bp.step}` : `${bp.step}`);
+              const pctStr = bp.step === 0 ? '0%' : `${bp.pctVsBest >= 0 ? '+' : ''}${bp.pctVsBest.toFixed(1)}%`;
+              const badgeCls = bp.step === 0 ? 'keep' : (!bp.survives ? 'drop' : 'bucket');
+              const ttkStr = bp.hitsToKill <= 1.0
+                ? '<span class="chip chip-add">1-shot</span>'
+                : (Number.isFinite(bp.hitsToKill) && bp.hitsToKill < 1e6
+                    ? `${bp.hitsToKill >= 100 ? Math.round(bp.hitsToKill).toLocaleString() : bp.hitsToKill.toFixed(1)} (${bp.ttk.toFixed(2)}s)`
+                    : '<span class="meta">Too tanky</span>');
+              return `<tr>
+                <td><span class="badge ${badgeCls}">${lbl}</span></td>
+                <td><strong>WT ${bp.wt}</strong></td>
+                <td><strong>${fmtInGameVal(bp.lvl, false)}</strong></td>
+                <td>${bp.effHpStr}</td>
+                <td>${ttkStr}</td>
+                <td>${bp.kps.toFixed(2)} (${Math.round(bp.kps * 60)} KPM)</td>
                 <td><span class="chip ${bp.survives ? (bp.survRatio >= 1.25 ? 'chip-add' : 'chip-muted') : 'chip-drop'}">${bp.survLabel}</span></td>
                 <td class="meta">${pctStr}</td>
               </tr>`;
@@ -123,6 +182,7 @@ function renderFarmFloor() {
       ${renderBpCard('Max Favour XP (Pure)', pureOpt, 'Sacred Devotion + 4 Curses • Maximum Favour XP/sec')}
       ${renderBpCard('Max Favour XP + Divinity DPS', hybridOpt, 'Sacred Devotion + DR Overcap / Divinity DPS • Higher floor push')}
     </div>
+    ${renderDoomedSpireCard()}
     <div class="card" style="margin-top:16px;">
       <h2 style="margin-top:0;">All Modes Comparison</h2>
       <div class="table-wrap">
