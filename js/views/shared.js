@@ -21,11 +21,37 @@ function initHeader() {
   const maxDiscLvl = 50 + 15 * paragonLvl;
   const discs = S.apotheosis?.disciplines || {};
   const discLvl = id => discs[id]?.level?.level ?? 0;
+  const canTranscend = p.ascension_lvl >= curMaxAsc && p.transcendence_lvl < curMaxTrans;
+  const canApotheosize = p.transcendence_lvl >= curMaxTrans && p.apotheosis_lvl < curMaxApo;
+  const canParagon = paragonLvl < curMaxParagon && p.apotheosis_lvl >= curMaxApo;
+  const unspentAp = S.apotheosis?.unspent_points || 0;
   const pillsRow1 = [
-    { label: 'Ascension', val: `${p.ascension_lvl.toLocaleString()}/${curMaxAsc.toLocaleString()}` },
-    { label: 'Transcendence', val: `${p.transcendence_lvl.toLocaleString()}/${curMaxTrans.toLocaleString()}` },
-    { label: 'Apotheosis', val: `${p.apotheosis_lvl}/${curMaxApo}${p.apotheosis_lvl >= curMaxApo ? ' (Max)' : ''}` },
-    { label: 'Paragon', val: `${paragonLvl}/${curMaxParagon}` },
+    {
+      label: 'Ascension',
+      val: `${p.ascension_lvl.toLocaleString()}/${curMaxAsc.toLocaleString()}`,
+      warn: canTranscend,
+      tip: canTranscend ? 'Manual step ready: Ascension cap reached — ready to Transcend!' : `Next Transcendence at Ascension ${curMaxAsc.toLocaleString()}`
+    },
+    {
+      label: 'Transcendence',
+      val: `${p.transcendence_lvl.toLocaleString()}/${curMaxTrans.toLocaleString()}`,
+      warn: canApotheosize,
+      tip: canApotheosize ? 'Manual step ready: Max Transcendence reached — ready to Apotheosize!' : `Max Transcendence for current Apotheosis Lv.${p.apotheosis_lvl}`
+    },
+    {
+      label: 'Apotheosis',
+      val: `${p.apotheosis_lvl}/${curMaxApo}${p.apotheosis_lvl >= curMaxApo ? ' (Max)' : ''}${unspentAp > 0 ? ` • +${unspentAp} AP` : ''}`,
+      warn: canApotheosize || canParagon || unspentAp > 0,
+      tip: canApotheosize
+        ? 'Manual step ready: Ready to Apotheosize!'
+        : (canParagon ? 'Manual step ready: Max Apotheosis reached — ready to Awaken Paragon!' : (unspentAp > 0 ? `${unspentAp} unspent Apotheosis points` : `Max Apotheosis for Paragon Lv.${paragonLvl}`))
+    },
+    {
+      label: 'Paragon',
+      val: `${paragonLvl}/${curMaxParagon}`,
+      warn: canParagon,
+      tip: canParagon ? 'Manual step ready: Ready to Awaken next Paragon level!' : `Max Paragon from Celestium floor (${curMaxParagon})`
+    },
     { label: 'Relic Frags', val: (p.relic_fragments || 0).toLocaleString() }
   ];
   const pillsRow2 = [
@@ -34,7 +60,7 @@ function initHeader() {
     { label: 'Pioneer', val: `${discLvl('2')}/${maxDiscLvl}` },
     { label: 'Druid', val: `${discLvl('3')}/${maxDiscLvl}` }
   ];
-  const renderPill = x => `<div class="pill ${x.warn ? 'warn' : ''}">${x.label}: <strong>${x.val}</strong></div>`;
+  const renderPill = x => `<div class="pill ${x.warn ? 'warn' : ''}"${x.tip ? ` title="${escapeHtml(x.tip)}"` : ''}>${x.label}: <strong>${x.val}</strong></div>`;
   document.getElementById('header-pills').innerHTML =
     `<div class="pill-subrow">${pillsRow1.map(renderPill).join('')}</div>` +
     `<div class="pill-subrow">${pillsRow2.map(renderPill).join('')}</div>`;
