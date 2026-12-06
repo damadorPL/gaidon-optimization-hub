@@ -69,8 +69,8 @@ function renderFarmFloor() {
                 <td>+${fmtInGameVal(opt.favourBonusPct, true)}${weeklyEventActive ? ' ×2' : ''}</td>
                 <td>${bp.kps.toFixed(2)} (${Math.round(bp.kps * 60)} KPM)</td>
                 <td><strong style="color:${bp.step === 0 ? 'var(--green)' : (isWorthPush ? 'var(--accent)' : (!bp.survives || !bp.unlocked ? 'var(--red)' : 'var(--text)'))};">${fmtInGameVal(bp.xpPerSec, false)}</strong></td>
-                <td><span class="chip ${bp.survives ? (bp.survRatio >= 1.25 ? 'chip-add' : 'chip-muted') : 'chip-drop'}">${bp.survLabel}</span></td>
-                <td class="meta">${pctStr}</td>
+                <td><span class="chip ${bp.survives ? (bp.survRatio >= 1.25 ? 'chip-add' : 'chip-muted') : 'chip-drop'}" style="white-space:nowrap;">${bp.survLabel}</span></td>
+                <td class="meta" style="white-space:nowrap;">${pctStr}</td>
               </tr>`;
             }).join('')}
           </tbody>
@@ -127,8 +127,8 @@ function renderFarmFloor() {
                 <td>${bp.effHpStr}</td>
                 <td>${ttkStr}</td>
                 <td>${bp.kps.toFixed(2)} (${Math.round(bp.kps * 60)} KPM)</td>
-                <td><span class="chip ${bp.survives ? (bp.survRatio >= 1.25 ? 'chip-add' : 'chip-muted') : 'chip-drop'}">${bp.survLabel}</span></td>
-                <td class="meta">${pctStr}</td>
+                <td><span class="chip ${bp.survives ? (bp.survRatio >= 1.25 ? 'chip-add' : 'chip-muted') : 'chip-drop'}" style="white-space:nowrap;">${bp.survLabel}</span></td>
+                <td class="meta" style="white-space:nowrap;">${pctStr}</td>
               </tr>`;
             }).join('')}
           </tbody>
