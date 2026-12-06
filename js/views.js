@@ -175,7 +175,9 @@ function renderReadinessPanel(conds) {
   const bLvl = id => tb.boons?.[id]?.level || 0;
   const curse07 = bLvl('07');
   const empSet = new Set(tb.empowered || []);
-  const curFavPct = 15 * bLvl('06') + 3 * (bLvl('07') + bLvl('08') + bLvl('09') + bLvl('10'));
+  const empMultFav = 1.5 + 0.5 * (tb.empower?.level || 0);
+  const fEmp = id => empSet.has(id) ? empMultFav : 1;
+  const curFavPct = Math.round(15 * bLvl('06') * fEmp('06') + 3 * (bLvl('07') * fEmp('07') + bLvl('08') * fEmp('08') + bLvl('09') * fEmp('09') + bLvl('10') * fEmp('10')));
   const curCurses = ['07', '08', '09', '10'].filter(id => bLvl(id) > 0).length;
   const divBoonsReady = bLvl('01') >= 20 && bLvl('03') >= 15 && bLvl('04') >= 20 && curse07 === 0 && ['01','03','04'].every(id => empSet.has(id));
 
@@ -852,6 +854,8 @@ function renderCharacter() {
       const capped = r.cap !== undefined ? Math.min(r.cap, s7) : s7;
       const overflow = (r.cap !== undefined && s7 > r.cap) ? (s7 - r.cap) : 0;
       const overcapGain = (overflow > 0 && r.overcap) ? overflow * r.overcap.ratio : 0;
+      const ocIsPct = r.overcap ? (r.overcap.bucket !== 'Multiplier' && !r.overcap.target.includes('Streak')) : true;
+      const ocStr = r.overcap?.bucket === 'Multiplier' ? `${fmtInGameVal(overcapGain, false)}×` : `+${fmtInGameVal(overcapGain, ocIsPct)}`;
       calcHtml = `
         <div class="char-calc-steps">
           <span><strong>8-Bucket Calculation:</strong></span>
@@ -864,11 +868,13 @@ function renderCharacter() {
           <span>× (1 + ${fmtInGameVal(bTav, true)}) = <code>${fmtInGameVal(s6, r.isPct)}</code></span>
           <span>× (1 + ${fmtInGameVal(bSoul, true)}) = <strong style="color:var(--accent-2);">${fmtInGameVal(s7, r.isPct)}</strong></span>
           ${r.cap !== undefined ? `<span>→ Capped: <strong style="color:var(--green);">${fmtInGameVal(capped, r.isPct)}</strong>${overflow > 0 ? ` <span class="chip chip-add">Overflow: +${fmtInGameVal(overflow, r.isPct)}</span>` : ''}</span>` : ''}
-          ${overcapGain > 0 ? `<span class="chip chip-add">Overcap → +${fmtInGameVal(overcapGain, true)} ${r.overcap.target} (${r.overcap.bucket})</span>` : ''}
+          ${overcapGain > 0 ? `<span class="chip chip-add">Overcap → ${ocStr} ${r.overcap.target} (${r.overcap.bucket})</span>` : ''}
         </div>`;
     } else {
       const overflow = (r.cap !== undefined && Number.isFinite(r.rawProjVal) && r.rawProjVal > r.cap) ? (r.rawProjVal - r.cap) : 0;
       const overcapGain = (overflow > 0 && r.overcap) ? overflow * r.overcap.ratio : 0;
+      const ocIsPct = r.overcap ? (r.overcap.bucket !== 'Multiplier' && !r.overcap.target.includes('Streak')) : true;
+      const ocStr = r.overcap?.bucket === 'Multiplier' ? `${fmtInGameVal(overcapGain, false)}×` : `+${fmtInGameVal(overcapGain, ocIsPct)}`;
       calcHtml = `
         <div class="char-calc-steps">
           <span><strong>Preset Projection:</strong></span>
@@ -876,7 +882,7 @@ function renderCharacter() {
           <span>× Preset Factor <code>${r.effMult.toFixed(2)}×</code></span>
           <span>= <strong style="color:var(--accent-2);">${fmtInGameVal(r.rawProjVal, r.isPct)}</strong></span>
           ${r.cap !== undefined ? `<span>→ Capped: <strong style="color:var(--green);">${fmtInGameVal(r.projVal, r.isPct)}</strong></span>` : ''}
-          ${overcapGain > 0 ? `<span class="chip chip-add">Overcap → +${fmtInGameVal(overcapGain, true)} ${r.overcap.target} (${r.overcap.bucket})</span>` : ''}
+          ${overcapGain > 0 ? `<span class="chip chip-add">Overcap → ${ocStr} ${r.overcap.target} (${r.overcap.bucket})</span>` : ''}
           <span class="meta">(Enter in-game hover bucket values above for exact 8-bucket math)</span>
         </div>`;
     }
@@ -1036,7 +1042,7 @@ function renderCharacter() {
           <div class="meta">${discSummary}</div>
         </div>
         <div class="char-info-box">
-          <div class="char-info-label">Active Heroes (${activeHeroes.length}/4)</div>
+          <div class="char-info-label">Active Heroes (${activeHeroes.length}/8)</div>
           <div class="chip-list" style="gap:4px;margin-top:4px;">
             ${activeHeroes.map(h => {
               const info = S.owned_inventory?.heroes_collected?.[h.id];
@@ -1048,7 +1054,7 @@ function renderCharacter() {
         <div class="char-info-box">
           <div class="char-info-label">World &amp; Celestium</div>
           <div class="char-info-val">WT ${prog.world_tier || 0} • ${escapeHtml(MAP_NAMES[prog.map_id] || `Map ${prog.map_id || '?'}`)}</div>
-          <div class="meta">Divinity Lv.${prog.divinity_01?.level || 0}/1,200 (Rank ${prog.divinity_01?.rank || 0}/8) • Floor ${(prog.celestium_tower?.current_floor || 0).toLocaleString()}/2,400 (Best ${(prog.celestium_tower?.highest_cleared_floor || 0).toLocaleString()}, Favour ${prog.celestium_tower?.favour_level || 0}/40)</div>
+          <div class="meta">Divinity Lv.${prog.divinity_01?.level || 0}/600 (Rank ${prog.divinity_01?.rank || 0}/5) • Floor ${(prog.celestium_tower?.current_floor || 0).toLocaleString()}/2,400 (Best ${(prog.celestium_tower?.highest_cleared_floor || 0).toLocaleString()}, Favour ${prog.celestium_tower?.favour_level || 0}/40)</div>
         </div>
       </div>
       <div class="char-formula-bar">

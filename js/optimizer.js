@@ -262,7 +262,7 @@ function computeMultiConditionRows(conds) {
   const addGem = top12Gems.filter(g => !currentGemSet.has(g.gem_id)).map(g => {
     const tag = g._craftable
       ? (g.can_craft_now ? ' [CRAFT READY]' : ' [CRAFT LOCKED]')
-      : (upgradeMode !== 'current' && ((g.level || 0) < 100 || (g.rarity || 0) < 6) ? ` [Lvl ${g.level || 1} R${g.rarity || 0}→Max]` : '');
+      : (upgradeMode !== 'current' && ((g.level || 0) < 350 || (g.rarity || 0) < 6) ? ` [Lvl ${g.level || 1} R${g.rarity || 0}→Max]` : '');
     return `${g.name}${tag} (${g.stats.map(formatStat).join(', ')})`;
   });
 
@@ -363,7 +363,7 @@ function computeMultiConditionRows(conds) {
   const hiCleared = S.progression?.celestium_tower?.highest_cleared_floor || 0;
   const hiTier = getTierFromFloor(hiCleared);
   const possibleTier = Math.min(14, hiTier + 1);
-  const possibleFloor = possibleTier >= 14 ? 2400 : (RELIC_TIER_DROP_FLOOR[possibleTier + 1] || 2400);
+  const possibleFloor = hiTier >= 14 ? 2400 : (RELIC_TIER_DROP_FLOOR[hiTier + 1] || 2400);
 
   const bestInPool = (poolNames, statMap, tier = 14) => {
     let best = null;
@@ -633,12 +633,15 @@ function computeMultiConditionRows(conds) {
       '07': [['Favour XP', 3, true], ['Enemy HP Penalty', 10, false]],
       '08': [['Favour XP', 3, true], ['Enemy Shield Penalty', 10, false]],
       '09': [['Favour XP', 3, true], ['Enemy Attack Penalty', 5, false]],
-      '10': [['Favour XP', 3, true], ['Enemy Atk Spd Penalty', 5, false]],
+      '10': [['Favour XP', 3, true], ['Enemy Atk Spd Penalty', 1.5, false]],
       '11': [['Relic Dropped Floor', 1, true]]
     };
+    const empMult = 1.5 + 0.5 * (tb.empower?.level || 0);
+    const curEmpRaw = new Set(tb.empowered || []);
     const curBoonTotals = {}, tgtBoonTotals = {}, isGoodStat = {};
     for (const [id, effs] of Object.entries(boonStatEffects)) {
-      const c = bLvl(id), t = tgtMap[id] || 0;
+      const c = bLvl(id) * (curEmpRaw.has(id) ? empMult : 1);
+      const t = (tgtMap[id] || 0) * (targetEmp.includes(id) ? empMult : 1);
       for (const [st, perLvl, goodPos] of effs) {
         curBoonTotals[st] = (curBoonTotals[st] || 0) + c * perLvl;
         tgtBoonTotals[st] = (tgtBoonTotals[st] || 0) + t * perLvl;
@@ -832,7 +835,9 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
   const FLOOR_SCALE = Math.pow(1.01, 1.2);  // Celestium.gd:11,220 (ATTACK_LEVEL_GROWTH=1.01, enemy_level_scale=1.2 -> ~1.012012/floor)
   const HP_SCALE = Math.pow(1.018, 1.2);    // Celestium.gd:10,220 (HP_LEVEL_GROWTH=1.018, enemy_level_scale=1.2 -> ~1.021639/floor)
   const ATK_SPD_CAP = 8.0;                  // Divinities.gd:312 (atk_spd_cap = 8.0)
-  const SPAWN_DELAY = 0.2477;               // tower_wave_spawn_delay (0.8s / 7 enemies = 0.1143s) + projectile/frame overhead (~161 KPM max)
+  const OVERHEAD_DELAY = 0.1334;            // projectile/frame overhead (~161 KPM 1-shot cap at 7 enemies/wave)
+  const spawnDelayForFloor = fl => (0.8 / Math.min(7, 2 + Math.floor(Math.max(0, fl - 1) / 100))) + OVERHEAD_DELAY; // Celestium.gd:207-215, constants.gd:48
+  const SPAWN_DELAY = spawnDelayForFloor(anchorFloor);
   const ANCHOR_SURV_MARGIN = 1.05;
   const empMult = 1.5 + 0.5 * (tb.empower?.level || 0); // game_data.gd:554 (1.5 base) + Celestium.gd:26,84 (+0.5/empower_lvl)
 
@@ -843,17 +848,26 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
     ? new Set(empPriority.slice(0, unlockedEmpCount))
     : new Set(tb.empowered || []);
 
+  const CORR_BONUS = { 0: 1.0, 1: 1.5, 2: 2.0, 3: 2.5 }; // Mausoleum.gd:59-64 (corruption bonus on frozen stats)
+  const drRelicPct = (S.owned_inventory?.relics || []).reduce((sum, r) => {
+    if (!r.equipped) return sum;
+    const hasDr = [...(r.base_stats || []), ...(r.affix_stats || []), ...(r.suffix_stats || [])]
+      .some(st => String(st.stat || st).includes('DIVINITY_DMG_REDUCTION'));
+    return sum + (hasDr ? 6 * (CORR_BONUS[r.corruption ?? 0] || 1) : 0);
+  }, 0);
+  const baseDr = (2 + drRelicPct) / 100; // game_data.gd:551 (2% base) + relics_data.gd:808 (6% frozen per relic)
+
   const evalBuildStats = (bMap, eSet) => {
     const b = id => bMap[id] || 0;
     const isE = id => eSet.has(id);
     const divAtk = 1 + 0.10 * b('01') * (isE('01') ? empMult : 1);
     const divCrit = 0.50 + 0.02 * b('03') * (isE('03') ? empMult : 1);
     const divCritDmg = 2.0 + 0.10 * b('04') * (isE('04') ? empMult : 1);
-    const dps = divAtk * (1 + divCrit * (divCritDmg - 1));
+    const dps = divCrit > 1.0 ? (divAtk * divCrit * divCritDmg) : (divAtk * (1 + divCrit * (divCritDmg - 1))); // Divinities.gd:296-299 multi-crit
     const curseEhp = ((1 + 0.10 * b('07') * (isE('07') ? empMult : 1)) + (1 + 0.10 * b('08') * (isE('08') ? empMult : 1))) / 2;
 
     const hpMult = 1 + 0.10 * b('02') * (isE('02') ? empMult : 1);
-    const dr = Math.min(0.60, 0.03 * b('05') * (isE('05') ? empMult : 1)); // constants.gd:960 (60% cap)
+    const dr = Math.min(0.60, baseDr * (1 + 0.03 * b('05') * (isE('05') ? empMult : 1))); // constants.gd:960 (60% cap), celestium_data.gd:120 (MODIFIER)
     const playerEhp = hpMult / (1 - dr);
     const curseDmg = (1 + 0.05 * b('09') * (isE('09') ? empMult : 1)) * (1 + 0.015 * b('10') * (isE('10') ? empMult : 1)); // celestium_data.gd:171,184
     const favourBonusPct =
@@ -893,7 +907,7 @@ function computeOptimalFarmFloor(conds, stance = buildStance) {
       : (survRatio >= 1.25 ? `Safe ${survRatio.toFixed(1)}×` : `Tight ${survRatio.toFixed(2)}×`);
     const hitsToKill = anchorHits * Math.pow(HP_SCALE, fl - anchorFloor) * relCurseEhp / relDps;
     const effHits = Math.max(1.0, hitsToKill);
-    const kps = survives ? (1 / (SPAWN_DELAY + effHits / ATK_SPD_CAP)) : 0;
+    const kps = survives ? (1 / (spawnDelayForFloor(fl) + effHits / ATK_SPD_CAP)) : 0;
     const xpPerSec = baseXp * favourMult * kps * weeklyMult;
     const row = { fl, baseXp, survRatio, survives, survLabel, hitsToKill, kps, xpPerSec };
     candidates.push(row);
@@ -942,15 +956,15 @@ function computeProjectedDpsGain(conds) {
   // T5 Crit Pets (100, 116, 132, 148)
   const newCritPets = ['100','116','132','148'].filter(id => !currentPetSet.has(id) && wantPet.has(id));
   if (newCritPets.length > 0) {
-    const critPetFactor = Math.pow(1.55, newCritPets.length);
+    const critPetFactor = Math.pow(1.5625, newCritPets.length);
     mult *= critPetFactor;
     factors.push(`+${newCritPets.length} T5 Crit Pets: ~${critPetFactor.toFixed(1)}×`);
   }
 
   // Ragnarok (86)
   if (!currentPetSet.has('86') && wantPet.has('86')) {
-    mult *= 1.45;
-    factors.push('Ragnarok (Atk/Crit/Boss): ~1.45×');
+    mult *= 1.44;
+    factors.push('Ragnarok (Atk/Crit/Boss): ~1.44×');
   }
 
   // Gemcraft Attack Pets (157, 164, 167)
