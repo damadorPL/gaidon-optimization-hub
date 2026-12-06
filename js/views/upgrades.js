@@ -80,7 +80,7 @@ function renderUpgrades() {
                 <td><span class="badge bucket">#${i + 1}</span></td>
                 <td><strong>${fmtRelicHtml(x.r)}</strong></td>
                 <td class="meta">R${x.r.rarity} • T${x.r.tier} • F${x.r.floor}</td>
-                <td><div class="chip-list">${x.needs.filter(n => !n.startsWith('Total:')).map(n => `<span class="chip ${n.includes('LOCKED') ? 'chip-drop' : 'chip-add'}">${escapeHtml(n)}</span>`).join('')}</div></td>
+                <td><div class="chip-list">${x.needs.map((n, idx) => n.startsWith('Total:') ? '' : `<span class="chip ${n.includes('LOCKED') ? 'chip-drop' : 'chip-add'}">${x.needsHtml?.[idx] || escapeHtml(n)}</span>`).join('')}</div></td>
                 <td><strong>${x.fragCost > 0 ? x.fragCost.toLocaleString() : '0'}</strong></td>
               </tr>`).join('')}
             </tbody>

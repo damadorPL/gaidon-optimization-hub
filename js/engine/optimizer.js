@@ -416,6 +416,7 @@ function buildRelicStep(conds, keyTag, tracker) {
 
   const perRelicRolls = [];
   const perRelicRollsHtml = [];
+  const rollByRelicId = new Map();
   const rollGained = [], rollLost = [];
   let totalRollFrags = 0;
   for (const r of top12Relics) {
@@ -430,10 +431,15 @@ function buildRelicStep(conds, keyTag, tracker) {
     const bestAf = bestInPool(pool.affixes, T.relic_affixes, effTier);
     const bestSf = bestInPool(pool.suffixes, T.relic_suffixes, effTier);
     const changes = [], changesHtml = [];
+    const stepNeeds = [], stepNeedsHtml = [];
+    let rollFragCost = 0;
     if (bestAf && bestAf.sc > curAfSc && bestAf.raw !== r.affix) {
       const curAf = r.affix === 'NONE' ? 'None' : r.affix[0] + r.affix.slice(1).toLowerCase();
       changes.push(`Affix: ${curAf} → ${bestAf.name} (20k)`);
       changesHtml.push(`Affix: <span style="color:#d4943c;">${curAf}</span> → <span style="color:#d4943c;">${bestAf.name}</span> (20k)`);
+      stepNeeds.push(`Affix: ${curAf} → ${bestAf.name} (20,000 frags)`);
+      stepNeedsHtml.push(`Affix: <span style="color:#d4943c;">${escapeHtml(curAf)}</span> → <span style="color:#d4943c;">${escapeHtml(bestAf.name)}</span> (20,000 frags)`);
+      rollFragCost += 20000;
       totalRollFrags += 20000;
       rollGained.push(...bestAf.stats);
       rollLost.push(...(r.affix_stats || []));
@@ -442,6 +448,9 @@ function buildRelicStep(conds, keyTag, tracker) {
       const curSf = r.suffix === 'NONE' ? 'None' : r.suffix[0] + r.suffix.slice(1).toLowerCase();
       changes.push(`Suffix: ${curSf} → ${bestSf.name} (25k)`);
       changesHtml.push(`Suffix: <span style="color:#8a7fc8;">${curSf}</span> → <span style="color:#8a7fc8;">${bestSf.name}</span> (25k)`);
+      stepNeeds.push(`Suffix: ${curSf} → ${bestSf.name} (25,000 frags)`);
+      stepNeedsHtml.push(`Suffix: <span style="color:#8a7fc8;">${escapeHtml(curSf)}</span> → <span style="color:#8a7fc8;">${escapeHtml(bestSf.name)}</span> (25,000 frags)`);
+      rollFragCost += 25000;
       totalRollFrags += 25000;
       rollGained.push(...bestSf.stats);
       rollLost.push(...(r.suffix_stats || []));
@@ -449,6 +458,7 @@ function buildRelicStep(conds, keyTag, tracker) {
     if (changes.length) {
       perRelicRolls.push(`${baseName} (T${r.tier}): ${changes.join(', ')}`);
       perRelicRollsHtml.push(`${fmtRarityHtml(baseName, r.rarity ?? 0)} <span class="meta">(T${r.tier})</span>: ${changesHtml.join(', ')}`);
+      rollByRelicId.set(r.instance_id, { steps: stepNeeds, stepsHtml: stepNeedsHtml, fragCost: rollFragCost });
     }
   }
 
@@ -467,28 +477,38 @@ function buildRelicStep(conds, keyTag, tracker) {
   const targetFloorCap = upgradeMode === 'max_potential' ? 2400 : possibleFloor;
 
   const upgradePriorities = top12Relics
-    .filter(r => !r._unowned && (r.rarity < 6 || r.tier < 14 || r.floor < 2400))
+    .filter(r => !r._unowned && (r.rarity < 6 || r.tier < 14 || r.floor < 2400 || rollByRelicId.has(r.instance_id)))
     .map(r => {
       const needs = [];
+      const needsHtml = [];
+      const addNeed = (plain, html = escapeHtml(plain)) => {
+        needs.push(plain);
+        needsHtml.push(html);
+      };
       let fragCost = 0;
-      if (r.rarity < 6) needs.push(`Rarity R${r.rarity}→R6 (Kills)`);
+      if (r.rarity < 6) addNeed(`Rarity R${r.rarity}→R6 (Kills)`);
       if (r.tier < targetTierCap) {
         const tc = tierCostRange(r.tier, targetTierCap);
         fragCost += tc;
-        needs.push(`Tier T${r.tier}→T${targetTierCap} (${tc.toLocaleString()} frags)`);
+        addNeed(`Tier T${r.tier}→T${targetTierCap} (${tc.toLocaleString()} frags)`);
       }
       const nextLockedTier = Math.max(r.tier, targetTierCap);
-      if (nextLockedTier < 14) needs.push(`Tier T${nextLockedTier}/T14 [LOCKED: Clear F${_OPT_RELIC_TIER_DROP_FLOOR[nextLockedTier] || 2200}]`);
+      if (nextLockedTier < 14) addNeed(`Tier T${nextLockedTier}/T14 [LOCKED: Clear F${_OPT_RELIC_TIER_DROP_FLOOR[nextLockedTier] || 2200}]`);
       if (r.floor < targetFloorCap) {
         const fc = floorCostRange(r.floor, targetFloorCap);
         fragCost += fc;
-        needs.push(`Floor ${r.floor}→${targetFloorCap} (${fc.toLocaleString()} frags)`);
+        addNeed(`Floor ${r.floor}→${targetFloorCap} (${fc.toLocaleString()} frags)`);
       }
       const nextLockedFloor = Math.max(r.floor, targetFloorCap);
-      if (nextLockedFloor < 2400) needs.push(`Floor ${nextLockedFloor}/2400 [LOCKED: Clear F${possibleFloor}]`);
+      if (nextLockedFloor < 2400) addNeed(`Floor ${nextLockedFloor}/2400 [LOCKED: Clear F${possibleFloor}]`);
+      const rollInfo = rollByRelicId.get(r.instance_id);
+      if (rollInfo) {
+        rollInfo.steps.forEach((step, idx) => addNeed(step, rollInfo.stepsHtml[idx]));
+        fragCost += rollInfo.fragCost;
+      }
       if (fragCost > 0) needs.push(`Total: ${fragCost.toLocaleString()} frags`);
       const roiScore = r.sc + (r.rarity || 0) * 2 + (14 - r.tier) * 2;
-      return { r, needs, fragCost, roiScore };
+      return { r, needs, needsHtml, fragCost, roiScore };
     })
     .sort((a, b) => b.roiScore - a.roiScore);
   const upgradePriorityStrings = upgradePriorities.map((x, idx) => `#${idx + 1} ${fmtRelic(x.r)} [${x.needs.join(', ')}]`);
